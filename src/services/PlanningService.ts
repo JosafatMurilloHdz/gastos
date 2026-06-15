@@ -1,0 +1,164 @@
+import { getDatabase } from '../database/connection';
+import { RecurringPlansRepository } from '../repositories/RecurringPlansRepository';
+import { RealExpensesRepository } from '../repositories/RealExpensesRepository';
+import { generateId } from '../utils/id';
+import { addDaysISO, parseISO } from '../utils/date';
+import type {
+  AccountType,
+  PlanRecurrente,
+  PlannedVsActualDay,
+  PlannedVsActualItem,
+  PlannedVsActualResult,
+} from '../types/models';
+
+export interface CreateRecurringPlanInput {
+  concepto: string;
+  montoPrevisto: number;
+  diasSemana: number[];
+  cuentaTipo?: AccountType | null;
+  categoria?: string | null;
+}
+
+function normalize(concepto: string): string {
+  return concepto.trim().toLowerCase();
+}
+
+function buildItem(
+  concepto: string,
+  planeado: number,
+  real: number,
+): PlannedVsActualItem {
+  const delta = real - planeado;
+  let status: PlannedVsActualItem['status'];
+  if (planeado > 0 && real > 0) {
+    status = delta > 0 ? 'matched-over' : 'matched-ok';
+  } else if (planeado > 0) {
+    status = 'planned-only';
+  } else {
+    status = 'actual-only';
+  }
+  return { concepto, planeado, real, delta, status };
+}
+
+export const PlanningService = {
+  async getRecurringPlans(): Promise<PlanRecurrente[]> {
+    const db = await getDatabase();
+    return RecurringPlansRepository.getAll(db);
+  },
+
+  async createRecurringPlan(
+    input: CreateRecurringPlanInput,
+  ): Promise<PlanRecurrente> {
+    const concepto = input.concepto.trim().toLowerCase();
+    if (concepto.length === 0) {
+      throw new Error('El concepto es obligatorio');
+    }
+    if (!Number.isFinite(input.montoPrevisto) || input.montoPrevisto <= 0) {
+      throw new Error('El monto debe ser mayor a 0');
+    }
+    if (input.diasSemana.length === 0) {
+      throw new Error('Selecciona al menos un día de la semana');
+    }
+    const db = await getDatabase();
+    return RecurringPlansRepository.insert(db, {
+      id: generateId(),
+      concepto,
+      montoPrevisto: input.montoPrevisto,
+      diasSemana: [...input.diasSemana],
+      cuentaTipo: input.cuentaTipo ?? null,
+      categoria: input.categoria ?? null,
+      activo: 1,
+    });
+  },
+
+  async updateRecurringPlan(
+    id: string,
+    input: Partial<CreateRecurringPlanInput>,
+  ): Promise<void> {
+    const db = await getDatabase();
+    const update: Partial<PlanRecurrente> = {};
+    if (input.concepto !== undefined) {
+      update.concepto = input.concepto.trim().toLowerCase();
+    }
+    if (input.montoPrevisto !== undefined) {
+      update.montoPrevisto = input.montoPrevisto;
+    }
+    if (input.diasSemana !== undefined) {
+      update.diasSemana = [...input.diasSemana];
+    }
+    if (input.cuentaTipo !== undefined) {
+      update.cuentaTipo = input.cuentaTipo ?? null;
+    }
+    if (input.categoria !== undefined) {
+      update.categoria = input.categoria ?? null;
+    }
+    RecurringPlansRepository.update(db, id, update);
+  },
+
+  async removeRecurringPlan(id: string): Promise<void> {
+    const db = await getDatabase();
+    RecurringPlansRepository.remove(db, id);
+  },
+
+  async getPlannedVsActual(
+    fechaInicio: string,
+    fechaFin: string,
+  ): Promise<PlannedVsActualResult> {
+    const db = await getDatabase();
+    const plans = RecurringPlansRepository.getAll(db, true).filter(
+      (p) => p.activo === 1,
+    );
+
+    const days: PlannedVsActualDay[] = [];
+    let cursor = fechaInicio;
+    while (cursor <= fechaFin) {
+      const dow = parseISO(cursor).getDay();
+      const plansForDay = plans.filter((p) => p.diasSemana.includes(dow));
+
+      const actualRows = RealExpensesRepository.getByDate(db, cursor);
+
+      const map = new Map<string, { planeado: number; real: number; display: string }>();
+      for (const p of plansForDay) {
+        const key = normalize(p.concepto);
+        const current = map.get(key) ?? { planeado: 0, real: 0, display: p.concepto };
+        current.planeado += p.montoPrevisto;
+        current.display = p.concepto;
+        map.set(key, current);
+      }
+      for (const a of actualRows) {
+        const key = normalize(a.concepto);
+        const current = map.get(key) ?? { planeado: 0, real: 0, display: a.concepto };
+        current.real += a.monto;
+        current.display = a.concepto;
+        map.set(key, current);
+      }
+
+      const items: PlannedVsActualItem[] = Array.from(map.values())
+        .map((v) => buildItem(v.display, v.planeado, v.real))
+        .sort((a, b) => Math.max(b.planeado, b.real) - Math.max(a.planeado, a.real));
+
+      const totalPlaneado = items.reduce((s, i) => s + i.planeado, 0);
+      const totalReal = items.reduce((s, i) => s + i.real, 0);
+
+      days.push({
+        fecha: cursor,
+        items,
+        totalPlaneado,
+        totalReal,
+        totalDelta: totalReal - totalPlaneado,
+      });
+
+      cursor = addDaysISO(cursor, 1);
+    }
+
+    const totalPlaneado = days.reduce((s, d) => s + d.totalPlaneado, 0);
+    const totalReal = days.reduce((s, d) => s + d.totalReal, 0);
+
+    return {
+      days,
+      totalPlaneado,
+      totalReal,
+      totalDelta: totalReal - totalPlaneado,
+    };
+  },
+};

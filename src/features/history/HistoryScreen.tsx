@@ -34,6 +34,13 @@ import type { RootTabParamList } from '../../navigation/types';
 
 type Nav = BottomTabNavigationProp<RootTabParamList, 'Historial'>;
 
+const HISTORY_PERIODS: ReadonlyArray<{ key: Period; label: string }> = [
+  { key: 'day', label: 'Día' },
+  { key: 'week', label: 'Semana' },
+  { key: 'month', label: 'Mes' },
+  { key: 'year', label: 'Año' },
+];
+
 export function HistoryScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
   const [period, setPeriod] = useState<Period>('day');
@@ -206,7 +213,11 @@ export function HistoryScreen(): React.JSX.Element {
         onBack={() => navigation.navigate('Inicio')}
       />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <PeriodSelector value={period} onChange={setPeriod} />
+        <PeriodSelector
+          value={period}
+          options={HISTORY_PERIODS}
+          onChange={setPeriod}
+        />
         <DateNavigator
           label={label}
           onPrev={handlePrev}

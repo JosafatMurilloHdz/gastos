@@ -63,6 +63,7 @@ gastos/
     ├── repositories/                # Capa de acceso a datos (única que toca SQL)
     │   ├── AccountsRepository.ts
     │   ├── PlannedExpensesRepository.ts
+    │   ├── RecurringPlansRepository.ts
     │   ├── RealExpensesRepository.ts
     │   ├── DepositsRepository.ts
     │   ├── TransfersRepository.ts
@@ -73,13 +74,16 @@ gastos/
     │   ├── ExpenseService.ts
     │   ├── HistoryService.ts
     │   ├── CatalogService.ts
+    │   ├── PlanningService.ts
     │   ├── ResetService.ts
     │   └── DailyComparisonService.ts
     ├── hooks/                       # Hooks reutilizables de UI
     │   ├── useAccounts.ts
     │   ├── useTodayExpenses.ts
     │   ├── useMovements.ts
+    │   ├── useMovementsByRange.ts
     │   ├── useCatalog.ts
+    │   ├── usePlannedVsActual.ts
     │   └── useConceptSuggestions.ts
     ├── components/                  # UI genérica reutilizable
     │   ├── Button.tsx
@@ -111,7 +115,10 @@ gastos/
     │   │   └── HistoryScreen.tsx
     │   ├── plannedExpenses/
     │   │   ├── PlannedExpensesScreen.tsx
-    │   │   └── components/PlannedItem.tsx
+    │   │   ├── components/
+    │   │   │   ├── DayComparisonCard.tsx
+    │   │   │   └── RecurringPlanForm.tsx
+    │   │   └── PlannedItem.tsx
     │   └── dailyComparison/
     │       ├── DailyComparisonScreen.tsx
     │       └── components/ComparisonRow.tsx

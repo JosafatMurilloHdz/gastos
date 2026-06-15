@@ -68,6 +68,41 @@ export interface CatalogoConcepto {
   updatedAt: string;
 }
 
+export interface PlanRecurrente {
+  id: string;
+  concepto: string;
+  montoPrevisto: number;
+  diasSemana: number[];
+  cuentaTipo: AccountType | null;
+  categoria: string | null;
+  activo: 0 | 1;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlannedVsActualItem {
+  concepto: string;
+  planeado: number;
+  real: number;
+  delta: number;
+  status: 'matched-ok' | 'matched-over' | 'planned-only' | 'actual-only';
+}
+
+export interface PlannedVsActualDay {
+  fecha: string;
+  items: PlannedVsActualItem[];
+  totalPlaneado: number;
+  totalReal: number;
+  totalDelta: number;
+}
+
+export interface PlannedVsActualResult {
+  days: PlannedVsActualDay[];
+  totalPlaneado: number;
+  totalReal: number;
+  totalDelta: number;
+}
+
 export interface DailySummary {
   fecha: string;
   gastado: number;

@@ -123,6 +123,27 @@ const MIGRATIONS: Migration[] = [
       );
     },
   },
+  {
+    version: 6,
+    up: (db) => {
+      db.execSync(`
+        CREATE TABLE IF NOT EXISTS Planes_Recurrentes (
+          id TEXT PRIMARY KEY,
+          concepto TEXT NOT NULL,
+          monto_previsto REAL NOT NULL CHECK (monto_previsto > 0),
+          dias_semana TEXT NOT NULL,
+          cuenta_tipo TEXT,
+          categoria TEXT,
+          activo INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      db.execSync(
+        'CREATE INDEX IF NOT EXISTS idx_planes_rec_activo ON Planes_Recurrentes(activo)',
+      );
+    },
+  },
 ];
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {

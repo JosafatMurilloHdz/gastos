@@ -113,6 +113,16 @@ const MONTHS_SHORT_ES = [
   'Dic',
 ] as const;
 
+const DAYS_MEDIUM_ES = [
+  'Dom',
+  'Lun',
+  'Mar',
+  'Mié',
+  'Jue',
+  'Vie',
+  'Sáb',
+] as const;
+
 export function formatDateLong(dateISO: string): string {
   const d = parseISO(dateISO);
   const dayName = DAYS_ES[d.getDay()] ?? '';
@@ -201,4 +211,69 @@ export function isSameDay(a: string, b: string): boolean {
 
 export function isDateInRange(dateISO: string, range: DateRange): boolean {
   return dateISO >= range.inicio && dateISO <= range.fin;
+}
+
+export type PlanPeriod = 'day' | 'week' | 'weekdays' | 'weekend';
+
+export function getRangeForPlanPeriod(
+  period: PlanPeriod,
+  refDateISO: string,
+): DateRange {
+  switch (period) {
+    case 'day':
+      return { inicio: refDateISO, fin: refDateISO };
+    case 'week':
+      return {
+        inicio: getStartOfWeekISO(refDateISO),
+        fin: getEndOfWeekISO(refDateISO),
+      };
+    case 'weekdays': {
+      const start = getStartOfWeekISO(refDateISO);
+      const end = addDaysISO(start, 4);
+      return { inicio: start, fin: end };
+    }
+    case 'weekend': {
+      const start = addDaysISO(getStartOfWeekISO(refDateISO), 5);
+      const end = getEndOfWeekISO(refDateISO);
+      return { inicio: start, fin: end };
+    }
+  }
+}
+
+export function formatPlanPeriodLabel(
+  period: PlanPeriod,
+  refDateISO: string,
+): string {
+  switch (period) {
+    case 'day':
+      return formatDateLong(refDateISO);
+    case 'week': {
+      const start = getStartOfWeekISO(refDateISO);
+      const end = getEndOfWeekISO(refDateISO);
+      return `${parseISO(start).getDate()}–${parseISO(end).getDate()} ${MONTHS_ES[parseISO(end).getMonth()] ?? ''} ${parseISO(refDateISO).getFullYear()}`;
+    }
+    case 'weekdays': {
+      const start = getStartOfWeekISO(refDateISO);
+      const end = addDaysISO(start, 4);
+      return `Laborales ${parseISO(start).getDate()}–${parseISO(end).getDate()} ${MONTHS_ES[parseISO(end).getMonth()] ?? ''}`;
+    }
+    case 'weekend': {
+      const start = addDaysISO(getStartOfWeekISO(refDateISO), 5);
+      const end = getEndOfWeekISO(refDateISO);
+      return `Fin de semana ${parseISO(start).getDate()}–${parseISO(end).getDate()} ${MONTHS_ES[parseISO(end).getMonth()] ?? ''}`;
+    }
+  }
+}
+
+export function getDayMediumLabels(): readonly string[] {
+  return DAYS_MEDIUM_ES;
+}
+
+export function navigatePlanPeriod(
+  period: PlanPeriod,
+  refDateISO: string,
+  direction: 1 | -1,
+): string {
+  if (period === 'day') return addDaysISO(refDateISO, direction);
+  return addDaysISO(refDateISO, direction * 7);
 }

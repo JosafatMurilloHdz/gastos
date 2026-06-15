@@ -1,24 +1,26 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme';
-import type { Period } from '../utils/date';
 
-export interface PeriodSelectorProps {
-  value: Period;
-  onChange: (period: Period) => void;
+export interface PeriodOption<T extends string> {
+  key: T;
+  label: string;
 }
 
-const OPTIONS: ReadonlyArray<{ key: Period; label: string }> = [
-  { key: 'day', label: 'Día' },
-  { key: 'week', label: 'Semana' },
-  { key: 'month', label: 'Mes' },
-  { key: 'year', label: 'Año' },
-];
+export interface PeriodSelectorProps<T extends string> {
+  value: T;
+  options: ReadonlyArray<PeriodOption<T>>;
+  onChange: (period: T) => void;
+}
 
-export function PeriodSelector({ value, onChange }: PeriodSelectorProps): React.JSX.Element {
+export function PeriodSelector<T extends string>({
+  value,
+  options,
+  onChange,
+}: PeriodSelectorProps<T>): React.JSX.Element {
   return (
     <View style={styles.row}>
-      {OPTIONS.map((opt) => {
+      {options.map((opt) => {
         const isActive = opt.key === value;
         return (
           <Pressable
@@ -31,10 +33,7 @@ export function PeriodSelector({ value, onChange }: PeriodSelectorProps): React.
             ]}
           >
             <Text
-              style={[
-                styles.label,
-                isActive && styles.labelActive,
-              ]}
+              style={[styles.label, isActive && styles.labelActive]}
             >
               {opt.label}
             </Text>
