@@ -1,0 +1,183 @@
+# Gastos — App de finanzas personales offline
+
+App móvil para registrar gastos, gestionar saldos de **efectivo / débito / crédito / ahorro** y mantener un historial unificado. Todo funciona **100% sin conexión**: los datos viven en SQLite local, sin servidor, sin cuentas, sin sincronización.
+
+> La arquitectura completa (esquema relacional, reglas de integridad, capas, nomenclatura) está en **[AGENTS.md](./AGENTS.md)**. Este README es la guía de uso y operación.
+
+---
+
+## Stack
+
+- **React Native** (Expo SDK 56, new architecture)
+- **TypeScript** con `strict: true`
+- **SQLite** vía `expo-sqlite` (API síncrona, `journal_mode = WAL`)
+- **React Navigation v7** (bottom tabs)
+- **Expo Haptics** para feedback táctil
+
+Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube.
+
+---
+
+## Características
+
+- **Registro rápido de gastos** en menos de 3 toques, con autocompletado de conceptos del historial.
+- **4 cuentas simultáneas**:
+  - `EFECTIVO` — dinero en mano.
+  - `TARJETA_DEBITO` — cuenta bancaria.
+  - `TARJETA_CREDITO` — puede tener saldo negativo (deuda).
+  - `AHORRO` — apartado, accesible en cualquier momento.
+- **Depósitos con concepto** (Nómina, Cambio, etc.) que incrementan saldos y se registran.
+- **Transferencias internas** entre cuentas:
+  - `Débito → Ahorro` ("Para el ahorro")
+  - `Débito → Crédito` ("Pagar crédito")
+  - `Ahorro → Débito` ("Mover a débito")
+- **Historial unificado** con gastos, depósitos y transferencias, agrupado por día y con resumen de gastado / depositado / neto.
+- **Tarjeta de crédito con deuda real**: el saldo puede ser negativo, pagar desde débito descuenta de débito y reduce la deuda simultáneamente.
+- **Migraciones versionadas** con `PRAGMA user_version` — actualizar la app nunca borra los datos.
+- **Refresco automático al cambiar de tab** vía `useFocusEffect` de React Navigation.
+
+---
+
+## Requisitos
+
+| Herramienta | Versión |
+|---|---|
+| Node.js | ≥ 20 |
+| npm | ≥ 10 |
+| Expo Go (para pruebas) | última versión (descargar de Play Store / App Store) |
+| Android Studio (opcional) | para emulador local o builds standalone |
+
+---
+
+## Cómo correr
+
+```bash
+# 1. Instalar dependencias
+npm install
+
+# 2. Alinear versiones a las del SDK
+npx expo install --fix
+
+# 3. Verificar tipos
+npm run tsc
+
+# 4. Iniciar Metro
+npm start
+```
+
+Escanea el QR con **Expo Go** en el teléfono (misma red Wi-Fi que la PC), o usa un emulador:
+
+```bash
+npm run android      # Emulador Android
+npm run ios          # Simulador iOS (requiere macOS)
+```
+
+> **Tip:** si Expo Go en Play Store dice "incompatible con SDK 56", descarga el APK específico desde [https://expo.dev/go](https://expo.dev/go) (sección SDK 56). Es un sideload oficial de Expo.
+
+---
+
+## Estructura del proyecto
+
+```
+gastos/
+├── AGENTS.md            # Arquitectura, esquema, reglas (vinculante)
+├── README.md            # Este archivo
+├── app.json             # Configuración de Expo
+├── package.json
+├── tsconfig.json
+└── src/
+    ├── app/             # Entry point (App.tsx)
+    ├── database/        # Conexión, migraciones, seed
+    ├── repositories/    # Única capa que toca SQL
+    ├── services/        # Lógica de negocio y transacciones
+    ├── hooks/           # Hooks de UI (useAccounts, useMovements, etc.)
+    ├── features/        # Pantallas por feature
+    │   ├── quickExpense/
+    │   ├── accounts/
+    │   ├── history/
+    │   ├── plannedExpenses/
+    │   └── dailyComparison/
+    ├── components/      # UI reutilizable (Header, TransferSheet, etc.)
+    ├── navigation/      # React Navigation (bottom tabs)
+    ├── theme/           # Tokens de diseño (colores, spacing, radii)
+    ├── types/           # Modelos compartidos
+    ├── utils/           # Helpers (currency, date, id)
+    └── constants/       # Constantes globales (labels de cuentas)
+```
+
+Las dependencias entre capas son estrictas: `features → hooks → services → repositories → database`. Ver detalles en [AGENTS.md](./AGENTS.md).
+
+---
+
+## Scripts
+
+| Comando | Descripción |
+|---|---|
+| `npm start` | Inicia Metro (servidor de desarrollo) |
+| `npm run android` | Compila y arranca en emulador Android |
+| `npm run ios` | Compila y arranca en simulador iOS |
+| `npm run web` | Arranca en navegador (no funcional, `expo-sqlite` no soporta web) |
+| `npm run tsc` | Verifica tipos sin emitir (TypeScript strict) |
+
+---
+
+## Generar APK standalone (sideload)
+
+Para distribución directa sin pasar por la tienda:
+
+```bash
+# Instala EAS CLI una sola vez
+npm install -g eas-cli
+eas login
+
+# Inicializa la config (primera vez)
+eas build:configure
+
+# Edita eas.json para producir APK:
+# { "build": { "preview": { "android": { "buildType": "apk" } } } }
+
+# Compila
+eas build -p android --profile preview
+```
+
+EAS entrega un enlace de descarga al terminar (~10-15 min). Instala el `.apk` en el dispositivo activando "fuentes desconocidas".
+
+---
+
+## Modelo de datos (resumen)
+
+| Tabla | Propósito |
+|---|---|
+| `Cuentas` | Una fila por tipo de cuenta; saldo puede ser negativo en crédito. |
+| `Gastos_Reales` | Gastos efectivos con concepto, cuenta y fecha. |
+| `Depositos` | Dinero que entra a una cuenta, con motivo opcional. |
+| `Transferencias` | Reasignaciones internas entre cuentas (origen → destino). |
+| `Conceptos` | Catálogo de conceptos usados (alimenta autocompletado). |
+| `Gastos_Previstos` | Planificación de gastos por día (funcionalidad futura). |
+
+Las FKs usan `ON UPDATE CASCADE` para que renombrar un tipo de cuenta propague a las referencias. El esquema completo, migraciones y reglas de integridad están en [AGENTS.md §4](./AGENTS.md).
+
+---
+
+## Reglas de negocio (resumen)
+
+- **Gastos**: monto > 0, validar saldo suficiente (excepto en `TARJETA_CREDITO` donde puede volverse negativo).
+- **Depósitos**: monto > 0, registrar concepto opcional.
+- **Transferencias**: origen ≠ destino, origen no puede ser `TARJETA_CREDITO`, saldo origen debe alcanzar.
+- **Todo** se ejecuta dentro de `withTransactionSync` para garantizar atomicidad (rollback ante cualquier fallo).
+
+---
+
+## Contribución
+
+Lee primero [AGENTS.md](./AGENTS.md) — es vinculante. Toda propuesta de cambio debe:
+
+1. Cumplir la arquitectura por capas y las reglas offline.
+2. Actualizar `AGENTS.md` y/o `README.md` en el mismo commit (ver [AGENTS.md §7](./AGENTS.md)).
+3. Pasar `npm run tsc` sin errores.
+
+---
+
+## Licencia
+
+Privado / uso personal.

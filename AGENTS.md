@@ -275,4 +275,33 @@ Scopes válidos: `db`, `accounts`, `quickExpense`, `planned`, `comparison`, `nav
 
 ---
 
-**Este archivo es vinculante.** Cualquier PR, prompt o cambio que lo contradiga debe actualizarlo primero.
+## 7. Mantenimiento de Documentación
+
+**Regla vinculante:** Este archivo (`AGENTS.md`) y el `README.md` deben actualizarse **en el mismo cambio** (mismo commit / mismo prompt) que introduzca cualquiera de las modificaciones listadas abajo. La deuda de documentación es tan real como la deuda técnica.
+
+### 7.1 Actualizar `AGENTS.md` cuando cambie
+- Esquema de SQLite (nuevas tablas, columnas, índices, migraciones).
+- Reglas de integridad o de negocio en los servicios.
+- Estructura de directorios (nuevas carpetas, archivos significativos).
+- Capas o reglas de dependencia entre módulos.
+- Convenciones de nomenclatura o de commits.
+- Dependencias permitidas o prohibidas.
+
+### 7.2 Actualizar `README.md` cuando cambie
+- Stack tecnológico o dependencias (`package.json`).
+- Requisitos del entorno (versión de Node, Expo SDK, etc.).
+- Pasos de instalación, ejecución o build.
+- Scripts de npm.
+- Features visibles al usuario (nuevas pantallas, flujos, acciones).
+- Estructura del proyecto (carpetas / archivos principales).
+
+### 7.3 Cuándo actualizar ambos
+- Al añadir o eliminar una feature completa.
+- Al cambiar la arquitectura de forma sustancial.
+- Al modificar el modelo de datos de manera que afecte al usuario.
+
+**Anti-patrón:** Posponer la actualización de la documentación "para después". Si un cambio contradice lo que dice `AGENTS.md` o `README.md` y no se actualizan, ese cambio está rompiendo esta sección.
+
+---
+
+**Este archivo y `README.md` son vinculantes.** Cualquier PR, prompt o cambio que los contradiga debe actualizarlos primero.
