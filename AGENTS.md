@@ -86,6 +86,11 @@ gastos/
     │   ├── TextField.tsx
     │   ├── Chip.tsx
     │   ├── Header.tsx
+    │   ├── PeriodSelector.tsx
+    │   ├── DateNavigator.tsx
+    │   ├── SummaryCard.tsx
+    │   ├── BarChart.tsx
+    │   ├── TopConcepts.tsx
     │   ├── TransferSheet.tsx
     │   └── ResetConfirmSheet.tsx
     ├── features/                    # Pantallas/funcionalidades de negocio

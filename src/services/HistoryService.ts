@@ -4,6 +4,18 @@ import { DepositsRepository } from '../repositories/DepositsRepository';
 import { TransfersRepository } from '../repositories/TransfersRepository';
 import type { DailySummary, Movement } from '../types/models';
 
+export interface RangeSummary {
+  gastado: number;
+  depositado: number;
+  neto: number;
+}
+
+export interface TopConceptItem {
+  nombre: string;
+  monto: number;
+  count: number;
+}
+
 export const HistoryService = {
   async getMovements(limit = 200): Promise<Movement[]> {
     const db = await getDatabase();
@@ -17,6 +29,61 @@ export const HistoryService = {
     ];
     merged.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return merged;
+  },
+
+  async getMovementsByRange(
+    fechaInicio: string,
+    fechaFin: string,
+  ): Promise<Movement[]> {
+    const all = await this.getMovements(2000);
+    return all.filter((m) => m.fecha >= fechaInicio && m.fecha <= fechaFin);
+  },
+
+  async getRangeSummary(
+    fechaInicio: string,
+    fechaFin: string,
+  ): Promise<RangeSummary> {
+    const movements = await this.getMovementsByRange(fechaInicio, fechaFin);
+    let gastado = 0;
+    let depositado = 0;
+    for (const m of movements) {
+      if (m.type === 'EXPENSE') gastado += m.monto;
+      else if (m.type === 'DEPOSIT') depositado += m.monto;
+    }
+    return { gastado, depositado, neto: depositado - gastado };
+  },
+
+  async getDailyTotalsByRange(
+    fechaInicio: string,
+    fechaFin: string,
+  ): Promise<Map<string, number>> {
+    const movements = await this.getMovementsByRange(fechaInicio, fechaFin);
+    const map = new Map<string, number>();
+    for (const m of movements) {
+      if (m.type !== 'EXPENSE') continue;
+      map.set(m.fecha, (map.get(m.fecha) ?? 0) + m.monto);
+    }
+    return map;
+  },
+
+  async getTopConceptsByRange(
+    fechaInicio: string,
+    fechaFin: string,
+    limit: number,
+  ): Promise<TopConceptItem[]> {
+    const movements = await this.getMovementsByRange(fechaInicio, fechaFin);
+    const map = new Map<string, { monto: number; count: number }>();
+    for (const m of movements) {
+      if (m.type !== 'EXPENSE') continue;
+      const current = map.get(m.concepto) ?? { monto: 0, count: 0 };
+      current.monto += m.monto;
+      current.count += 1;
+      map.set(m.concepto, current);
+    }
+    return Array.from(map.entries())
+      .map(([nombre, v]) => ({ nombre, monto: v.monto, count: v.count }))
+      .sort((a, b) => b.monto - a.monto)
+      .slice(0, limit);
   },
 
   summarizeByDay(movements: Movement[]): Map<string, DailySummary> {

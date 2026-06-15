@@ -1,21 +1,172 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Header } from '../../components/Header';
-import { useMovements } from '../../hooks/useMovements';
-import { HistoryService } from '../../services/HistoryService';
-import { colors, spacing, typography } from '../../theme';
+import { PeriodSelector } from '../../components/PeriodSelector';
+import { DateNavigator } from '../../components/DateNavigator';
+import { SummaryCard } from '../../components/SummaryCard';
+import { BarChart } from '../../components/BarChart';
+import { TopConcepts } from '../../components/TopConcepts';
 import { MovementItem } from './components/MovementItem';
 import { DaySummary } from './components/DaySummary';
+import { useMovementsByRange } from '../../hooks/useMovementsByRange';
+import { HistoryService, type RangeSummary } from '../../services/HistoryService';
+import { colors, spacing, typography } from '../../theme';
+import {
+  Period,
+  getDayShortLabels,
+  getMonthShortLabels,
+  getRangeForPeriod,
+  getPreviousRange,
+  getTodayISO,
+  isDateInRange,
+  isToday,
+  formatPeriodLabel,
+  addDaysISO,
+  addMonthsISO,
+  addYearsISO,
+  parseISO,
+  toDateISO,
+} from '../../utils/date';
 import type { RootTabParamList } from '../../navigation/types';
 
 type Nav = BottomTabNavigationProp<RootTabParamList, 'Historial'>;
 
 export function HistoryScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
-  const { movements, isLoading } = useMovements();
+  const [period, setPeriod] = useState<Period>('day');
+  const [refDate, setRefDate] = useState<string>(getTodayISO());
+  const [prevSummary, setPrevSummary] = useState<RangeSummary | null>(null);
+
+  const range = useMemo(
+    () => getRangeForPeriod(period, refDate),
+    [period, refDate],
+  );
+  const prevRange = useMemo(
+    () => getPreviousRange(period, refDate),
+    [period, refDate],
+  );
+  const label = useMemo(
+    () => formatPeriodLabel(period, refDate),
+    [period, refDate],
+  );
+  const isCurrentPeriod = useMemo(
+    () => isDateInRange(getTodayISO(), range),
+    [range],
+  );
+
+  const { movements, isLoading } = useMovementsByRange(
+    range.inicio,
+    range.fin,
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const prev = await HistoryService.getRangeSummary(
+        prevRange.inicio,
+        prevRange.fin,
+      );
+      if (!cancelled) setPrevSummary(prev);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [prevRange.inicio, prevRange.fin]);
+
+  const summary = useMemo<RangeSummary>(() => {
+    let gastado = 0;
+    let depositado = 0;
+    for (const m of movements) {
+      if (m.type === 'EXPENSE') gastado += m.monto;
+      else if (m.type === 'DEPOSIT') depositado += m.monto;
+    }
+    return { gastado, depositado, neto: depositado - gastado };
+  }, [movements]);
+
+  const [topConceptsState, setTopConceptsState] = useState<
+    Awaited<ReturnType<typeof HistoryService.getTopConceptsByRange>>
+  >([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const list = await HistoryService.getTopConceptsByRange(
+        range.inicio,
+        range.fin,
+        5,
+      );
+      if (!cancelled) setTopConceptsState(list);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [range.inicio, range.fin, movements]);
+
+  const barChartData = useMemo(() => {
+    if (period === 'day') return null;
+    if (period === 'week') {
+      const labels = getDayShortLabels();
+      const data = [];
+      for (let i = 0; i < 7; i++) {
+        const dayISO = addDaysISO(range.inicio, i);
+        const value = movements
+          .filter((m) => m.type === 'EXPENSE' && m.fecha === dayISO)
+          .reduce((s, m) => s + m.monto, 0);
+        data.push({
+          label: labels[parseISO(dayISO).getDay()] ?? '',
+          value,
+          highlighted: isToday(dayISO),
+        });
+      }
+      return data;
+    }
+    if (period === 'month') {
+      const data = [];
+      for (let i = 0; i < 4; i++) {
+        const weekStart = addDaysISO(range.inicio, i * 7);
+        const weekEnd = addDaysISO(weekStart, 6);
+        if (weekStart > range.fin) break;
+        const value = movements
+          .filter(
+            (m) => m.type === 'EXPENSE' && m.fecha >= weekStart && m.fecha <= weekEnd,
+          )
+          .reduce((s, m) => s + m.monto, 0);
+        const today = getTodayISO();
+        data.push({
+          label: `S${i + 1}`,
+          value,
+          highlighted: today >= weekStart && today <= weekEnd,
+        });
+      }
+      return data;
+    }
+    if (period === 'year') {
+      const labels = getMonthShortLabels();
+      const year = parseISO(range.inicio).getFullYear();
+      const data = [];
+      for (let i = 0; i < 12; i++) {
+        const monthStart = toDateISO(new Date(year, i, 1));
+        const monthEnd = toDateISO(new Date(year, i + 1, 0));
+        const value = movements
+          .filter(
+            (m) => m.type === 'EXPENSE' && m.fecha >= monthStart && m.fecha <= monthEnd,
+          )
+          .reduce((s, m) => s + m.monto, 0);
+        const now = new Date();
+        data.push({
+          label: labels[i] ?? '',
+          value,
+          highlighted:
+            year === now.getFullYear() && i === now.getMonth(),
+        });
+      }
+      return data;
+    }
+    return null;
+  }, [period, range, movements]);
 
   const grouped = useMemo(
     () => HistoryService.groupByDay(movements),
@@ -30,6 +181,24 @@ export function HistoryScreen(): React.JSX.Element {
     [grouped],
   );
 
+  function handlePrev() {
+    if (period === 'day') setRefDate((d) => addDaysISO(d, -1));
+    else if (period === 'week') setRefDate((d) => addDaysISO(d, -7));
+    else if (period === 'month') setRefDate((d) => addMonthsISO(d, -1));
+    else setRefDate((d) => addYearsISO(d, -1));
+  }
+
+  function handleNext() {
+    if (period === 'day') setRefDate((d) => addDaysISO(d, 1));
+    else if (period === 'week') setRefDate((d) => addDaysISO(d, 7));
+    else if (period === 'month') setRefDate((d) => addMonthsISO(d, 1));
+    else setRefDate((d) => addYearsISO(d, 1));
+  }
+
+  function handleToday() {
+    setRefDate(getTodayISO());
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <Header
@@ -37,21 +206,66 @@ export function HistoryScreen(): React.JSX.Element {
         onBack={() => navigation.navigate('Inicio')}
       />
       <ScrollView contentContainerStyle={styles.scroll}>
+        <PeriodSelector value={period} onChange={setPeriod} />
+        <DateNavigator
+          label={label}
+          onPrev={handlePrev}
+          onNext={handleNext}
+          onToday={handleToday}
+          isCurrentPeriod={isCurrentPeriod}
+        />
+
+        <SummaryCard
+          gastado={summary.gastado}
+          depositado={summary.depositado}
+          neto={summary.neto}
+          prevGastado={prevSummary?.gastado}
+          prevDepositado={prevSummary?.depositado}
+        />
+
+        {barChartData && barChartData.length > 0 ? (
+          <BarChart
+            data={barChartData}
+            title={
+              period === 'week'
+                ? 'Gasto diario'
+                : period === 'month'
+                  ? 'Gasto por semana'
+                  : 'Gasto por mes'
+            }
+          />
+        ) : null}
+
+        <TopConcepts items={topConceptsState} title="Top conceptos" />
+
+        <View style={styles.divider}>
+          <Text style={styles.dividerText}>
+            {period === 'day'
+              ? 'Movimientos del día'
+              : period === 'year'
+                ? 'Movimientos por mes'
+                : 'Movimientos'}
+          </Text>
+        </View>
+
         {isLoading ? (
           <Text style={styles.empty}>Cargando…</Text>
         ) : days.length === 0 ? (
           <Text style={styles.empty}>
-            Aún no hay movimientos. Agrega saldo o registra un gasto.
+            Sin movimientos en este período.
           </Text>
         ) : (
           days.map((day) => {
             const dayMovs = grouped.get(day) ?? [];
-            const summary = summaries.get(day);
+            const summaryDay = summaries.get(day);
             return (
               <View key={day} style={styles.dayBlock}>
-                <DaySummary fecha={day} summary={summary} />
+                <DaySummary fecha={day} summary={summaryDay} />
                 {dayMovs.map((m) => (
-                  <MovementItem key={`${m.type}-${m.id}`} movement={m} />
+                  <MovementItem
+                    key={`${m.type}-${m.id}`}
+                    movement={m}
+                  />
                 ))}
               </View>
             );
@@ -69,6 +283,19 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     paddingBottom: spacing.xxl,
   },
+  divider: {
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  dividerText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    fontWeight: '700',
+  },
   dayBlock: {
     gap: spacing.sm,
   },
@@ -76,6 +303,6 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     textAlign: 'center',
-    paddingVertical: spacing.xxl,
+    paddingVertical: spacing.xl,
   },
 });

@@ -31,7 +31,7 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
   - `Débito → Ahorro` ("Para el ahorro")
   - `Débito → Crédito` ("Pagar crédito")
   - `Ahorro → Débito` ("Mover a débito")
-- **Historial unificado** con gastos, depósitos y transferencias, agrupado por día y con resumen de gastado / depositado / neto.
+- **Historial con selector de período** (Día / Semana / Mes / Año) y navegación temporal (anterior / siguiente / ir a hoy). Incluye summary card con comparativa vs período anterior, mini-gráfico de barras (sin libs externas, puro View), top conceptos del período, y la lista completa de movimientos agrupada por día.
 - **Tarjeta de crédito con deuda real**: el saldo puede ser negativo, pagar desde débito descuenta de débito y reduce la deuda simultáneamente.
 - **Migraciones versionadas** con `PRAGMA user_version` — actualizar la app nunca borra los datos.
 - **Catálogo de conceptos fijos** con monto sugerido. Al registrar un gasto desde el catálogo el monto se pre-rellena (editable). El monto final se copia a `Gastos_Reales` — los cambios futuros al catálogo **no** afectan registros viejos.
