@@ -1,0 +1,96 @@
+import React, { useMemo } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { Header } from '../../components/Header';
+import { AccountCard } from './components/AccountCard';
+import { useAccounts } from '../../hooks/useAccounts';
+import { colors, radii, spacing, typography } from '../../theme';
+import { formatCurrency } from '../../utils/currency';
+import type { RootTabParamList } from '../../navigation/types';
+
+type Nav = BottomTabNavigationProp<RootTabParamList, 'Cuentas'>;
+
+export function AccountsScreen(): React.JSX.Element {
+  const navigation = useNavigation<Nav>();
+  const { accounts, refresh } = useAccounts();
+
+  const total = useMemo(
+    () => accounts.reduce((sum, acc) => sum + acc.saldo, 0),
+    [accounts],
+  );
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <Header
+        title="Cuentas"
+        onBack={() => navigation.navigate('Inicio')}
+      />
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.totalCard}>
+          <Text style={styles.totalLabel}>Saldo total disponible</Text>
+          <Text style={styles.totalAmount}>{formatCurrency(total)}</Text>
+          <Text style={styles.totalHint}>
+            Solo puedes agregar saldo. Los gastos se descuentan automáticamente
+            al registrarse.
+          </Text>
+        </View>
+
+        {accounts.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>
+              No hay cuentas. Cierra y vuelve a abrir la app para inicializarlas.
+            </Text>
+          </View>
+        ) : (
+          accounts.map((acc) => (
+            <AccountCard key={acc.id} account={acc} onSaved={refresh} />
+          ))
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  scroll: {
+    padding: spacing.lg,
+    gap: spacing.lg,
+    paddingBottom: spacing.xxl,
+  },
+  totalCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    gap: spacing.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  totalLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  totalAmount: {
+    fontSize: 40,
+    fontWeight: '700',
+    color: colors.accent,
+    letterSpacing: -1,
+  },
+  totalHint: {
+    ...typography.caption,
+    color: colors.textMuted,
+    marginTop: spacing.sm,
+  },
+  empty: {
+    padding: spacing.lg,
+  },
+  emptyText: {
+    ...typography.body,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+});

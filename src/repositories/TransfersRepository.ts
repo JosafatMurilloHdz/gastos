@@ -1,0 +1,58 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import type { AccountType, Transfer } from '../types/models';
+import { toTimestampISO } from '../utils/date';
+
+type TransferRow = {
+  id: string;
+  origen_tipo: AccountType;
+  destino_tipo: AccountType;
+  monto: number;
+  fecha: string;
+  created_at: string;
+  concepto: string | null;
+};
+
+function toTransfer(row: TransferRow): Transfer {
+  return {
+    id: row.id,
+    origenTipo: row.origen_tipo,
+    destinoTipo: row.destino_tipo,
+    monto: row.monto,
+    fecha: row.fecha,
+    createdAt: row.created_at,
+    concepto: row.concepto,
+  };
+}
+
+export const TransfersRepository = {
+  insert(db: SQLiteDatabase, data: Omit<Transfer, 'createdAt'>): Transfer {
+    const now = toTimestampISO();
+    db.runSync(
+      'INSERT INTO Transferencias (id, origen_tipo, destino_tipo, monto, fecha, created_at, concepto) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [
+        data.id,
+        data.origenTipo,
+        data.destinoTipo,
+        data.monto,
+        data.fecha,
+        now,
+        data.concepto,
+      ],
+    );
+    return { ...data, createdAt: now };
+  },
+
+  getAll(db: SQLiteDatabase, limit?: number): Transfer[] {
+    if (limit) {
+      const rows = db.getAllSync<TransferRow>(
+        'SELECT id, origen_tipo, destino_tipo, monto, fecha, created_at, concepto FROM Transferencias ORDER BY created_at DESC LIMIT ?',
+        [limit],
+      );
+      return rows.map(toTransfer);
+    }
+    const rows = db.getAllSync<TransferRow>(
+      'SELECT id, origen_tipo, destino_tipo, monto, fecha, created_at, concepto FROM Transferencias ORDER BY created_at DESC',
+    );
+    return rows.map(toTransfer);
+  },
+};

@@ -1,0 +1,278 @@
+# AGENTS.md — Guía de Arquitectura y Estilo
+
+> Documento rector para el desarrollo de la app móvil de finanzas personales **offline**.
+> Stack: **React Native (Expo SDK 51+)** + **SQLite (expo-sqlite)**.
+> Toda decisión de código debe alinearse con este documento.
+
+---
+
+## 1. Filosofía del Proyecto
+
+- **100% Offline-first.** Ningún módulo debe hacer `fetch`, `axios`, `WebSocket` ni depender de servicios externos.
+- **Rapidez de registro** como métrica principal: el "Registro Rápido" debe completarse en ≤ 3 toques visibles.
+- **Datos como fuente de verdad.** El estado en memoria es un espejo de SQLite; nunca al revés.
+- **Modularidad estricta.** Cada feature vive en su propia carpeta y se comunica con el resto sólo vía *hooks* o *servicios* exportados.
+
+---
+
+## 2. Estándar de Nomenclatura
+
+### 2.1 Variables y funciones
+- `camelCase` para variables, funciones, hooks, métodos y propiedades de objetos.
+- `UPPER_SNAKE_CASE` para constantes globales inmutables (ej. `MONTHS_ES`, `DB_NAME`).
+- `PascalCase` para componentes React, tipos, interfaces, clases y contextos.
+- Booleanos con prefijo semántico: `is`, `has`, `can`, `should` (ej. `isLoading`, `hasOverdraft`).
+- Funciones de consulta: `get + Entidad + Criterio` (ej. `getSpentToday`, `getAccounts`).
+- Funciones de mutación: verbo en imperativo + `Entidad` (ej. `addExpense`, `updateAccountBalance`).
+
+### 2.2 Componentes
+- Un componente por archivo. Nombre del archivo = nombre del componente (ej. `QuickExpenseForm.tsx`).
+- Props tipadas con `interface NombreProps` exportada.
+- Componentes puros por defecto; estado local sólo cuando no comparta información.
+
+### 2.3 Estilos
+- `StyleSheet.create` al final del archivo, exportado como `styles`.
+- Evitar estilos inline salvo para valores dinámicos calculados en runtime.
+- Tokens de diseño (colores, espaciados, radios) centralizados en `src/theme/tokens.ts`.
+
+---
+
+## 3. Estructura de Directorios
+
+```
+gastos/
+├── AGENTS.md
+├── app.json
+├── package.json
+├── tsconfig.json
+├── babel.config.js
+├── assets/
+│   ├── icon.png
+│   ├── splash.png
+│   └── adaptive-icon.png
+└── src/
+    ├── app/
+    │   └── App.tsx                  # Punto de entrada, providers y navegación
+    ├── theme/
+    │   ├── tokens.ts                # Colores, spacing, typography, radii
+    │   └── index.ts
+    ├── database/
+    │   ├── connection.ts            # Singleton de expo-sqlite
+    │   ├── migrations.ts            # Esquema + migraciones versionadas
+    │   └── seed.ts                  # Datos iniciales (Efectivo, Débito, Crédito)
+    ├── repositories/                # Capa de acceso a datos (única que toca SQL)
+    │   ├── AccountsRepository.ts
+    │   ├── PlannedExpensesRepository.ts
+    │   ├── RealExpensesRepository.ts
+    │   ├── DepositsRepository.ts
+    │   ├── TransfersRepository.ts
+    │   └── ConceptsRepository.ts
+    ├── services/                    # Lógica de negocio (combina repos + reglas)
+    │   ├── AccountService.ts
+    │   ├── ExpenseService.ts
+    │   └── DailyComparisonService.ts
+    ├── hooks/                       # Hooks reutilizables de UI
+    │   ├── useAccounts.ts
+    │   ├── useTodayExpenses.ts
+    │   └── useConceptSuggestions.ts
+    ├── components/                  # UI genérica reutilizable
+    │   ├── Button.tsx
+    │   ├── TextField.tsx
+    │   ├── Chip.tsx
+    │   └── AmountInput.tsx
+    ├── features/                    # Pantallas/funcionalidades de negocio
+    │   ├── quickExpense/
+    │   │   ├── QuickExpenseScreen.tsx
+    │   │   ├── components/
+    │   │   │   ├── ConceptAutocomplete.tsx
+    │   │   │   ├── PaymentMethodToggle.tsx
+    │   │   │   └── AmountKeypad.tsx
+    │   │   └── index.ts
+    │   ├── accounts/
+    │   │   ├── AccountsScreen.tsx
+    │   │   └── components/AccountCard.tsx
+    │   ├── plannedExpenses/
+    │   │   ├── PlannedExpensesScreen.tsx
+    │   │   └── components/PlannedItem.tsx
+    │   └── dailyComparison/
+    │       ├── DailyComparisonScreen.tsx
+    │       └── components/ComparisonRow.tsx
+    ├── navigation/
+    │   └── RootNavigator.tsx
+    ├── types/
+    │   └── models.ts                # Tipos compartidos (Account, Expense, etc.)
+    ├── utils/
+    │   ├── currency.ts
+    │   ├── date.ts
+    │   └── id.ts                    # Generador de IDs locales
+    └── constants/
+        └── index.ts
+```
+
+### Reglas de dependencia (capas)
+```
+features/  →  hooks/  →  services/  →  repositories/  →  database/
+   ↑                                                         ↑
+   └───────────────  components/  ───────────────────────────┘
+```
+- **Prohibido** importar `database/` directamente desde `features/` o `components/`.
+- **Prohibido** usar `useState` para datos persistentes; usar hooks que lean de SQLite.
+- **Prohibido** instanciar más de una conexión a SQLite.
+
+---
+
+## 4. Esquema Relacional de SQLite
+
+> Motor: **expo-sqlite** con `synchronous` API y `journal_mode = WAL`.
+> Llaves primarias `TEXT` (UUID v4 generado en cliente) para evitar colisiones futuras.
+> Fechas almacenadas como `TEXT` en ISO-8601 (`YYYY-MM-DD HH:mm:ss`) para legibilidad y ordenamiento.
+
+### 4.1 Tabla `Cuentas`
+Almacena los saldos disponibles por método de pago. Sólo debe existir un registro por tipo.
+
+| Columna        | Tipo     | Restricciones           | Descripción                              |
+|----------------|----------|-------------------------|------------------------------------------|
+| `id`           | TEXT     | PRIMARY KEY             | UUID                                     |
+| `tipo`         | TEXT     | NOT NULL, UNIQUE        | `'EFECTIVO'` \| `'TARJETA_DEBITO'` \| `'TARJETA_CREDITO'` \| `'AHORRO'` |
+| `saldo`        | REAL     | NOT NULL, DEFAULT 0     | Saldo actual en moneda local. **En `TARJETA_CREDITO` puede ser negativo** y representa deuda. |
+| `created_at`   | TEXT     | NOT NULL                | Timestamp ISO                            |
+| `updated_at`   | TEXT     | NOT NULL                | Timestamp ISO                            |
+
+### 4.2 Tabla `Conceptos`
+Catálogo dinámico de conceptos usados (alimenta el autocompletado del campo Concepto).
+
+| Columna       | Tipo     | Restricciones           | Descripción                              |
+|---------------|----------|-------------------------|------------------------------------------|
+| `id`          | TEXT     | PRIMARY KEY             | UUID                                     |
+| `nombre`      | TEXT     | NOT NULL, UNIQUE        | Texto normalizado (trim + lowercase)     |
+| `uso_count`   | INTEGER  | NOT NULL, DEFAULT 1     | Veces que se ha usado (ordenar historial)|
+| `last_used_at`| TEXT     | NOT NULL                | Timestamp ISO                            |
+
+### 4.3 Tabla `Gastos_Previstos`
+Planificación de gastos por día. Genera la checklist.
+
+| Columna          | Tipo     | Restricciones            | Descripción                              |
+|------------------|----------|--------------------------|------------------------------------------|
+| `id`             | TEXT     | PRIMARY KEY              | UUID                                     |
+| `concepto`       | TEXT     | NOT NULL                 | Texto libre escrito por el usuario       |
+| `monto_previsto` | REAL     | NOT NULL, CHECK > 0      | Monto estimado                           |
+| `fecha`          | TEXT     | NOT NULL                 | `YYYY-MM-DD` (día planificado)           |
+| `categoria`      | TEXT     | NULL                     | Opcional, para futuras mejoras           |
+| `completado`     | INTEGER  | NOT NULL, DEFAULT 0      | 0 = pendiente, 1 = marcado               |
+| `created_at`     | TEXT     | NOT NULL                 | Timestamp ISO                            |
+
+Índices: `idx_previstos_fecha` sobre `fecha`.
+
+### 4.4 Tabla `Gastos_Reales`
+Registro de gastos efectivamente realizados. Es la fuente de los "Gastos Reales" del día.
+
+| Columna        | Tipo     | Restricciones                       | Descripción                              |
+|----------------|----------|-------------------------------------|------------------------------------------|
+| `id`           | TEXT     | PRIMARY KEY                         | UUID                                     |
+| `monto`        | REAL     | NOT NULL, CHECK > 0                 | Monto gastado                            |
+| `concepto`     | TEXT     | NOT NULL                            | Texto libre (puede no existir en tabla Conceptos) |
+| `concepto_id`  | TEXT     | NULL, FK → `Conceptos.id`            | Si el concepto fue seleccionado del historial |
+| `cuenta_tipo`  | TEXT     | NOT NULL, FK → `Cuentas.tipo`       | `'EFECTIVO'` \| `'TARJETA_DEBITO'` \| `'TARJETA_CREDITO'` \| `'AHORRO'` |
+| `fecha`        | TEXT     | NOT NULL                            | `YYYY-MM-DD` del gasto                   |
+| `created_at`   | TEXT     | NOT NULL                            | Timestamp ISO                            |
+| `notas`        | TEXT     | NULL                                | Observaciones opcionales                 |
+
+Índices:
+- `idx_reales_fecha` sobre `fecha`
+- `idx_reales_cuenta_fecha` sobre `(cuenta_tipo, fecha)`
+
+### 4.5 Tabla `Depositos`
+Registro de dinero que **entra** a una cuenta (nómina, transferencias recibidas, abonos manuales, pagos directos a crédito).
+
+| Columna        | Tipo     | Restricciones           | Descripción                              |
+|----------------|----------|-------------------------|------------------------------------------|
+| `id`           | TEXT     | PRIMARY KEY             | UUID                                     |
+| `cuenta_tipo`  | TEXT     | NOT NULL, FK → `Cuentas.tipo` | Cuenta que recibe el dinero        |
+| `monto`        | REAL     | NOT NULL, CHECK > 0     | Monto depositado                          |
+| `concepto`     | TEXT     | NULL                    | Motivo opcional (ej. "Nómina", "Cambio") |
+| `fecha`        | TEXT     | NOT NULL                | `YYYY-MM-DD`                              |
+| `created_at`   | TEXT     | NOT NULL                | Timestamp ISO                            |
+
+Índices: `idx_depositos_fecha` sobre `fecha`; `idx_depositos_cuenta_fecha` sobre `(cuenta_tipo, fecha)`.
+
+### 4.6 Tabla `Transferencias`
+Movimientos de dinero **entre cuentas** (no son gastos ni ingresos, son reasignaciones internas). Casos: "Para el ahorro" (débito → ahorro), "Pago de crédito" (débito → crédito), "Desde ahorro" (ahorro → débito).
+
+| Columna        | Tipo     | Restricciones           | Descripción                              |
+|----------------|----------|-------------------------|------------------------------------------|
+| `id`           | TEXT     | PRIMARY KEY             | UUID                                     |
+| `origen_tipo`  | TEXT     | NOT NULL, FK → `Cuentas.tipo` | Cuenta que entrega el dinero       |
+| `destino_tipo` | TEXT     | NOT NULL, FK → `Cuentas.tipo` | Cuenta que recibe el dinero       |
+| `monto`        | REAL     | NOT NULL, CHECK > 0     | Monto transferido                         |
+| `concepto`     | TEXT     | NULL                    | Motivo opcional                           |
+| `fecha`        | TEXT     | NOT NULL                | `YYYY-MM-DD`                              |
+| `created_at`   | TEXT     | NOT NULL                | Timestamp ISO                            |
+
+Índices: `idx_transferencias_fecha` sobre `fecha`.
+
+### 4.7 Diagrama lógico de relaciones
+```
+Cuentas (1) ──< (N) Gastos_Reales   [por cuenta_tipo]
+Cuentas (1) ──< (N) Depositos      [por cuenta_tipo]
+Cuentas (1) ──< (N) Transferencias [por origen_tipo y destino_tipo]
+Conceptos (1) ──< (N) Gastos_Reales [por concepto_id, opcional]
+
+Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
+  se comparan en la capa de servicio por (fecha, concepto normalizado).
+```
+
+### 4.8 Reglas de integridad (en servicios, no en DB)
+- Al insertar un `Gasto_Real`:
+  1. Validar `monto > 0`.
+  2. Verificar `saldo >= monto` en la cuenta correspondiente, **excepto si la cuenta es `TARJETA_CREDITO`** (el saldo puede volverse negativo, representando deuda acumulada).
+  3. Iniciar **transacción**: restar del `Cuentas.saldo` + insertar gasto + upsert en `Conceptos`.
+  4. Si falla, `ROLLBACK` y propagar el error.
+- Al insertar un `Deposito`:
+  1. Validar `monto > 0`.
+  2. Verificar que la cuenta destino exista.
+  3. Iniciar **transacción**: sumar al `Cuentas.saldo` + insertar depósito.
+- Al insertar una `Transferencia`:
+  1. Validar `monto > 0`, `origenTipo !== destinoTipo` y `origenTipo !== 'TARJETA_CREDITO'`.
+  2. Verificar `saldo >= monto` en el origen (no aplica a crédito como origen, pero está bloqueado por regla 1).
+  3. Iniciar **transacción**: restar al origen + sumar al destino + insertar transferencia.
+  4. Si falla, `ROLLBACK` y propagar el error.
+- Nunca eliminar `Cuentas`; los saldos siempre pueden volver a 0.
+- Borrar un `Gasto_Real` debe revertir el saldo (transacción inversa).
+
+---
+
+## 5. Reglas Estrictas para Código 100% Offline
+
+1. **Sin red.** Está prohibido el uso de:
+   - `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`.
+   - `axios`, `swr` con revalidación remota, `react-query` con `fetcher` externo.
+   - SDKs de analytics, crashlytics, push notifications remotas, OAuth, mapas online.
+2. **Persistencia exclusiva local.** Toda fuente de datos pasa por los *repositories*; nada se guarda sólo en `AsyncStorage` para datos de negocio (sólo se permite para preferencias de UI no críticas).
+3. **Tiempo local.** Usar `new Date()` del dispositivo; no NTP, no APIs de hora.
+4. **Imágenes y assets** empaquetados en `assets/`; nada de URLs remotas en `Image`, `ImageBackground` ni `expo-image`.
+5. **Dependencias permitidas** (lista cerrada, revisar antes de añadir):
+   - `expo`, `expo-sqlite`, `expo-status-bar`, `expo-haptics`
+   - `react`, `react-native`
+   - `@react-navigation/native`, `@react-navigation/native-stack` (o `bottom-tabs`)
+   - `uuid` (con `react-native-get-random-values` como polyfill) o generador propio
+   - `zod` (validación de formularios en cliente)
+6. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
+7. **Migraciones** versionadas en `database/migrations.ts` con `PRAGMA user_version`; nunca `DROP TABLE` en producción.
+8. **Tipado estricto.** `tsconfig.json` con `"strict": true`. Prohibido `any` salvo en bordes justificados y comentados.
+9. **Errores.** Capturar y propagar a la UI; nunca silenciar. Mostrar mensajes en español.
+10. **Pruebas mínimas** (Vitest o Jest) para `services/` y `repositories/`; no se requiere E2E online.
+
+---
+
+## 6. Convenciones de Commit (sugerido)
+
+- `feat(scope): …` para nuevas features
+- `fix(scope): …` para correcciones
+- `refactor(scope): …` para refactorizaciones sin cambio funcional
+- `db(scope): …` para migraciones/cambios de esquema
+
+Scopes válidos: `db`, `accounts`, `quickExpense`, `planned`, `comparison`, `nav`, `theme`.
+
+---
+
+**Este archivo es vinculante.** Cualquier PR, prompt o cambio que lo contradiga debe actualizarlo primero.
