@@ -10,7 +10,7 @@ const DEFAULT_ACCOUNTS: AccountType[] = [
   'AHORRO',
 ];
 
-export async function seedInitialData(db: SQLiteDatabase): Promise<void> {
+export function seedAccounts(db: SQLiteDatabase): void {
   const existing = db.getFirstSync<{ count: number }>(
     'SELECT COUNT(*) as count FROM Cuentas',
   );
@@ -30,4 +30,8 @@ export async function seedInitialData(db: SQLiteDatabase): Promise<void> {
       [generateId(), tipo, 0, now, now],
     );
   }
+}
+
+export async function seedInitialData(db: SQLiteDatabase): Promise<void> {
+  seedAccounts(db);
 }

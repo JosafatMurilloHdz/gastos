@@ -70,6 +70,8 @@ gastos/
     ├── services/                    # Lógica de negocio (combina repos + reglas)
     │   ├── AccountService.ts
     │   ├── ExpenseService.ts
+    │   ├── HistoryService.ts
+    │   ├── ResetService.ts
     │   └── DailyComparisonService.ts
     ├── hooks/                       # Hooks reutilizables de UI
     │   ├── useAccounts.ts

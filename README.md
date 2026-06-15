@@ -35,6 +35,7 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
 - **Tarjeta de crédito con deuda real**: el saldo puede ser negativo, pagar desde débito descuenta de débito y reduce la deuda simultáneamente.
 - **Migraciones versionadas** con `PRAGMA user_version` — actualizar la app nunca borra los datos.
 - **Refresco automático al cambiar de tab** vía `useFocusEffect` de React Navigation.
+- **Reset con doble verificación**: opción "Borrar datos" al pie de Cuentas que exige escribir literalmente `BORRAR` en un modal antes de ejecutarse. Trunca todas las tablas operativas y re-siembra las 4 cuentas con saldo $0.00 dentro de una sola transacción (`withTransactionSync`).
 
 ---
 
