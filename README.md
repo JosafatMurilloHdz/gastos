@@ -34,6 +34,7 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
 - **Historial unificado** con gastos, depósitos y transferencias, agrupado por día y con resumen de gastado / depositado / neto.
 - **Tarjeta de crédito con deuda real**: el saldo puede ser negativo, pagar desde débito descuenta de débito y reduce la deuda simultáneamente.
 - **Migraciones versionadas** con `PRAGMA user_version` — actualizar la app nunca borra los datos.
+- **Catálogo de conceptos fijos** con monto sugerido. Al registrar un gasto desde el catálogo el monto se pre-rellena (editable). El monto final se copia a `Gastos_Reales` — los cambios futuros al catálogo **no** afectan registros viejos.
 - **Refresco automático al cambiar de tab** vía `useFocusEffect` de React Navigation.
 - **Reset con doble verificación**: opción "Borrar datos" al pie de Cuentas que exige escribir literalmente `BORRAR` en un modal antes de ejecutarse. Trunca todas las tablas operativas y re-siembra las 4 cuentas con saldo $0.00 dentro de una sola transacción (`withTransactionSync`).
 
@@ -153,7 +154,8 @@ EAS entrega un enlace de descarga al terminar (~10-15 min). Instala el `.apk` en
 | `Gastos_Reales` | Gastos efectivos con concepto, cuenta y fecha. |
 | `Depositos` | Dinero que entra a una cuenta, con motivo opcional. |
 | `Transferencias` | Reasignaciones internas entre cuentas (origen → destino). |
-| `Conceptos` | Catálogo de conceptos usados (alimenta autocompletado). |
+| `Catalogo_Conceptos` | Conceptos fijos con `monto_sugerido` (no es FK de gastos — sólo un *default* de UI). |
+| `Conceptos` | Catálogo dinámico de conceptos usados (alimenta autocompletado). |
 | `Gastos_Previstos` | Planificación de gastos por día (funcionalidad futura). |
 
 Las FKs usan `ON UPDATE CASCADE` para que renombrar un tipo de cuenta propague a las referencias. El esquema completo, migraciones y reglas de integridad están en [AGENTS.md §4](./AGENTS.md).

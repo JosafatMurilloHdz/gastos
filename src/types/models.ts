@@ -59,6 +59,15 @@ export interface Transfer {
   concepto: string | null;
 }
 
+export interface CatalogoConcepto {
+  id: string;
+  nombre: string;
+  montoSugerido: number;
+  activo: 0 | 1;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DailySummary {
   fecha: string;
   gastado: number;

@@ -105,6 +105,24 @@ const MIGRATIONS: Migration[] = [
       );
     },
   },
+  {
+    version: 5,
+    up: (db) => {
+      db.execSync(`
+        CREATE TABLE IF NOT EXISTS Catalogo_Conceptos (
+          id TEXT PRIMARY KEY,
+          nombre TEXT NOT NULL UNIQUE,
+          monto_sugerido REAL NOT NULL CHECK (monto_sugerido > 0),
+          activo INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      db.execSync(
+        'CREATE INDEX IF NOT EXISTS idx_catalogo_activo ON Catalogo_Conceptos(activo)',
+      );
+    },
+  },
 ];
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {

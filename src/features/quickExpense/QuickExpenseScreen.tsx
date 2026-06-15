@@ -28,14 +28,14 @@ import { AmountKeypad } from './components/AmountKeypad';
 import { ConceptAutocomplete } from './components/ConceptAutocomplete';
 import { PaymentMethodToggle } from './components/PaymentMethodToggle';
 
-type Stage = 'amount' | 'concept';
+type Stage = 'concept' | 'amount';
 
 export function QuickExpenseScreen(): React.JSX.Element {
   useDoubleBackToExit(true);
   const { accounts, refresh: refreshAccounts } = useAccounts();
   const { refresh: refreshToday } = useTodayExpenses();
 
-  const [stage, setStage] = useState<Stage>('amount');
+  const [stage, setStage] = useState<Stage>('concept');
   const [amountText, setAmountText] = useState('');
   const [concepto, setConcepto] = useState('');
   const [cuentaTipo, setCuentaTipo] = useState<AccountType>('EFECTIVO');
@@ -45,6 +45,10 @@ export function QuickExpenseScreen(): React.JSX.Element {
   const currentSaldo =
     accounts.find((a) => a.tipo === cuentaTipo)?.saldo ?? 0;
   const canSubmit = monto > 0 && concepto.trim().length > 0 && !isSubmitting;
+
+  function handleSelectCatalogItem(montoSugerido: number) {
+    setAmountText(montoSugerido.toFixed(2));
+  }
 
   async function handleSubmit() {
     if (!canSubmit) return;
@@ -58,7 +62,7 @@ export function QuickExpenseScreen(): React.JSX.Element {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setAmountText('');
       setConcepto('');
-      setStage('amount');
+      setStage('concept');
       await Promise.all([refreshAccounts(), refreshToday()]);
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -107,32 +111,35 @@ export function QuickExpenseScreen(): React.JSX.Element {
                 value={concepto}
                 onChange={setConcepto}
                 onCommit={() => {
-                  if (canSubmit) void handleSubmit();
+                  if (concepto.trim().length > 0) setStage('amount');
                 }}
+                onSelectCatalogItem={handleSelectCatalogItem}
               />
             </View>
           ) : (
             <AmountKeypad value={amountText} onChange={setAmountText} />
           )}
 
-          {stage === 'amount' ? (
+          {stage === 'concept' ? (
             <Pressable
-              onPress={() => setStage('concept')}
-              disabled={monto <= 0}
+              onPress={() => setStage('amount')}
+              disabled={concepto.trim().length === 0}
               style={({ pressed }) => [
                 styles.secondaryButton,
-                monto <= 0 && styles.buttonDisabled,
+                concepto.trim().length === 0 && styles.buttonDisabled,
                 pressed && styles.buttonPressed,
               ]}
             >
               <Text style={styles.secondaryButtonText}>
-                {monto > 0 ? 'Siguiente: concepto' : 'Ingresa un monto'}
+                {concepto.trim().length > 0
+                  ? 'Siguiente: monto'
+                  : 'Escribe o elige un concepto'}
               </Text>
             </Pressable>
           ) : (
             <View style={styles.actionsRow}>
               <Pressable
-                onPress={() => setStage('amount')}
+                onPress={() => setStage('concept')}
                 style={({ pressed }) => [
                   styles.secondaryButton,
                   styles.secondaryButtonFlex,

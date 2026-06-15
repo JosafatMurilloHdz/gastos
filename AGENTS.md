@@ -66,22 +66,28 @@ gastos/
     │   ├── RealExpensesRepository.ts
     │   ├── DepositsRepository.ts
     │   ├── TransfersRepository.ts
+    │   ├── CatalogRepository.ts
     │   └── ConceptsRepository.ts
     ├── services/                    # Lógica de negocio (combina repos + reglas)
     │   ├── AccountService.ts
     │   ├── ExpenseService.ts
     │   ├── HistoryService.ts
+    │   ├── CatalogService.ts
     │   ├── ResetService.ts
     │   └── DailyComparisonService.ts
     ├── hooks/                       # Hooks reutilizables de UI
     │   ├── useAccounts.ts
     │   ├── useTodayExpenses.ts
+    │   ├── useMovements.ts
+    │   ├── useCatalog.ts
     │   └── useConceptSuggestions.ts
     ├── components/                  # UI genérica reutilizable
     │   ├── Button.tsx
     │   ├── TextField.tsx
     │   ├── Chip.tsx
-    │   └── AmountInput.tsx
+    │   ├── Header.tsx
+    │   ├── TransferSheet.tsx
+    │   └── ResetConfirmSheet.tsx
     ├── features/                    # Pantallas/funcionalidades de negocio
     │   ├── quickExpense/
     │   │   ├── QuickExpenseScreen.tsx
@@ -93,6 +99,11 @@ gastos/
     │   ├── accounts/
     │   │   ├── AccountsScreen.tsx
     │   │   └── components/AccountCard.tsx
+    │   ├── catalog/
+    │   │   ├── CatalogScreen.tsx
+    │   │   └── components/CatalogItem.tsx
+    │   ├── history/
+    │   │   └── HistoryScreen.tsx
     │   ├── plannedExpenses/
     │   │   ├── PlannedExpensesScreen.tsx
     │   │   └── components/PlannedItem.tsx
@@ -212,18 +223,35 @@ Movimientos de dinero **entre cuentas** (no son gastos ni ingresos, son reasigna
 
 Índices: `idx_transferencias_fecha` sobre `fecha`.
 
-### 4.7 Diagrama lógico de relaciones
+### 4.7 Tabla `Catalogo_Conceptos`
+Catálogo de **conceptos fijos** definidos por el usuario, cada uno con un `monto_sugerido` por defecto. Al registrar un gasto desde el autocompletado del Inicio, si el usuario elige un item del catálogo, el monto sugerido se pre-rellena (pero puede modificarlo en el momento). El monto **final** se copia a `Gastos_Reales.monto` — los cambios posteriores al catálogo **no afectan** los registros históricos.
+
+| Columna         | Tipo     | Restricciones           | Descripción                              |
+|-----------------|----------|-------------------------|------------------------------------------|
+| `id`            | TEXT     | PRIMARY KEY             | UUID                                     |
+| `nombre`        | TEXT     | NOT NULL, UNIQUE        | Texto normalizado (trim + lowercase)     |
+| `monto_sugerido`| REAL     | NOT NULL, CHECK > 0     | Precio sugerido actual (editable)        |
+| `activo`        | INTEGER  | NOT NULL, DEFAULT 1     | 0 = oculto en autocompletado, 1 = visible |
+| `created_at`    | TEXT     | NOT NULL                | Timestamp ISO                            |
+| `updated_at`    | TEXT     | NOT NULL                | Timestamp ISO                            |
+
+Índices: `idx_catalogo_activo` sobre `activo`.
+
+> **Decisión clave:** `Catalogo_Conceptos` **no** tiene FK con `Gastos_Reales`. Es solo una "plantilla" de UI; el gasto es autónomo una vez registrado. Esto garantiza la inmutabilidad del historial ante cambios de precio en el catálogo.
+
+### 4.8 Diagrama lógico de relaciones
 ```
 Cuentas (1) ──< (N) Gastos_Reales   [por cuenta_tipo]
 Cuentas (1) ──< (N) Depositos      [por cuenta_tipo]
 Cuentas (1) ──< (N) Transferencias [por origen_tipo y destino_tipo]
 Conceptos (1) ──< (N) Gastos_Reales [por concepto_id, opcional]
+Catalogo_Conceptos es independiente (referenciado sólo por la UI, no por FK)
 
 Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
   se comparan en la capa de servicio por (fecha, concepto normalizado).
 ```
 
-### 4.8 Reglas de integridad (en servicios, no en DB)
+### 4.9 Reglas de integridad (en servicios, no en DB)
 - Al insertar un `Gasto_Real`:
   1. Validar `monto > 0`.
   2. Verificar `saldo >= monto` en la cuenta correspondiente, **excepto si la cuenta es `TARJETA_CREDITO`** (el saldo puede volverse negativo, representando deuda acumulada).
@@ -236,6 +264,10 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 - Al insertar una `Transferencia`:
   1. Validar `monto > 0`, `origenTipo !== destinoTipo` y `origenTipo !== 'TARJETA_CREDITO'`.
   2. Verificar `saldo >= monto` en el origen (no aplica a crédito como origen, pero está bloqueado por regla 1).
+- Al insertar o actualizar un `Catalogo_Concepto`:
+  1. `nombre` debe ser único (case-insensitive tras `trim().toLowerCase()`).
+  2. `monto_sugerido > 0`.
+  3. **No** se referencia desde `Gastos_Reales`: cambiar el catálogo nunca altera el historial.
   3. Iniciar **transacción**: restar al origen + sumar al destino + insertar transferencia.
   4. Si falla, `ROLLBACK` y propagar el error.
 - Nunca eliminar `Cuentas`; los saldos siempre pueden volver a 0.

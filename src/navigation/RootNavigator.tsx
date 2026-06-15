@@ -6,7 +6,7 @@ import { QuickExpenseScreen } from '../features/quickExpense';
 import { AccountsScreen } from '../features/accounts';
 import { PlannedExpensesScreen } from '../features/plannedExpenses';
 import { HistoryScreen } from '../features/history';
-import { DailyComparisonScreen } from '../features/dailyComparison';
+import { CatalogScreen } from '../features/catalog';
 import { colors } from '../theme';
 import type { RootTabParamList } from './types';
 
@@ -70,6 +70,16 @@ export function RootNavigator(): React.JSX.Element {
           }}
         />
         <Tab.Screen
+          name="Catalogo"
+          component={CatalogScreen}
+          options={{
+            title: 'Catálogo',
+            tabBarIcon: ({ focused }) => (
+              <TabIcon glyph="▦" focused={focused} />
+            ),
+          }}
+        />
+        <Tab.Screen
           name="Plan"
           component={PlannedExpensesScreen}
           options={{
@@ -86,16 +96,6 @@ export function RootNavigator(): React.JSX.Element {
             title: 'Historial',
             tabBarIcon: ({ focused }) => (
               <TabIcon glyph="≡" focused={focused} />
-            ),
-          }}
-        />
-        <Tab.Screen
-          name="Comparar"
-          component={DailyComparisonScreen}
-          options={{
-            title: 'Comparar',
-            tabBarIcon: ({ focused }) => (
-              <TabIcon glyph="⇆" focused={focused} />
             ),
           }}
         />

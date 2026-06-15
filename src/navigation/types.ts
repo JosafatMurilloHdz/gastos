@@ -3,5 +3,5 @@ export type RootTabParamList = {
   Cuentas: undefined;
   Plan: undefined;
   Historial: undefined;
-  Comparar: undefined;
+  Catalogo: undefined;
 };
