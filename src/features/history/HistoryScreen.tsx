@@ -1,5 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -9,11 +16,13 @@ import { DateNavigator } from '../../components/DateNavigator';
 import { SummaryCard } from '../../components/SummaryCard';
 import { BarChart } from '../../components/BarChart';
 import { TopConcepts } from '../../components/TopConcepts';
+import { MonthCalendar } from '../../components/MonthCalendar';
 import { MovementItem } from './components/MovementItem';
 import { DaySummary } from './components/DaySummary';
 import { useMovementsByRange } from '../../hooks/useMovementsByRange';
+import { useMonthCalendar } from '../../hooks/useMonthCalendar';
 import { HistoryService, type RangeSummary } from '../../services/HistoryService';
-import { colors, spacing, typography } from '../../theme';
+import { colors, radii, spacing, typography } from '../../theme';
 import {
   Period,
   getDayShortLabels,
@@ -67,6 +76,50 @@ export function HistoryScreen(): React.JSX.Element {
   const { movements, isLoading } = useMovementsByRange(
     range.inicio,
     range.fin,
+  );
+
+  const calendarRefDate = refDate;
+  const calendarYear = parseISO(calendarRefDate).getFullYear();
+  const calendarMonth = parseISO(calendarRefDate).getMonth();
+  const {
+    grid: calendarGrid,
+    dailyTotals: calendarDailyTotals,
+    maxTotal: calendarMaxTotal,
+  } = useMonthCalendar(calendarYear, calendarMonth);
+
+  function handleCalendarPrev() {
+    setRefDate((d) => addMonthsISO(d, -1));
+  }
+  function handleCalendarNext() {
+    setRefDate((d) => addMonthsISO(d, 1));
+  }
+  function handleCalendarSelectDay(dateISO: string) {
+    setRefDate(dateISO);
+    setPeriod('day');
+    setCalendarVisible(false);
+  }
+
+  const [calendarVisible, setCalendarVisible] = useState(false);
+
+  const calendarToggle = (
+    <Pressable
+      onPress={() => setCalendarVisible((v) => !v)}
+      hitSlop={10}
+      style={({ pressed }) => [
+        styles.toggleButton,
+        calendarVisible && styles.toggleButtonActive,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text
+        style={[
+          styles.toggleText,
+          calendarVisible && styles.toggleTextActive,
+        ]}
+      >
+        {calendarVisible ? '×' : '▦'}
+      </Text>
+    </Pressable>
   );
 
   useEffect(() => {
@@ -211,6 +264,7 @@ export function HistoryScreen(): React.JSX.Element {
       <Header
         title="Historial"
         onBack={() => navigation.navigate('Inicio')}
+        right={calendarToggle}
       />
       <ScrollView contentContainerStyle={styles.scroll}>
         <PeriodSelector
@@ -283,6 +337,35 @@ export function HistoryScreen(): React.JSX.Element {
           })
         )}
       </ScrollView>
+
+      <Modal
+        visible={calendarVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCalendarVisible(false)}
+      >
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setCalendarVisible(false)}
+        >
+          <Pressable
+            style={styles.modalCalendarWrapper}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <MonthCalendar
+              year={calendarYear}
+              month={calendarMonth}
+              grid={calendarGrid}
+              dailyTotals={calendarDailyTotals}
+              maxTotal={calendarMaxTotal}
+              selectedDateISO={period === 'day' ? refDate : null}
+              onPrevMonth={handleCalendarPrev}
+              onNextMonth={handleCalendarNext}
+              onSelectDay={handleCalendarSelectDay}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -315,5 +398,36 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
     paddingVertical: spacing.xl,
+  },
+  toggleButton: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toggleButtonActive: {
+    backgroundColor: colors.accent,
+  },
+  toggleText: {
+    color: colors.accent,
+    fontSize: 18,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  toggleTextActive: {
+    color: colors.chipActiveText,
+  },
+  pressed: { opacity: 0.7 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    justifyContent: 'flex-start',
+    paddingTop: 90,
+    paddingHorizontal: spacing.lg,
+  },
+  modalCalendarWrapper: {
+    // The MonthCalendar has its own card styling
   },
 });

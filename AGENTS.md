@@ -82,6 +82,7 @@ gastos/
     │   ├── useTodayExpenses.ts
     │   ├── useMovements.ts
     │   ├── useMovementsByRange.ts
+    │   ├── useMonthCalendar.ts
     │   ├── useCatalog.ts
     │   ├── usePlannedVsActual.ts
     │   └── useConceptSuggestions.ts
@@ -93,6 +94,8 @@ gastos/
     │   ├── PeriodSelector.tsx
     │   ├── DateNavigator.tsx
     │   ├── SummaryCard.tsx
+    │   ├── PlanSummaryCard.tsx
+    │   ├── MonthCalendar.tsx
     │   ├── BarChart.tsx
     │   ├── TopConcepts.tsx
     │   ├── TransferSheet.tsx

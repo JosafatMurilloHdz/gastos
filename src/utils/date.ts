@@ -213,6 +213,31 @@ export function isDateInRange(dateISO: string, range: DateRange): boolean {
   return dateISO >= range.inicio && dateISO <= range.fin;
 }
 
+export interface MonthCell {
+  date: Date | null;
+  dateISO: string | null;
+}
+
+export function getMonthGrid(year: number, month: number): MonthCell[] {
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startDow = firstDay.getDay();
+  const startOffset = startDow === 0 ? 6 : startDow - 1;
+
+  const days: MonthCell[] = [];
+  for (let i = 0; i < startOffset; i++) {
+    days.push({ date: null, dateISO: null });
+  }
+  for (let d = 1; d <= lastDay.getDate(); d++) {
+    const date = new Date(year, month, d);
+    days.push({ date, dateISO: toDateISO(date) });
+  }
+  while (days.length < 42) {
+    days.push({ date: null, dateISO: null });
+  }
+  return days;
+}
+
 export type PlanPeriod = 'day' | 'week' | 'weekdays' | 'weekend';
 
 export function getRangeForPlanPeriod(

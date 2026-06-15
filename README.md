@@ -31,7 +31,7 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
   - `Débito → Ahorro` ("Para el ahorro")
   - `Débito → Crédito` ("Pagar crédito")
   - `Ahorro → Débito` ("Mover a débito")
-- **Historial con selector de período** (Día / Semana / Mes / Año) y navegación temporal (anterior / siguiente / ir a hoy). Incluye summary card con comparativa vs período anterior, mini-gráfico de barras (sin libs externas, puro View), top conceptos del período, y la lista completa de movimientos agrupada por día.
+- **Historial con selector de período** (Día / Semana / Mes / Año) y navegación temporal (anterior / siguiente / ir a hoy). **Calendario visual mensual** ocultable mediante un botón flotante en la esquina superior derecha — cada día se colorea según su gasto (más oscuro = más gastó) con tap para saltar al detalle de ese día. Summary card con comparativa vs período anterior, mini-gráfico de barras (sin libs externas, puro View), top conceptos del período, y la lista completa de movimientos agrupada por día.
 - **Plan con planes recurrentes**: crea planes que se repiten en días específicos de la semana (ej. "Camión ida" $24 Lun-Vie). Compara automáticamente lo planeado vs lo real en cada día, con selector de período **Día / Semana / Laborales (L-V) / Fin de semana (S-D)**. Identifica qué conceptos se pasaron del plan (⚠), cuáles quedaron dentro (✓), cuáles no se gastaron (○) y cuáles fueron gastos no planeados (?).
 - **Tarjeta de crédito con deuda real**: el saldo puede ser negativo, pagar desde débito descuenta de débito y reduce la deuda simultáneamente.
 - **Migraciones versionadas** con `PRAGMA user_version` — actualizar la app nunca borra los datos.
