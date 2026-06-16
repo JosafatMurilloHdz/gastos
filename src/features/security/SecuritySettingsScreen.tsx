@@ -15,6 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Header } from '../../components/Header';
 import { ResetConfirmSheet } from '../../components/ResetConfirmSheet';
+import { BackupSection } from '../../components/BackupSection';
 import { PinDots } from '../lock/components/PinDots';
 import { PinPad } from '../lock/components/PinPad';
 import { useAppLock } from '../../hooks/useAppLock';
@@ -323,6 +324,8 @@ export function SecuritySettingsScreen(): React.JSX.Element {
           </View>
           <Text style={[s.chevron, { color: colors.danger }]}>›</Text>
         </Pressable>
+
+        <BackupSection />
 
         <View style={s.section}>
           <Text style={[s.sectionTitle, { color: colors.danger }]}>Zona peligrosa</Text>

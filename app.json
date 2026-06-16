@@ -25,7 +25,8 @@
         {
           "faceIDPermission": "Permitir el uso de Face ID para desbloquear Gastos"
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }

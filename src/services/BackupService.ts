@@ -1,0 +1,232 @@
+import { Platform } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import * as DocumentPicker from 'expo-document-picker';
+import * as Sharing from 'expo-sharing';
+import { z } from 'zod';
+import { getDatabase } from '../database/connection';
+import { BackupRepository } from '../repositories/BackupRepository';
+import {
+  CURRENT_BACKUP_VERSION,
+  MIN_SUPPORTED_BACKUP_VERSION,
+  type BackupPayload,
+  type BackupSummary,
+  type BackupTables,
+} from '../types/backup';
+import { toTimestampISO } from '../utils/date';
+
+const accountSchema = z.object({
+  id: z.string().min(1),
+  tipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
+  saldo: z.number().finite(),
+  createdAt: z.string().min(1),
+  updatedAt: z.string().min(1),
+});
+
+const conceptSchema = z.object({
+  id: z.string().min(1),
+  nombre: z.string().min(1),
+  usoCount: z.number().int().min(0),
+  lastUsedAt: z.string().min(1),
+});
+
+const realExpenseSchema = z.object({
+  id: z.string().min(1),
+  monto: z.number().positive(),
+  concepto: z.string().min(1),
+  conceptoId: z.string().nullable(),
+  cuentaTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  createdAt: z.string().min(1),
+  notas: z.string().nullable(),
+});
+
+const plannedSchema = z.object({
+  id: z.string().min(1),
+  concepto: z.string().min(1),
+  montoPrevisto: z.number().positive(),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  categoria: z.string().nullable(),
+  completado: z.union([z.literal(0), z.literal(1)]),
+  createdAt: z.string().min(1),
+});
+
+const depositSchema = z.object({
+  id: z.string().min(1),
+  cuentaTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
+  monto: z.number().positive(),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  createdAt: z.string().min(1),
+  concepto: z.string().nullable(),
+});
+
+const transferSchema = z.object({
+  id: z.string().min(1),
+  origenTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
+  destinoTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
+  monto: z.number().positive(),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  createdAt: z.string().min(1),
+  concepto: z.string().nullable(),
+});
+
+const catalogoSchema = z.object({
+  id: z.string().min(1),
+  nombre: z.string().min(1),
+  montoSugerido: z.number().positive(),
+  activo: z.union([z.literal(0), z.literal(1)]),
+  createdAt: z.string().min(1),
+  updatedAt: z.string().min(1),
+});
+
+const planRecurrenteSchema = z.object({
+  id: z.string().min(1),
+  concepto: z.string().min(1),
+  montoPrevisto: z.number().positive(),
+  diasSemana: z.array(z.number().int().min(0).max(6)),
+  cuentaTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']).nullable(),
+  categoria: z.string().nullable(),
+  activo: z.union([z.literal(0), z.literal(1)]),
+  createdAt: z.string().min(1),
+  updatedAt: z.string().min(1),
+});
+
+const tablesSchema = z.object({
+  cuentas: z.array(accountSchema),
+  conceptos: z.array(conceptSchema),
+  gastosReales: z.array(realExpenseSchema),
+  gastosPrevistos: z.array(plannedSchema),
+  depositos: z.array(depositSchema),
+  transferencias: z.array(transferSchema),
+  catalogoConceptos: z.array(catalogoSchema),
+  planesRecurrentes: z.array(planRecurrenteSchema),
+});
+
+const backupSchema = z.object({
+  schemaVersion: z
+    .number()
+    .int()
+    .min(MIN_SUPPORTED_BACKUP_VERSION)
+    .max(CURRENT_BACKUP_VERSION),
+  appVersion: z.string().min(1),
+  appPlatform: z.enum(['android', 'ios', 'unknown']),
+  exportedAt: z.string().min(1),
+  exportedAtDevice: z.string().min(1),
+  tables: tablesSchema,
+});
+
+function appPlatform(): 'android' | 'ios' | 'unknown' {
+  if (Platform.OS === 'android') return 'android';
+  if (Platform.OS === 'ios') return 'ios';
+  return 'unknown';
+}
+
+function buildSummary(payload: BackupPayload): BackupSummary {
+  const counts = {
+    cuentas: payload.tables.cuentas.length,
+    conceptos: payload.tables.conceptos.length,
+    gastosReales: payload.tables.gastosReales.length,
+    gastosPrevistos: payload.tables.gastosPrevistos.length,
+    depositos: payload.tables.depositos.length,
+    transferencias: payload.tables.transferencias.length,
+    catalogoConceptos: payload.tables.catalogoConceptos.length,
+    planesRecurrentes: payload.tables.planesRecurrentes.length,
+  };
+  return {
+    schemaVersion: payload.schemaVersion,
+    appVersion: payload.appVersion,
+    exportedAt: payload.exportedAt,
+    counts,
+    totalRows: Object.values(counts).reduce((acc, n) => acc + n, 0),
+  };
+}
+
+export const BackupService = {
+  async exportBackup(): Promise<{ uri: string; fileName: string; summary: BackupSummary }> {
+    const db = await getDatabase();
+    const tables = BackupRepository.exportAll(db);
+
+    const payload: BackupPayload = {
+      schemaVersion: CURRENT_BACKUP_VERSION,
+      appVersion: '1.0.0',
+      appPlatform: appPlatform(),
+      exportedAt: new Date().toISOString(),
+      exportedAtDevice: toTimestampISO(),
+      tables,
+    };
+
+    const summary = buildSummary(payload);
+    const json = JSON.stringify(payload, null, 2);
+    const dateSlug = new Date().toISOString().slice(0, 10);
+    const fileName = `gastos-backup-${dateSlug}.json`;
+
+    const file = new File(Paths.cache, fileName);
+    if (file.exists) {
+      file.delete();
+    }
+    file.create();
+    file.write(json);
+
+    return { uri: file.uri, fileName, summary };
+  },
+
+  async shareBackup(): Promise<{ fileName: string; summary: BackupSummary }> {
+    const { uri, fileName, summary } = await this.exportBackup();
+
+    const isAvailable = await Sharing.isAvailableAsync();
+    if (isAvailable) {
+      await Sharing.shareAsync(uri, {
+        mimeType: 'application/json',
+        dialogTitle: 'Guardar respaldo de Gastos',
+      });
+    }
+
+    return { fileName, summary };
+  },
+
+  async pickBackupFile(): Promise<BackupPayload | null> {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ['application/json', 'public.json', '*/*'],
+      copyToCacheDirectory: true,
+    });
+
+    if (result.canceled) return null;
+    const asset = result.assets?.[0];
+    if (!asset?.uri) {
+      throw new Error('No se pudo acceder al archivo seleccionado');
+    }
+
+    const file = new File(asset.uri);
+    const text = await file.text();
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error('El archivo no es un JSON válido');
+    }
+
+    const validated = backupSchema.safeParse(parsed);
+    if (!validated.success) {
+      const firstIssue = validated.error.issues[0];
+      const path = firstIssue?.path?.join('.') ?? 'archivo';
+      const reason = firstIssue?.message ?? 'estructura inválida';
+      throw new Error(`El respaldo no es válido (${path}: ${reason})`);
+    }
+
+    return validated.data as BackupPayload;
+  },
+
+  async restoreBackup(payload: BackupPayload): Promise<BackupSummary> {
+    const db = await getDatabase();
+    const tables: BackupTables = payload.tables;
+    BackupRepository.importAll(db, tables);
+    return buildSummary(payload);
+  },
+
+  async pickAndRestore(): Promise<{ summary: BackupSummary } | null> {
+    const payload = await this.pickBackupFile();
+    if (!payload) return null;
+    const summary = await this.restoreBackup(payload);
+    return { summary };
+  },
+};

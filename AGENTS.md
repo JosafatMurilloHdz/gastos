@@ -69,7 +69,8 @@ gastos/
     │   ├── DepositsRepository.ts
     │   ├── TransfersRepository.ts
     │   ├── CatalogRepository.ts
-    │   └── ConceptsRepository.ts
+    │   ├── ConceptsRepository.ts
+    │   └── BackupRepository.ts        # Lectura/escritura cross-table para export/import
     ├── services/                    # Lógica de negocio (combina repos + reglas)
     │   ├── AccountService.ts
     │   ├── ExpenseService.ts
@@ -77,6 +78,7 @@ gastos/
     │   ├── CatalogService.ts
     │   ├── PlanningService.ts
     │   ├── ResetService.ts
+    │   ├── BackupService.ts          # Export/import de respaldos JSON (FileSystem + Sharing + DocumentPicker)
     │   ├── DailyComparisonService.ts
     │   └── AuthService.ts            # PIN + biometría (SecureStore + LocalAuthentication)
     ├── hooks/                       # Hooks reutilizables de UI
@@ -88,6 +90,7 @@ gastos/
     │   ├── useCatalog.ts
     │   ├── usePlannedVsActual.ts
     │   ├── useConceptSuggestions.ts
+    │   ├── useBackup.ts              # Estado de export/import + loading/error
     │   ├── useImmersiveMode.ts       # Modo inmersivo Android (oculta barra de navegación)
     │   └── useAppLock.tsx            # AuthProvider + estado de bloqueo (capa UI)
     ├── components/                  # UI genérica reutilizable
@@ -103,7 +106,9 @@ gastos/
     │   ├── BarChart.tsx
     │   ├── TopConcepts.tsx
     │   ├── TransferSheet.tsx
-    │   └── ResetConfirmSheet.tsx
+    │   ├── ResetConfirmSheet.tsx
+    │   ├── RestoreConfirmSheet.tsx
+    │   └── BackupSection.tsx
     ├── features/                    # Pantallas/funcionalidades de negocio
     │   ├── quickExpense/
     │   │   ├── QuickExpenseScreen.tsx
@@ -314,6 +319,51 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 - La **biometría no es método de recuperación**: si el usuario falla/cancela biometría debe poder usar el PIN. Por eso `disableDeviceFallback: true` en `LocalAuthentication.authenticateAsync` (no delegamos al passcode del sistema).
 - **Tema de colores**: el usuario puede elegir entre `light`, `dark` o `system` desde Ajustes. La preferencia se guarda en `SecureStore` bajo la clave `app.theme.mode`. `ThemeProvider` envuelve toda la app en `App.tsx` y expone `useTheme()` que retorna `{ mode, isDark, colors, setMode }`. Todos los componentes obtienen los colores dinámicos vía `useTheme()` en lugar de importar `colors` estáticos.
 
+### 4.11 Respaldo y restauración (export/import JSON)
+
+> **Propósito**: permitir al usuario sacar una copia de seguridad de su base SQLite a un archivo JSON, y restaurarla después (cambio de dispositivo, recuperación tras un error, mudanza de teléfono). **No** es parte del esquema relacional: el archivo vive en el sistema de archivos del usuario.
+
+- **Formato**: un único objeto JSON con la forma `BackupPayload` (ver `src/types/backup.ts`):
+  ```
+  {
+    schemaVersion: number,     // versión del esquema del respaldo (empieza en 1)
+    appVersion: string,        // "1.0.0" (de app.json)
+    appPlatform: 'android' | 'ios' | 'unknown',
+    exportedAt: string,        // ISO-8601 UTC
+    exportedAtDevice: string,  // timestamp local (YYYY-MM-DD HH:mm:ss)
+    tables: {
+      cuentas: Account[],
+      conceptos: Concept[],
+      gastosReales: RealExpense[],
+      gastosPrevistos: PlannedExpense[],
+      depositos: Deposit[],
+      transferencias: Transfer[],
+      catalogoConceptos: CatalogoConcepto[],
+      planesRecurrentes: PlanRecurrente[],
+    }
+  }
+  ```
+- **Versionado**: `CURRENT_BACKUP_VERSION = 1` y `MIN_SUPPORTED_BACKUP_VERSION = 1` se exportan desde `src/types/backup.ts`. La importación valida que `schemaVersion` esté en el rango `[MIN, MAX]`. Si el archivo es de una versión futura o demasiado antiguo, se rechaza con un mensaje claro en español. Cuando se cambie el esquema del respaldo (nuevas tablas, columnas, renombres), se incrementa `CURRENT_BACKUP_VERSION`.
+- **Lo que NO se respalda**: PIN, flag de biometría, ni el tema de colores. Esos viven en `SecureStore` (Keychain/Keystore) y son estrictamente *del dispositivo actual*. Restaurar un respaldo en un teléfono nuevo no transfiere el PIN; el usuario deberá crear uno nuevo.
+- **Lo que SÍ se respalda**: **todo** el contenido de las 8 tablas operativas (Cuentas, Conceptos, Gastos_Reales, Gastos_Previstos, Depositos, Transferencias, Catalogo_Conceptos, Planes_Recurrentes).
+- **Exportar** (`BackupService.exportBackup`):
+  1. Llama a `BackupRepository.exportAll(db)` que recorre las 8 tablas y devuelve los datos en el formato TS del modelo.
+  2. Empaqueta en `BackupPayload` con metadatos.
+  3. `JSON.stringify(..., null, 2)` para que sea legible si el usuario abre el archivo.
+  4. Escribe a `Paths.cache/gastos-backup-YYYY-MM-DD.json` con `expo-file-system` (nueva API `File`).
+  5. Abre la hoja de compartir del sistema con `expo-sharing` → el usuario decide dónde guardarlo (Drive, Gmail, USB, etc.). No se sube nada a ningún servidor de forma automática: es 100% offline-first.
+- **Importar** (`BackupService.pickAndRestore`):
+  1. Abre el selector de archivos del sistema con `expo-document-picker` filtrando por `application/json`.
+  2. Lee el contenido del archivo seleccionado.
+  3. **Valida con zod** (`backupSchema` en `BackupService.ts`) — si el JSON no tiene la forma esperada se rechaza con el motivo exacto del fallo (`path: message`).
+  4. Muestra `RestoreConfirmSheet` con un resumen de lo que contiene el respaldo (conteos por tabla) y exige escribir `RESTAURAR` para confirmar.
+  5. `BackupRepository.importAll(db, tables)` dentro de `withTransactionSync`: borra **todo** (orden inverso de FKs) y reinserta en orden de dependencia. Si algo falla, ROLLBACK automático.
+  6. Alerta de éxito con el total de filas restauradas.
+- **Atomicidad**: el import es todo-o-nada. No existe "importar parcialmente".
+- **UI**: la sección "Respaldo" vive en `SecuritySettingsScreen` (tab Ajustes), justo arriba de la "Zona peligrosa" (Borrar datos). Dos filas: "Exportar respaldo" (acción segura, con indicador de carga) y "Restaurar respaldo" (acción destructiva, abre el modal de confirmación).
+- **Capas**: respeta la regla general. `BackupRepository` es la única capa que toca SQL para backup/restore. `BackupService` orquesta file I/O, validación y transacciones. `useBackup` expone el estado React. `BackupSection` + `RestoreConfirmSheet` son UI pura.
+- **Cero red**: ni el export ni el import hacen `fetch`. El archivo va del teléfono a otra app del sistema (Drive, correo, etc.) o viceversa. La nube es decisión del usuario.
+
 ---
 
 ## 5. Reglas Estrictas para Código 100% Offline
@@ -331,11 +381,13 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
    - `expo-local-authentication` — biometría (huella / Face ID)
    - `expo-crypto` — SHA-256 para hashear el PIN + generación de `salt`
    - `expo-navigation-bar` — modo inmersivo en Android (oculta la barra de navegación del sistema, aparece con swipe desde abajo)
-   - `expo-navigation-bar` — modo inmersivo en Android (oculta la barra de navegación del sistema)
+   - `expo-file-system` — I/O de archivos (nueva API con `File`, `Paths`). Usado por el sistema de respaldo.
+   - `expo-sharing` — abre la hoja de compartir del sistema para distribuir el archivo de respaldo. No envía datos a ningún servidor.
+   - `expo-document-picker` — selector de archivos del sistema para importar un respaldo. No envía datos a ningún servidor.
    - `react`, `react-native`
    - `@react-navigation/native`, `@react-navigation/native-stack` (o `bottom-tabs`)
    - `uuid` (con `react-native-get-random-values` como polyfill) o generador propio
-   - `zod` (validación de formularios en cliente)
+   - `zod` (validación de formularios y de respaldos importados)
 6. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
 7. **Migraciones** versionadas en `database/migrations.ts` con `PRAGMA user_version`; nunca `DROP TABLE` en producción.
 8. **Tipado estricto.** `tsconfig.json` con `"strict": true`. Prohibido `any` salvo en bordes justificados y comentados.
