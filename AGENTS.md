@@ -165,6 +165,7 @@ features/  →  hooks/  →  services/  →  repositories/  →  database/
 - **Prohibido** importar `database/` directamente desde `features/` o `components/`.
 - **Prohibido** usar `useState` para datos persistentes; usar hooks que lean de SQLite.
 - **Prohibido** instanciar más de una conexión a SQLite.
+- **Prohibido** commitear la carpeta `android/` (ni `ios/`). Está en `.gitignore` porque se regenera con `expo prebuild`. Cada colaborador corre `npm run prebuild:android` localmente cuando cambia `app.json` o dependencias nativas.
 
 ---
 
@@ -439,6 +440,7 @@ Scopes válidos: `db`, `accounts`, `quickExpense`, `planned`, `comparison`, `nav
 - **Compatibilidad con iOS** (si aplica): `deploymentTarget`, capabilities nativas.
 - **Permisos del sistema** solicitados por la app (cámara, ubicación, almacenamiento, etc.) — añadir nueva sección o actualizar la existente.
 - **Perfiles de EAS Build** en `eas.json`: cambios en `buildType`, distribución, dev client, canales.
+- **Flujo de build local con Android Studio**: cambios en `prebuild`, en la configuración de firmado (debug vs release keystore), en versiones de Android SDK / NDK / JDK requeridas, o en scripts de build del `package.json`. Si se añade / cambia / elimina un script relacionado a build, actualizar README "Scripts" + AGENTS.md §8.5.
 - **Scripts de npm** en `package.json`: añadir/quitar/modificar cualquier script.
 - **Tamaño aproximado del APK** si cambia sustancialmente.
 
@@ -494,6 +496,7 @@ Antes de hacer commit / cerrar PR / dar por terminado un prompt, recorrer mental
 - [ ] **¿Cambié las reglas de negocio (validaciones, mensajes, topes)?** → actualizar AGENTS.md §4.9 + README "Reglas de negocio".
 - [ ] **¿Cambié el flujo de instalación / build / APK?** → actualizar README "Generar el archivo .apk" + sección "Compatibilidad" si aplica.
 - [ ] **¿Cambié el `package` en `app.json` o el `slug`?** → actualizar README "Actualizar la app sin perder los datos" (advierte al usuario que cambiar el package borra datos).
+- [ ] **¿Cambié una dependencia nativa o `app.json` (plugins, package, iconos)?** → recordar que quien compile local debe correr `npm run prebuild:android` y que `android/` NO se commitea. Si agregué un nuevo script de build, actualizar AGENTS.md §8.5.
 - [ ] **¿Cambié permisos del sistema que la app solicita?** → actualizar README "Compatibilidad con Android" (sección "Permisos solicitados").
 - [ ] **¿Agregué un nuevo script en `package.json`?** → actualizar README "Scripts".
 - [ ] **¿Cambié la confirmación destructiva (palabra mágica)?** → actualizar README donde aparezca esa palabra (ej. `BORRAR`, `RESTAURAR`) + AGENTS.md si lo nombra.
@@ -508,6 +511,58 @@ Antes de hacer commit / cerrar PR / dar por terminado un prompt, recorrer mental
 - **"README.md es muy grande, no quiero tocarlo"**: si README.md quedó grande es porque el proyecto es serio. No es razón para dejarlo obsoleto. Las secciones están ancladas en la tabla de contenidos, se puede editar quirúrgicamente.
 - **"El commit anterior ya rompió esto, lo arreglo en otro PR"**: no. Si introduces un cambio que vuelve obsoleta una sección, lo correcto es actualizar la sección **en el mismo commit** que introduce el cambio.
 - **"Agregué la feature pero no documenté el nuevo flujo en README"**: el usuario nunca descubrirá la feature. Sin documentación, la feature no existe para el 99% de los casos.
+
+---
+
+## 8. Build y empaquetado (APK)
+
+### 8.1 Dos caminos para generar el APK
+
+El proyecto soporta dos flujos paralelos para producir el APK final:
+
+| Camino | Herramienta | Dónde compila | Comando | Cuándo conviene |
+|---|---|---|---|---|
+| **Local con Android Studio** | Gradle en tu PC | Tu máquina | `npm run prebuild:android` + `.\gradlew assembleRelease` | Iteración rápida, no subir código a la nube, ya tienes Android Studio |
+| **En la nube con EAS** | EAS Build (servidores Expo) | Servidores de Expo | `npm run apk` (alias de `eas build --profile preview --platform android`) | No quieres instalar Android Studio, vas a distribuir a otras personas |
+
+Ambos producen un APK funcionalmente idéntico e instalable en el mismo dispositivo. La diferencia es solo dónde se compila.
+
+### 8.2 Carpeta `android/` (generada, NO se commitea)
+
+- La carpeta `android/` (y `ios/`) **se genera** con `expo prebuild` y está en `.gitignore`.
+- Cada colaborador corre `npm run prebuild:android` localmente la primera vez y cada vez que cambien `app.json` o dependencias nativas.
+- Si commiteas `android/` por accidente, Android Studio / Expo prebuild van a sobreescribirla en builds futuros, y los diffs van a ser enormes y ruidosos. Mantenla ignorada.
+
+### 8.3 Cuándo correr `expo prebuild` (regenerar `android/`)
+
+| Cambiaste | ¿Correr prebuild? |
+|---|---|
+| Código JS/TS, pantallas, hooks, servicios | **No** — solo re-compila el APK |
+| Dependencias nativas en `package.json` (`expo install`, agregar/quitar) | **Sí** |
+| `app.json` (package, iconos, splash, plugins, orientaciones) | **Sí** |
+| Versión del SDK de Expo (`npx expo install --fix` con cambio de versión mayor) | **Sí** |
+| Código nativo manual en `android/` | **No** corre prebuild o se borran tus cambios — primero commitea los cambios nativos, después corre prebuild con `--no-clean` o no usar prebuild |
+
+> Si modificas código nativo a mano (raro, solo para debugging profundo), esos cambios **no deben** entrar al repo vía `prebuild --clean`. La convención es: prebuild regenera desde `app.json` + deps, nunca commitees la carpeta `android/`.
+
+### 8.4 Firmado del APK
+
+- **EAS Build** (perfil `preview`): EAS genera un keystore automáticamente y firma el APK con él. Apto para sideload. Apto para Play Store si después migras a un keystore propio.
+- **Build local** (`.\gradlew assembleRelease`): Expo prebuild configura el `signingConfig.release` para usar el keystore de debug (`android/app/debug.keystore`), que se genera automáticamente. Esto **es válido para sideload** en tus dispositivos personales. **No es válido para subir a Play Store** (para eso necesitas generar un keystore propio con `keytool` y configurar `gradle.properties`).
+
+> Si el usuario quiere subir a Play Store, debe seguir la guía oficial de Expo sobre [firmar para Play Store](https://docs.expo.dev/distribution/app-signing/) — fuera del alcance de este README.
+
+### 8.5 Scripts de npm del build
+
+| Script | Qué hace |
+|---|---|
+| `npm start` | Metro (desarrollo con Expo Go) |
+| `npm run android` | Compila y arranca en emulador Android local |
+| `npm run tsc` | Verifica tipos |
+| `npm run apk` | EAS Build en la nube (perfil preview → APK) |
+| `npm run prebuild:android` | Genera/regenera la carpeta `android/` para build local |
+
+> Toda adición, eliminación o cambio de nombre de un script debe reflejarse en el README "Scripts" (ver §7.4).
 
 ---
 

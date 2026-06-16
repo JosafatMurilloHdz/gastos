@@ -14,7 +14,8 @@ App móvil para registrar gastos, gestionar saldos de **efectivo / débito / cr�
 - [Requisitos](#requisitos)
 - [Cómo correr en modo desarrollo](#cómo-correr-en-modo-desarrollo)
 - [Probar la app con Expo Go (versión de prueba)](#probar-la-app-con-expo-go-versión-de-prueba)
-- [Generar el archivo `.apk` para instalar en cualquier Android](#generar-el-archivo-apk-para-instalar-en-cualquier-android)
+- [Generar el APK localmente con Android Studio (build local)](#generar-el-apk-localmente-con-android-studio-build-local)
+- [Generar el archivo `.apk` con EAS Build (en la nube)](#generar-el-archivo-apk-con-eas-build-en-la-nube)
 - [Actualizar la app sin perder los datos](#actualizar-la-app-sin-perder-los-datos)
 - [Respaldo y restauración](#respaldo-y-restauración)
 - [Estructura del proyecto](#estructura-del-proyecto)
@@ -189,7 +190,195 @@ Si algo se rompe o la app se queda en blanco, sacude el teléfono y pulsa **"Rel
 
 ---
 
-## Generar el archivo `.apk` para instalar en cualquier Android
+## Generar el APK localmente con Android Studio (build local)
+
+Esta es la opción para **compilar el APK en tu propia PC** con Android Studio, sin subir código a ningún servidor. Es más rápida que EAS Build en builds sucesivos (después de la primera vez) y te da control total sobre la configuración nativa.
+
+**¿Cuándo elegir esta opción en vez de EAS Build?**
+
+- Ya tienes Android Studio instalado.
+- No quieres esperar los ~10-15 min de compilación en la nube de EAS.
+- No quieres subir tu código a servidores de terceros.
+- Vas a iterar mucho sobre builds (cambias el código, regeneras el APK rápido).
+
+### Requisitos previos
+
+| Herramienta | Versión / Notas |
+|---|---|
+| **Android Studio** | Hedgehog (2023.1.1) o más reciente. Descarga desde [https://developer.android.com/studio](https://developer.android.com/studio) |
+| **JDK 17** | Viene **incluido** con Android Studio. No instales Java por separado a menos que sepas lo que haces. |
+| **Android SDK** | Se instala desde Android Studio. SDK Manager: plataforma Android 15 (API 35) + Build Tools 35.0.0+. |
+| **Android NDK** | Versión 27.x. SDK Manager → SDK Tools → marca "NDK (Side by side)" → Apply. |
+| **Espacio en disco** | ~10 GB libres para SDK + NDK + Gradle cache + build outputs |
+| **RAM recomendada** | 8 GB mínimo, 16 GB ideal |
+
+> **Tip de instalación**: durante el primer inicio de Android Studio, el wizard te preguntará qué paquetes SDK instalar. Acepta el preset "Standard" — incluye todo lo necesario para Expo SDK 56.
+
+### Paso 1 — Generar el proyecto nativo con `expo prebuild`
+
+Expo por defecto **no incluye** la carpeta `android/` (ni `ios/`) en el proyecto. Antes de poder abrirlo en Android Studio, hay que generar esa carpeta a partir de `app.json` y las dependencias.
+
+Desde la raíz del proyecto:
+
+```bash
+npm run prebuild:android
+```
+
+O equivalente:
+
+```bash
+npx expo prebuild --platform android --clean
+```
+
+> La flag `--clean` borra cualquier `android/` previo antes de regenerar. Si nunca has corrido prebuild, no importa. Si ya lo corriste antes y cambiaste dependencias, **usa `--clean`** para evitar conflictos con config nativa vieja.
+
+Verás algo así:
+
+```
+✔ Creating native directory (./android)
+✔ Updated package.json | no changes
+✔ Running prebuild
+✔ Finished prebuild
+```
+
+> **Importante**: la carpeta `android/` queda **excluida de git** (ver `.gitignore`). Cualquier otro colaborador debe correr este mismo comando después de clonar el repositorio.
+
+### Paso 2 — Abrir el proyecto en Android Studio
+
+1. Abre **Android Studio**.
+2. Pulsa **"Open"** (no "New Project").
+3. Navega hasta la carpeta `android/` que se acaba de crear (dentro de tu proyecto, ej. `C:\xampp\htdocs\gastos\android`).
+4. Selecciónala y pulsa **OK**.
+
+Android Studio empezará el **Gradle Sync** automáticamente:
+
+- La primera vez descarga Gradle 8.x, Android Gradle Plugin, todas las dependencias nativas y el NDK.
+- Esto puede tardar **5-15 minutos** según tu conexión. La barra de progreso inferior muestra el avance.
+- Si te pregunta si confías en el proyecto Gradle → **"Trust"**.
+
+> ⚠️ **No interrumpas el primer sync**. Si lo haces, puedes quedar con un estado inconsistente. Mejor espera a que termine. Builds posteriores serán mucho más rápidas (Gradle cachea todo).
+
+### Paso 3 — Compilar el APK
+
+#### Opción A — Desde el menú de Android Studio (recomendado para principiantes)
+
+1. En la barra de menú: **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+2. Espera. La primera vez tarda **5-15 min** (compila código nativo, Hermes, etc.). Builds siguientes: 1-3 min.
+3. Cuando termine, aparece una notificación **"APK(s) generated successfully"**. Pulsa **"locate"** para abrir la carpeta del APK.
+
+#### Opción B — Desde la terminal integrada (más rápido, mejor para scripting)
+
+1. En Android Studio: **View → Tool Windows → Terminal** (o `Alt+F12`).
+2. Ejecuta:
+
+   ```powershell
+   # Windows (PowerShell)
+   cd android
+   .\gradlew assembleRelease
+   ```
+
+   ```bash
+   # macOS / Linux
+   cd android
+   ./gradlew assembleRelease
+   ```
+
+3. La primera vez tarda lo mismo que la Opción A. Las siguientes, 30 seg - 2 min.
+
+> **Diferencia entre `assembleDebug` y `assembleRelease`**: `assembleDebug` produce un APK firmado con el keystore de debug (más rápido, pero muestra un banner "debug" en algunos lugares). `assembleRelease` produce un APK optimizado, listo para usar como app final en tu dispositivo. **Usa `assembleRelease`** para el uso diario.
+
+### Paso 4 — Localizar el APK generado
+
+El archivo queda en:
+
+```
+android/app/build/outputs/apk/release/app-release.apk
+```
+
+Tamaño aproximado: **30-50 MB**.
+
+> **¿Por qué el APK viene firmado con el debug keystore?** El prebuild de Expo configura el build de release para que use el keystore de debug (`android/app/debug.keystore`), que se genera automáticamente. Esto es **perfectamente válido para sideload en tus dispositivos personales** — el APK es instalable y funcional. **NO uses este APK para subir a Google Play Store** (para eso necesitas generar un keystore propio, fuera del alcance de este README).
+
+### Paso 5 — Instalar el APK en tu dispositivo
+
+Tienes 3 opciones (igual que con EAS Build):
+
+**A) Arrastrar el APK a una carpeta de Drive y abrirlo desde el teléfono:**
+
+1. Ve a [https://drive.google.com](https://drive.google.com) desde tu PC.
+2. Sube `app-release.apk`.
+3. Abre Google Drive en el teléfono → descarga el archivo.
+4. Toca el archivo → concede permiso de orígenes desconocidos para Drive → instala.
+
+**B) Conectar el teléfono por USB y usar ADB (más rápido):**
+
+```powershell
+# Conecta el S25 Ultra por USB (con depuración USB activada)
+adb devices
+# debe listar tu dispositivo
+
+# Reinstala preservando datos
+adb install -r android\app\build\outputs\apk\release\app-release.apk
+```
+
+**C) Pasar el APK por USB directo:**
+
+1. Conecta el teléfono por USB.
+2. Copia el `.apk` a la carpeta `Download` del teléfono.
+3. Abre el `.apk` desde el explorador de archivos del teléfono.
+4. Permite orígenes desconocidos para el explorador → instala.
+
+### ¿Cuándo necesito volver a correr `expo prebuild`?
+
+Solo cuando cambias **configuración nativa**, no cuando cambias código JS/TS:
+
+| Cambiaste | ¿Correr `prebuild` de nuevo? |
+|---|---|
+| Pantalla, hook, lógica en `.tsx`/`.ts` | **No**, basta con re-compilar (Build → Rebuild APK o `.\gradlew assembleRelease`) |
+| Dependencias en `package.json` (incluso `expo install`) | **Sí**, porque cambia la config nativa |
+| `app.json` (nombre, package, plugins, iconos, splash) | **Sí** |
+| `eas.json` | No, EAS Build usa otra config. Pero para builds locales no importa |
+| Versión de Expo SDK (`npx expo install --fix`) | **Sí** |
+
+> Si solo cambiaste código JS, **no hace falta** `prebuild`. Solo re-compila el APK. Si cambiaste dependencias o `app.json`, sí: `npm run prebuild:android` y luego re-compila.
+
+### Resumen de comandos
+
+```bash
+# Una sola vez en la vida
+# (instalar Android Studio + SDK + NDK desde su UI)
+
+# Cada vez que cambias deps o app.json
+npm run prebuild:android
+
+# Cada vez que quieres generar un APK (cambies o no el código)
+cd android
+.\gradlew assembleRelease
+
+# Instalar en el teléfono
+adb install -r app\build\outputs\apk\release\app-release.apk
+```
+
+### Problemas comunes
+
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| "SDK location not found" | No configuraste `ANDROID_HOME` | Android Studio → More Actions → SDK Manager → anota la ruta; crea/edita `android/local.properties` con `sdk.dir=/ruta/a/Android/sdk` |
+| "NDK not configured" | No instalaste el NDK | SDK Manager → SDK Tools → marca "NDK (Side by side)" 27.x → Apply |
+| "JAVA_HOME is not set" o "Unsupported class file major version" | Tienes Java 8 o 11 instalado y Gradle espera 17 | File → Project Structure → SDK Location → Gradle SDK → selecciona la JDK 17 que viene con Android Studio |
+| Build se queda colgado al 50% | Proceso interrumpido o falta de RAM | File → Invalidate Caches → Invalidate; luego Build → Clean; luego re-compila |
+| "Failed to install the following Android SDK packages" | Versiones faltantes en SDK Manager | Acepta el diálogo y deja que Android Studio descargue lo que pide |
+| Gradle sync muestra errores rojos | Configuración corrupta | Borra `.gradle/` y `build/` dentro de `android/`, luego re-sincroniza |
+
+> **Si nada funciona**, prueba: cerrar Android Studio, borrar las carpetas `.gradle/` y `build/` dentro de `android/`, reabrir y dejar que haga sync de cero. Es la "borrar y empezar de nuevo" del build nativo, y resuelve el 80% de los problemas.
+
+---
+
+## Generar el archivo `.apk` con EAS Build (en la nube)
+
+Este es el flujo para obtener un APK firmado **en la nube de Expo** y luego instalarlo manualmente. Es ideal si no quieres instalar Android Studio o si vas a compartir el APK con otras personas.
+
+> ¿Quieres **compilar en tu propia PC** con Android Studio en vez de en la nube? Ve a la sección anterior: [Generar el APK localmente con Android Studio](#generar-el-apk-localmente-con-android-studio-build-local).
 
 Este es el flujo para obtener un APK firmado listo para **sideload** (instalación manual, sin pasar por Play Store). El APK se puede instalar en cualquier Android 7.0+ y tus datos persisten entre versiones.
 
@@ -490,6 +679,7 @@ gastos/
 ├── README.md            # Este archivo
 ├── app.json             # Configuración de Expo
 ├── eas.json             # Perfiles de EAS Build (dev / preview / production)
+├── android/             # Generado por `npm run prebuild:android` (NO se commitea, ver .gitignore)
 ├── package.json
 ├── tsconfig.json
 └── src/
@@ -529,7 +719,8 @@ Las dependencias entre capas son estrictas: `features → hooks → services →
 | `npm run ios` | Compila y arranca en simulador iOS local (requiere macOS) |
 | `npm run web` | Arranca en navegador (no funcional, `expo-sqlite` no soporta web) |
 | `npm run tsc` | Verifica tipos sin emitir (TypeScript strict) |
-| `npm run apk` | Genera un APK sideload con EAS Build (perfil `preview`) |
+| `npm run apk` | Genera un APK sideload con EAS Build (perfil `preview`, en la nube) |
+| `npm run prebuild:android` | Genera la carpeta `android/` para build local con Android Studio |
 
 ---
 
