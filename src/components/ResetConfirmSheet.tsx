@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { useTheme, radii, spacing, typography } from '../theme';
 
 export interface ResetConfirmSheetProps {
   visible: boolean;
@@ -25,6 +25,7 @@ export function ResetConfirmSheet({
   onClose,
   onConfirm,
 }: ResetConfirmSheetProps): React.JSX.Element {
+  const { colors } = useTheme();
   const [confirmText, setConfirmText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -57,58 +58,60 @@ export function ResetConfirmSheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable style={[s.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.flex}
+          style={s.flex}
         >
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <View style={styles.handle} />
-            <Text style={styles.title}>Borrar todos los datos</Text>
-            <Text style={styles.warning}>
+          <Pressable style={[s.sheet, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+            <View style={[s.handle, { backgroundColor: colors.border }]} />
+            <Text style={[s.title, { color: colors.danger }]}>Borrar todos los datos</Text>
+            <Text style={[s.warning, { color: colors.textPrimary }]}>
               Esta acción es permanente y no se puede deshacer. Se eliminarán:
             </Text>
-            <View style={styles.bulletList}>
-              <Text style={styles.bullet}>• Las 4 cuentas y sus saldos</Text>
-              <Text style={styles.bullet}>• Todos los gastos, depósitos y transferencias</Text>
-              <Text style={styles.bullet}>• El historial de conceptos</Text>
-              <Text style={styles.bullet}>• La planificación de gastos</Text>
+            <View style={s.bulletList}>
+              <Text style={[s.bullet, { color: colors.textSecondary }]}>• Las 4 cuentas y sus saldos</Text>
+              <Text style={[s.bullet, { color: colors.textSecondary }]}>• Todos los gastos, depósitos y transferencias</Text>
+              <Text style={[s.bullet, { color: colors.textSecondary }]}>• El historial de conceptos</Text>
+              <Text style={[s.bullet, { color: colors.textSecondary }]}>• La planificación de gastos</Text>
             </View>
-            <Text style={styles.prompt}>
+            <Text style={[s.prompt, { color: colors.textPrimary }]}>
               Para confirmar, escribe{' '}
-              <Text style={styles.required}>{REQUIRED_TEXT}</Text>:
+              <Text style={[s.required, { color: colors.danger }]}>{REQUIRED_TEXT}</Text>:
             </Text>
             <TextInput
               value={confirmText}
               onChangeText={setConfirmText}
               placeholder={REQUIRED_TEXT}
               placeholderTextColor={colors.textMuted}
-              style={styles.input}
+              style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
               autoFocus
               autoCapitalize="characters"
               autoCorrect={false}
               editable={!isLoading}
             />
-            <View style={styles.actions}>
+            <View style={s.actions}>
               <Pressable
                 onPress={onClose}
                 style={({ pressed }) => [
-                  styles.cancelButton,
-                  pressed && styles.pressed,
+                  s.cancelButton,
+                  { backgroundColor: colors.surfaceAlt },
+                  pressed && s.pressed,
                 ]}
               >
-                <Text style={styles.cancelText}>Cancelar</Text>
+                <Text style={[s.cancelText, { color: colors.textPrimary }]}>Cancelar</Text>
               </Pressable>
               <Pressable
                 onPress={() => void handleConfirm()}
                 disabled={!isConfirmed || isLoading}
                 style={({ pressed }) => [
-                  styles.confirmButton,
-                  pressed && styles.pressed,
-                  (!isConfirmed || isLoading) && styles.disabled,
+                  s.confirmButton,
+                  { backgroundColor: colors.danger },
+                  pressed && s.pressed,
+                  (!isConfirmed || isLoading) && s.disabled,
                 ]}
               >
-                <Text style={styles.confirmText}>
+                <Text style={[s.confirmText, { color: '#FFFFFF' }]}>
                   {isLoading ? 'Borrando…' : 'Borrar todo'}
                 </Text>
               </Pressable>
@@ -120,13 +123,12 @@ export function ResetConfirmSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   flex: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { flex: 1 },
   sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
+    borderTopLeftRadius: radii.xxl,
+    borderTopRightRadius: radii.xxl,
     padding: spacing.lg,
     gap: spacing.md,
   },
@@ -135,16 +137,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.border,
     marginBottom: spacing.sm,
   },
   title: {
     ...typography.title,
-    color: colors.danger,
   },
   warning: {
     ...typography.body,
-    color: colors.textPrimary,
   },
   bulletList: {
     gap: spacing.xs,
@@ -152,20 +151,15 @@ const styles = StyleSheet.create({
   },
   bullet: {
     ...typography.body,
-    color: colors.textSecondary,
   },
   prompt: {
     ...typography.body,
-    color: colors.textPrimary,
   },
   required: {
     fontWeight: '700',
-    color: colors.danger,
   },
   input: {
     ...typography.body,
-    color: colors.textPrimary,
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -177,25 +171,21 @@ const styles = StyleSheet.create({
   },
   cancelButton: {
     flex: 1,
-    backgroundColor: colors.surfaceAlt,
     paddingVertical: spacing.lg,
     borderRadius: radii.lg,
     alignItems: 'center',
   },
   cancelText: {
     ...typography.button,
-    color: colors.textPrimary,
   },
   confirmButton: {
     flex: 1,
-    backgroundColor: colors.danger,
     paddingVertical: spacing.lg,
     borderRadius: radii.lg,
     alignItems: 'center',
   },
   confirmText: {
     ...typography.button,
-    color: colors.textPrimary,
   },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },

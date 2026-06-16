@@ -54,7 +54,8 @@ gastos/
     ├── app/
     │   └── App.tsx                  # Punto de entrada, providers y navegación
     ├── theme/
-    │   ├── tokens.ts                # Colores, spacing, typography, radii
+    │   ├── tokens.ts                # Colores (light/dark), spacing, typography, radii
+    │   ├── ThemeContext.tsx          # ThemeProvider + useTheme hook (persiste en SecureStore)
     │   └── index.ts
     ├── database/
     │   ├── connection.ts            # Singleton de expo-sqlite
@@ -87,6 +88,7 @@ gastos/
     │   ├── useCatalog.ts
     │   ├── usePlannedVsActual.ts
     │   ├── useConceptSuggestions.ts
+    │   ├── useImmersiveMode.ts       # Modo inmersivo Android (oculta barra de navegación)
     │   └── useAppLock.tsx            # AuthProvider + estado de bloqueo (capa UI)
     ├── components/                  # UI genérica reutilizable
     │   ├── Button.tsx
@@ -310,6 +312,7 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 - **`AuthProvider`** vive en `App.tsx` envolviendo `RootNavigator`. Cuando el estado es `locked`, `LockScreen` se renderiza como **overlay absoluto** encima del navigator para preservar el estado de navegación.
 - **Cambio / desactivación de PIN** desde `Ajustes` requiere re-ingresar el PIN actual; `AuthService.disableWithPin` verifica y luego borra `salt` + `hash` + flag de biometría.
 - La **biometría no es método de recuperación**: si el usuario falla/cancela biometría debe poder usar el PIN. Por eso `disableDeviceFallback: true` en `LocalAuthentication.authenticateAsync` (no delegamos al passcode del sistema).
+- **Tema de colores**: el usuario puede elegir entre `light`, `dark` o `system` desde Ajustes. La preferencia se guarda en `SecureStore` bajo la clave `app.theme.mode`. `ThemeProvider` envuelve toda la app en `App.tsx` y expone `useTheme()` que retorna `{ mode, isDark, colors, setMode }`. Todos los componentes obtienen los colores dinámicos vía `useTheme()` en lugar de importar `colors` estáticos.
 
 ---
 
@@ -327,6 +330,8 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
    - `expo-secure-store` — almacenamiento seguro del hash del PIN (Keychain/Keystore con respaldo hardware)
    - `expo-local-authentication` — biometría (huella / Face ID)
    - `expo-crypto` — SHA-256 para hashear el PIN + generación de `salt`
+   - `expo-navigation-bar` — modo inmersivo en Android (oculta la barra de navegación del sistema, aparece con swipe desde abajo)
+   - `expo-navigation-bar` — modo inmersivo en Android (oculta la barra de navegación del sistema)
    - `react`, `react-native`
    - `@react-navigation/native`, `@react-navigation/native-stack` (o `bottom-tabs`)
    - `uuid` (con `react-native-get-random-values` como polyfill) o generador propio

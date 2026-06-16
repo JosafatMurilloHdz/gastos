@@ -1,15 +1,22 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { useTheme, radii, spacing, typography } from '../../../theme';
 import { formatCurrency } from '../../../utils/currency';
 import { formatDateLong, isToday } from '../../../utils/date';
 import type { PlannedVsActualDay, PlannedVsActualItem } from '../../../types/models';
 
-const STATUS_ICON: Record<PlannedVsActualItem['status'], { glyph: string; color: string }> = {
-  'matched-ok': { glyph: '✓', color: colors.accent },
-  'matched-over': { glyph: '⚠', color: colors.warning },
-  'planned-only': { glyph: '○', color: colors.textMuted },
-  'actual-only': { glyph: '?', color: colors.warning },
+const STATUS_ICON: Record<PlannedVsActualItem['status'], { glyph: string }> = {
+  'matched-ok': { glyph: '✓' },
+  'matched-over': { glyph: '⚠' },
+  'planned-only': { glyph: '○' },
+  'actual-only': { glyph: '?' },
+};
+
+const STATUS_COLOR_KEY: Record<PlannedVsActualItem['status'], 'accent' | 'warning' | 'textMuted' | 'warning'> = {
+  'matched-ok': 'accent',
+  'matched-over': 'warning',
+  'planned-only': 'textMuted',
+  'actual-only': 'warning',
 };
 
 export interface DayComparisonCardProps {
@@ -17,6 +24,7 @@ export interface DayComparisonCardProps {
 }
 
 export function DayComparisonCard({ day }: DayComparisonCardProps): React.JSX.Element {
+  const { colors } = useTheme();
   const dateLabel = isToday(day.fecha) ? `Hoy · ${formatDateLong(day.fecha)}` : formatDateLong(day.fecha);
   const isEmpty = day.items.length === 0;
   const deltaColor =
@@ -27,39 +35,41 @@ export function DayComparisonCard({ day }: DayComparisonCardProps): React.JSX.El
         : colors.textPrimary;
 
   return (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <Text style={styles.date}>{dateLabel}</Text>
-        <Text style={[styles.delta, { color: deltaColor }]}>
+    <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={s.headerRow}>
+        <Text style={[s.date, { color: colors.textPrimary }]}>{dateLabel}</Text>
+        <Text style={[s.delta, { color: deltaColor }]}>
           {day.totalDelta >= 0 ? '+' : ''}
           {formatCurrency(day.totalDelta)}
         </Text>
       </View>
 
       {isEmpty ? (
-        <Text style={styles.empty}>Sin plan ni gastos para este día.</Text>
+        <Text style={[s.empty, { color: colors.textMuted }]}>Sin plan ni gastos para este día.</Text>
       ) : (
-        <View style={styles.itemsList}>
+        <View style={s.itemsList}>
           {day.items.map((item, i) => {
             const meta = STATUS_ICON[item.status];
+            const colorKey = STATUS_COLOR_KEY[item.status];
+            const iconColor = colors[colorKey];
             return (
-              <View key={`${item.concepto}-${i}`} style={styles.itemRow}>
-                <View style={[styles.iconWrap, { backgroundColor: meta.color + '22' }]}>
-                  <Text style={[styles.iconText, { color: meta.color }]}>
+              <View key={`${item.concepto}-${i}`} style={s.itemRow}>
+                <View style={[s.iconWrap, { backgroundColor: iconColor + '22' }]}>
+                  <Text style={[s.iconText, { color: iconColor }]}>
                     {meta.glyph}
                   </Text>
                 </View>
-                <Text style={styles.concepto} numberOfLines={1}>
+                <Text style={[s.concepto, { color: colors.textPrimary }]} numberOfLines={1}>
                   {item.concepto}
                 </Text>
-                <View style={styles.numbersCol}>
-                  <Text style={styles.numbersLine}>
+                <View style={s.numbersCol}>
+                  <Text style={[s.numbersLine, { color: colors.textPrimary }]}>
                     {item.planeado > 0 ? formatCurrency(item.planeado) : '—'}
-                    <Text style={styles.slash}>  /  </Text>
+                    <Text style={[s.slash, { color: colors.textMuted }]}>  /  </Text>
                     {item.real > 0 ? formatCurrency(item.real) : '—'}
                   </Text>
                   {item.status === 'matched-over' ? (
-                    <Text style={styles.overTag}>
+                    <Text style={[s.overTag, { color: colors.warning }]}>
                       +{formatCurrency(item.delta)}
                     </Text>
                   ) : null}
@@ -70,12 +80,12 @@ export function DayComparisonCard({ day }: DayComparisonCardProps): React.JSX.El
         </View>
       )}
 
-      <View style={styles.subtotalRow}>
-        <Text style={styles.subtotalLabel}>Total del día</Text>
-        <View style={styles.subtotalNumbers}>
-          <Text style={styles.subtotalText}>
+      <View style={[s.subtotalRow, { borderTopColor: colors.border }]}>
+        <Text style={[s.subtotalLabel, { color: colors.textMuted }]}>Total del día</Text>
+        <View style={s.subtotalNumbers}>
+          <Text style={[s.subtotalText, { color: colors.textPrimary }]}>
             {formatCurrency(day.totalPlaneado)}
-            <Text style={styles.slash}>  /  </Text>
+            <Text style={[s.slash, { color: colors.textMuted }]}>  /  </Text>
             {formatCurrency(day.totalReal)}
           </Text>
         </View>
@@ -84,14 +94,12 @@ export function DayComparisonCard({ day }: DayComparisonCardProps): React.JSX.El
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   headerRow: {
     flexDirection: 'row',
@@ -100,7 +108,6 @@ const styles = StyleSheet.create({
   },
   date: {
     ...typography.body,
-    color: colors.textPrimary,
     fontWeight: '700',
     textTransform: 'capitalize',
   },
@@ -110,7 +117,6 @@ const styles = StyleSheet.create({
   },
   empty: {
     ...typography.caption,
-    color: colors.textMuted,
     fontStyle: 'italic',
   },
   itemsList: {
@@ -134,7 +140,6 @@ const styles = StyleSheet.create({
   },
   concepto: {
     ...typography.body,
-    color: colors.textPrimary,
     flex: 1,
     textTransform: 'capitalize',
   },
@@ -143,29 +148,23 @@ const styles = StyleSheet.create({
   },
   numbersLine: {
     ...typography.caption,
-    color: colors.textPrimary,
     fontWeight: '600',
   },
   overTag: {
     ...typography.caption,
-    color: colors.warning,
     fontSize: 11,
     fontWeight: '700',
   },
-  slash: {
-    color: colors.textMuted,
-  },
+  slash: {},
   subtotalRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
   subtotalLabel: {
     ...typography.caption,
-    color: colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
@@ -174,7 +173,6 @@ const styles = StyleSheet.create({
   },
   subtotalText: {
     ...typography.body,
-    color: colors.textPrimary,
     fontWeight: '700',
   },
 });

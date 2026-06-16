@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import { useTheme, spacing, typography } from '../theme';
 
 export interface HeaderProps {
   title: string;
@@ -16,36 +16,36 @@ export function Header({
   backLabel = '← Inicio',
   right,
 }: HeaderProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.container}>
-      <View style={styles.side}>
+    <View style={[s.container, { borderBottomColor: colors.border, backgroundColor: colors.bg }]}>
+      <View style={s.side}>
         {onBack ? (
           <Pressable
             onPress={onBack}
             hitSlop={12}
-            style={({ pressed }) => [styles.backHit, pressed && styles.pressed]}
+            style={({ pressed }) => [s.backHit, pressed && s.pressed]}
           >
-            <Text style={styles.backText}>{backLabel}</Text>
+            <Text style={[s.backText, { color: colors.accent }]}>{backLabel}</Text>
           </Pressable>
         ) : null}
       </View>
-      <Text style={styles.title} numberOfLines={1}>
+      <Text style={[s.title, { color: colors.textPrimary }]} numberOfLines={1}>
         {title}
       </Text>
-      <View style={[styles.side, styles.sideRight]}>{right}</View>
+      <View style={[s.side, s.sideRight]}>{right}</View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.bg,
   },
   side: {
     minWidth: 90,
@@ -60,11 +60,10 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   backText: {
     ...typography.body,
-    color: colors.accent,
+    fontWeight: '600',
   },
   title: {
     ...typography.title,
-    color: colors.textPrimary,
     flex: 1,
     textAlign: 'center',
   },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { useTheme, radii, spacing, typography } from '../theme';
 
 export interface DateNavigatorProps {
   label: string;
@@ -17,47 +17,47 @@ export function DateNavigator({
   onToday,
   isCurrentPeriod,
 }: DateNavigatorProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.container}>
+    <View style={[s.container, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Pressable
         onPress={onPrev}
         hitSlop={10}
-        style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
+        style={({ pressed }) => [s.arrow, { backgroundColor: colors.surfaceAlt }, pressed && s.pressed]}
       >
-        <Text style={styles.arrowText}>‹</Text>
+        <Text style={[s.arrowText, { color: colors.accent }]}>‹</Text>
       </Pressable>
-      <View style={styles.center}>
-        <Text style={styles.label} numberOfLines={1}>
+      <View style={s.center}>
+        <Text style={[s.label, { color: colors.textPrimary }]} numberOfLines={1}>
           {label}
         </Text>
         {!isCurrentPeriod ? (
           <Pressable onPress={onToday} hitSlop={8}>
-            <Text style={styles.todayLink}>Ir a hoy</Text>
+            <Text style={[s.todayLink, { color: colors.accent }]}>Ir a hoy</Text>
           </Pressable>
         ) : null}
       </View>
       <Pressable
         onPress={onNext}
         hitSlop={10}
-        style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
+        style={({ pressed }) => [s.arrow, { backgroundColor: colors.surfaceAlt }, pressed && s.pressed]}
       >
-        <Text style={styles.arrowText}>›</Text>
+        <Text style={[s.arrowText, { color: colors.accent }]}>›</Text>
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
     borderRadius: radii.lg,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   arrow: {
     width: 36,
@@ -65,10 +65,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceAlt,
   },
   arrowText: {
-    color: colors.accent,
     fontSize: 28,
     fontWeight: '700',
     lineHeight: 30,
@@ -81,12 +79,11 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.body,
-    color: colors.textPrimary,
     fontWeight: '700',
     textTransform: 'capitalize',
   },
   todayLink: {
     ...typography.caption,
-    color: colors.accent,
+    fontWeight: '600',
   },
 });

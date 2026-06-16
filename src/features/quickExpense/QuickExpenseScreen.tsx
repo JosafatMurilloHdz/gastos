@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
-import { colors, radii, spacing, typography } from '../../theme';
+import { useTheme, radii, spacing, typography } from '../../theme';
 import { formatCurrency, parseAmount } from '../../utils/currency';
 import { ACCOUNT_SHORT_LABELS } from '../../constants';
 import { useAccounts } from '../../hooks/useAccounts';
@@ -32,6 +32,7 @@ type Stage = 'concept' | 'amount';
 
 export function QuickExpenseScreen(): React.JSX.Element {
   useDoubleBackToExit(true);
+  const { colors } = useTheme();
   const { accounts, refresh: refreshAccounts } = useAccounts();
   const { refresh: refreshToday } = useTodayExpenses();
 
@@ -79,22 +80,22 @@ export function QuickExpenseScreen(): React.JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['left', 'right']}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['left', 'right']}>
       <Header title="Nuevo gasto" />
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={s.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={s.scroll}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.amountWrap}>
-            <Text style={styles.amountLabel}>Monto</Text>
-            <Text style={styles.amountDisplay}>
+          <View style={s.amountWrap}>
+            <Text style={[s.amountLabel, { color: colors.textSecondary }]}>Monto</Text>
+            <Text style={[s.amountDisplay, { color: colors.textPrimary }]}>
               {formatCurrency(monto)}
             </Text>
-            <Text style={styles.saldoLabel}>
+            <Text style={[s.saldoLabel, { color: colors.textMuted }]}>
               Saldo {ACCOUNT_SHORT_LABELS[cuentaTipo]}: {formatCurrency(currentSaldo)}
             </Text>
           </View>
@@ -106,7 +107,7 @@ export function QuickExpenseScreen(): React.JSX.Element {
           />
 
           {stage === 'concept' ? (
-            <View style={styles.conceptBlock}>
+            <View style={s.conceptBlock}>
               <ConceptAutocomplete
                 value={concepto}
                 onChange={setConcepto}
@@ -125,40 +126,43 @@ export function QuickExpenseScreen(): React.JSX.Element {
               onPress={() => setStage('amount')}
               disabled={concepto.trim().length === 0}
               style={({ pressed }) => [
-                styles.secondaryButton,
-                concepto.trim().length === 0 && styles.buttonDisabled,
-                pressed && styles.buttonPressed,
+                s.secondaryButton,
+                { backgroundColor: colors.surfaceAlt },
+                concepto.trim().length === 0 && s.buttonDisabled,
+                pressed && s.buttonPressed,
               ]}
             >
-              <Text style={styles.secondaryButtonText}>
+              <Text style={[s.secondaryButtonText, { color: colors.textPrimary }]}>
                 {concepto.trim().length > 0
                   ? 'Siguiente: monto'
                   : 'Escribe o elige un concepto'}
               </Text>
             </Pressable>
           ) : (
-            <View style={styles.actionsRow}>
+            <View style={s.actionsRow}>
               <Pressable
                 onPress={() => setStage('concept')}
                 style={({ pressed }) => [
-                  styles.secondaryButton,
-                  styles.secondaryButtonFlex,
-                  pressed && styles.buttonPressed,
+                  s.secondaryButton,
+                  s.secondaryButtonFlex,
+                  { backgroundColor: colors.surfaceAlt },
+                  pressed && s.buttonPressed,
                 ]}
               >
-                <Text style={styles.secondaryButtonText}>Volver</Text>
+                <Text style={[s.secondaryButtonText, { color: colors.textPrimary }]}>Volver</Text>
               </Pressable>
               <Pressable
                 onPress={() => void handleSubmit()}
                 disabled={!canSubmit}
                 style={({ pressed }) => [
-                  styles.primaryButton,
-                  styles.primaryButtonFlex,
-                  !canSubmit && styles.buttonDisabled,
-                  pressed && canSubmit && styles.buttonPressed,
+                  s.primaryButton,
+                  s.primaryButtonFlex,
+                  { backgroundColor: colors.accent },
+                  !canSubmit && s.buttonDisabled,
+                  pressed && canSubmit && s.buttonPressed,
                 ]}
               >
-                <Text style={styles.primaryButtonText}>
+                <Text style={[s.primaryButtonText, { color: colors.chipActiveText }]}>
                   {isSubmitting ? 'Guardando…' : 'Registrar'}
                 </Text>
               </Pressable>
@@ -170,9 +174,9 @@ export function QuickExpenseScreen(): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   flex: { flex: 1 },
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1 },
   scroll: {
     padding: spacing.lg,
     gap: spacing.lg,
@@ -184,18 +188,16 @@ const styles = StyleSheet.create({
   },
   amountLabel: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
+    fontWeight: '700',
   },
   amountDisplay: {
     ...typography.display,
-    color: colors.textPrimary,
     marginTop: spacing.sm,
   },
   saldoLabel: {
     ...typography.caption,
-    color: colors.textMuted,
     marginTop: spacing.xs,
   },
   conceptBlock: {
@@ -206,7 +208,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   primaryButton: {
-    backgroundColor: colors.accent,
     paddingVertical: spacing.lg,
     borderRadius: radii.lg,
     alignItems: 'center',
@@ -214,10 +215,8 @@ const styles = StyleSheet.create({
   primaryButtonFlex: { flex: 1 },
   primaryButtonText: {
     ...typography.button,
-    color: colors.chipActiveText,
   },
   secondaryButton: {
-    backgroundColor: colors.surfaceAlt,
     paddingVertical: spacing.lg,
     borderRadius: radii.lg,
     alignItems: 'center',
@@ -225,7 +224,6 @@ const styles = StyleSheet.create({
   secondaryButtonFlex: { flex: 1 },
   secondaryButtonText: {
     ...typography.button,
-    color: colors.textPrimary,
   },
   buttonDisabled: {
     opacity: 0.4,

@@ -6,7 +6,8 @@ import { RootNavigator } from '../navigation/RootNavigator';
 import { getDatabase } from '../database/connection';
 import { AuthProvider, useAppLock } from '../hooks/useAppLock';
 import { LockScreen, LockSetupGate } from '../features/lock';
-import { colors } from '../theme';
+import { ThemeProvider, useTheme } from '../theme';
+import { useImmersiveMode } from '../hooks/useImmersiveMode';
 
 export function App(): React.JSX.Element {
   const [isReady, setIsReady] = useState(false);
@@ -26,17 +27,28 @@ export function App(): React.JSX.Element {
     })();
   }, []);
 
+  return (
+    <ThemeProvider>
+      <AppInner isReady={isReady} hasError={hasError} />
+    </ThemeProvider>
+  );
+}
+
+function AppInner({ isReady, hasError }: { isReady: boolean; hasError: boolean }): React.JSX.Element {
+  const { colors, isDark } = useTheme();
+  useImmersiveMode();
+
   if (!isReady) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={hasError ? colors.danger : colors.accent} />
+      <View style={[sheet.center, { backgroundColor: colors.bg }]}>
+        <ActivityIndicator color={hasError ? colors.danger : colors.accent} size="large" />
       </View>
     );
   }
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor={colors.bg} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.bg} />
       <AuthProvider>
         <AuthGate />
       </AuthProvider>
@@ -46,11 +58,12 @@ export function App(): React.JSX.Element {
 
 function AuthGate(): React.JSX.Element {
   const { status } = useAppLock();
+  const { colors } = useTheme();
 
   if (status === 'loading') {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.accent} />
+      <View style={[sheet.center, { backgroundColor: colors.bg }]}>
+        <ActivityIndicator color={colors.accent} size="large" />
       </View>
     );
   }
@@ -60,22 +73,20 @@ function AuthGate(): React.JSX.Element {
   }
 
   return (
-    <View style={styles.appContainer}>
+    <View style={[sheet.appContainer, { backgroundColor: colors.bg }]}>
       <RootNavigator />
       {status === 'locked' ? <LockScreen /> : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const sheet = StyleSheet.create({
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bg,
   },
   appContainer: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
 });

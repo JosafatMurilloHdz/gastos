@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { useTheme, radii, spacing } from '../../../theme';
 
 export interface AmountKeypadProps {
   value: string;
@@ -15,6 +15,8 @@ const KEYS: ReadonlyArray<ReadonlyArray<string>> = [
 ];
 
 export function AmountKeypad({ value, onChange }: AmountKeypadProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   function handleKey(key: string) {
     if (key === '⌫') {
       onChange(value.slice(0, -1));
@@ -39,16 +41,20 @@ export function AmountKeypad({ value, onChange }: AmountKeypadProps): React.JSX.
   }
 
   return (
-    <View style={styles.grid}>
+    <View style={s.grid}>
       {KEYS.map((row, i) => (
-        <View key={i} style={styles.row}>
+        <View key={i} style={s.row}>
           {row.map((k) => (
             <Pressable
               key={k}
               onPress={() => handleKey(k)}
-              style={({ pressed }) => [styles.key, pressed && styles.keyPressed]}
+              style={({ pressed }) => [
+                s.key,
+                { backgroundColor: colors.surfaceAlt },
+                pressed && { backgroundColor: colors.border },
+              ]}
             >
-              <Text style={styles.keyLabel}>{k}</Text>
+              <Text style={[s.keyLabel, { color: colors.textPrimary }]}>{k}</Text>
             </Pressable>
           ))}
         </View>
@@ -57,7 +63,7 @@ export function AmountKeypad({ value, onChange }: AmountKeypadProps): React.JSX.
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   grid: {
     gap: spacing.sm,
   },
@@ -69,15 +75,10 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 64,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  keyPressed: {
-    backgroundColor: colors.border,
-  },
   keyLabel: {
-    color: colors.textPrimary,
     fontSize: 26,
     fontWeight: '600',
   },

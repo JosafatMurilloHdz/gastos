@@ -14,18 +14,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Header } from '../../components/Header';
+import { ResetConfirmSheet } from '../../components/ResetConfirmSheet';
 import { PinDots } from '../lock/components/PinDots';
 import { PinPad } from '../lock/components/PinPad';
 import { useAppLock } from '../../hooks/useAppLock';
 import { getBiometricLabel, PIN_LENGTH } from '../../services/AuthService';
-import { colors, radii, spacing, typography } from '../../theme';
+import { ResetService } from '../../services/ResetService';
+import { useTheme, radii, spacing, typography, type ThemeMode } from '../../theme';
 import type { RootTabParamList } from '../../navigation/types';
 
 type Nav = BottomTabNavigationProp<RootTabParamList, 'Ajustes'>;
 type SubView = 'main' | 'change-pin-current' | 'change-pin-new' | 'change-pin-confirm' | 'disable-pin';
 
+const THEME_OPTIONS: ReadonlyArray<{ key: ThemeMode; label: string; icon: string }> = [
+  { key: 'system', label: 'Sistema', icon: '◐' },
+  { key: 'light', label: 'Claro', icon: '○' },
+  { key: 'dark', label: 'Oscuro', icon: '●' },
+];
+
 export function SecuritySettingsScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
+  const { colors, mode, setMode, isDark } = useTheme();
   const {
     biometric,
     isBiometricEnabled,
@@ -38,6 +47,7 @@ export function SecuritySettingsScreen(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [busyToggle, setBusyToggle] = useState(false);
+  const [resetSheetVisible, setResetSheetVisible] = useState(false);
   const storedCurrentPinRef = useRef<string | null>(null);
   const storedNewPinRef = useRef<string | null>(null);
   const shake = useRef(new Animated.Value(0)).current;
@@ -153,6 +163,14 @@ export function SecuritySettingsScreen(): React.JSX.Element {
     }
   }
 
+  async function handleReset(): Promise<void> {
+    await ResetService.resetAllData();
+    Alert.alert(
+      'Datos borrados',
+      'La base de datos se restableció a su estado inicial.',
+    );
+  }
+
   if (subView !== 'main') {
     const titles: Record<SubView, string> = {
       'change-pin-current': 'Ingresa tu PIN actual',
@@ -162,7 +180,7 @@ export function SecuritySettingsScreen(): React.JSX.Element {
       'main': '',
     };
     return (
-      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'left', 'right']}>
         <Header
           title="Seguridad"
           onBack={() => {
@@ -174,16 +192,16 @@ export function SecuritySettingsScreen(): React.JSX.Element {
           }}
           backLabel="← Ajustes"
         />
-        <View style={styles.subBody}>
-          <Text style={styles.subTitle}>{titles[subView]}</Text>
+        <View style={s.subBody}>
+          <Text style={[s.subTitle, { color: colors.textPrimary }]}>{titles[subView]}</Text>
           <Animated.View
-            style={[styles.dotsWrap, { transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-10, 10] }) }] }]}
+            style={[s.dotsWrap, { transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-10, 10] }) }] }]}
           >
             <PinDots length={PIN_LENGTH} filled={pin.length} error={error !== null} />
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <Text style={[s.errorText, { color: colors.danger }]}>{error}</Text> : null}
           </Animated.View>
         </View>
-        <View style={styles.padWrap}>
+        <View style={s.padWrap}>
           <PinPad
             onDigit={handleDigit}
             onDelete={handleDelete}
@@ -196,24 +214,65 @@ export function SecuritySettingsScreen(): React.JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'left', 'right']}>
       <Header
         title="Ajustes"
         onBack={() => navigation.navigate('Inicio')}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Seguridad</Text>
-          <Text style={styles.sectionHint}>
+      <ScrollView contentContainerStyle={s.scroll}>
+        <View style={s.section}>
+          <Text style={[s.sectionTitle, { color: colors.textSecondary }]}>Apariencia</Text>
+          <Text style={[s.sectionHint, { color: colors.textMuted }]}>
+            Elige el tema de colores de la aplicación.
+          </Text>
+        </View>
+
+        <View style={[s.themeRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          {THEME_OPTIONS.map((opt) => {
+            const isActive = opt.key === mode;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => setMode(opt.key)}
+                style={({ pressed }) => [
+                  s.themeOption,
+                  isActive && { backgroundColor: colors.accent },
+                  pressed && s.pressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    s.themeIcon,
+                    { color: isActive ? colors.chipActiveText : colors.textSecondary },
+                  ]}
+                >
+                  {opt.icon}
+                </Text>
+                <Text
+                  style={[
+                    s.themeLabel,
+                    { color: isActive ? colors.chipActiveText : colors.textSecondary },
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={s.section}>
+          <Text style={[s.sectionTitle, { color: colors.textSecondary }]}>Seguridad</Text>
+          <Text style={[s.sectionHint, { color: colors.textMuted }]}>
             Protege el acceso a tus cuentas y gastos con un PIN y, si tu
             dispositivo lo permite, con biometría.
           </Text>
         </View>
 
-        <View style={styles.row}>
-          <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>{getBiometricLabel(biometric.kind)}</Text>
-            <Text style={styles.rowSubtitle}>
+        <View style={[s.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={s.rowText}>
+            <Text style={[s.rowTitle, { color: colors.textPrimary }]}>{getBiometricLabel(biometric.kind)}</Text>
+            <Text style={[s.rowSubtitle, { color: colors.textMuted }]}>
               {biometric.available
                 ? isBiometricEnabled
                   ? 'Activado: podrás abrir la app con biometría'
@@ -226,19 +285,19 @@ export function SecuritySettingsScreen(): React.JSX.Element {
             onValueChange={handleBiometricToggle}
             disabled={!biometric.available || busyToggle}
             trackColor={{ false: colors.border, true: colors.accent }}
-            thumbColor={colors.textPrimary}
+            thumbColor={isDark ? colors.textPrimary : '#FFFFFF'}
           />
         </View>
 
         <Pressable
           onPress={() => setSubView('change-pin-current')}
-          style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
+          style={({ pressed }) => [s.actionRow, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && s.pressed]}
         >
-          <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>Cambiar PIN</Text>
-            <Text style={styles.rowSubtitle}>Actualiza tu PIN de acceso</Text>
+          <View style={s.rowText}>
+            <Text style={[s.rowTitle, { color: colors.textPrimary }]}>Cambiar PIN</Text>
+            <Text style={[s.rowSubtitle, { color: colors.textMuted }]}>Actualiza tu PIN de acceso</Text>
           </View>
-          <Text style={styles.chevron}>›</Text>
+          <Text style={[s.chevron, { color: colors.textMuted }]}>›</Text>
         </Pressable>
 
         <Pressable
@@ -252,25 +311,50 @@ export function SecuritySettingsScreen(): React.JSX.Element {
               ],
             )
           }
-          style={({ pressed }) => [styles.dangerRow, pressed && styles.pressed]}
+          style={({ pressed }) => [s.dangerRow, { backgroundColor: colors.surface, borderColor: colors.danger }, pressed && s.pressed]}
         >
-          <View style={styles.rowText}>
-            <Text style={[styles.rowTitle, styles.dangerText]}>
+          <View style={s.rowText}>
+            <Text style={[s.rowTitle, { color: colors.danger }]}>
               Desactivar bloqueo
             </Text>
-            <Text style={styles.rowSubtitle}>
+            <Text style={[s.rowSubtitle, { color: colors.textMuted }]}>
               La app se abrirá sin pedir PIN ni biometría
             </Text>
           </View>
-          <Text style={[styles.chevron, styles.dangerText]}>›</Text>
+          <Text style={[s.chevron, { color: colors.danger }]}>›</Text>
         </Pressable>
+
+        <View style={s.section}>
+          <Text style={[s.sectionTitle, { color: colors.danger }]}>Zona peligrosa</Text>
+          <Text style={[s.sectionHint, { color: colors.textMuted }]}>
+            Restablece la base de datos a su estado inicial. No se puede
+            deshacer.
+          </Text>
+        </View>
+
+        <Pressable
+          onPress={() => setResetSheetVisible(true)}
+          style={({ pressed }) => [
+            s.dangerButton,
+            { borderColor: colors.danger, backgroundColor: colors.surface },
+            pressed && s.pressed,
+          ]}
+        >
+          <Text style={[s.dangerButtonText, { color: colors.danger }]}>Borrar todos los datos</Text>
+        </Pressable>
+
+        <ResetConfirmSheet
+          visible={resetSheetVisible}
+          onClose={() => setResetSheetVisible(false)}
+          onConfirm={handleReset}
+        />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+const s = StyleSheet.create({
+  safe: { flex: 1 },
   scroll: {
     padding: spacing.lg,
     gap: spacing.md,
@@ -279,47 +363,64 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.xs,
     marginBottom: spacing.sm,
+    marginTop: spacing.md,
   },
   sectionTitle: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     fontWeight: '700',
   },
   sectionHint: {
     ...typography.caption,
-    color: colors.textMuted,
+  },
+  themeRow: {
+    flexDirection: 'row',
+    borderRadius: radii.pill,
+    padding: 4,
+    gap: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  themeOption: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  themeIcon: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  themeLabel: {
+    ...typography.button,
+    fontSize: 14,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
     borderRadius: radii.md,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
     borderRadius: radii.md,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   dangerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
     borderRadius: radii.md,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.danger,
   },
   rowText: {
     flex: 1,
@@ -327,21 +428,25 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     ...typography.body,
-    color: colors.textPrimary,
     fontWeight: '600',
   },
   rowSubtitle: {
     ...typography.caption,
-    color: colors.textMuted,
   },
   chevron: {
     ...typography.title,
-    color: colors.textMuted,
-  },
-  dangerText: {
-    color: colors.danger,
   },
   pressed: { opacity: 0.85 },
+  dangerButton: {
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: spacing.lg,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    marginTop: spacing.sm,
+  },
+  dangerButtonText: {
+    ...typography.button,
+  },
   subBody: {
     flex: 1,
     alignItems: 'center',
@@ -351,7 +456,6 @@ const styles = StyleSheet.create({
   },
   subTitle: {
     ...typography.title,
-    color: colors.textPrimary,
     textAlign: 'center',
   },
   dotsWrap: {
@@ -360,7 +464,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     ...typography.caption,
-    color: colors.danger,
   },
   padWrap: {
     alignItems: 'center',

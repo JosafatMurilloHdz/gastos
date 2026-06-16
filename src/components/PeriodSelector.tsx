@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { useTheme, radii, spacing, typography } from '../theme';
 
 export interface PeriodOption<T extends string> {
   key: T;
@@ -18,8 +18,10 @@ export function PeriodSelector<T extends string>({
   options,
   onChange,
 }: PeriodSelectorProps<T>): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.row}>
+    <View style={[s.row, { backgroundColor: colors.surfaceAlt }]}>
       {options.map((opt) => {
         const isActive = opt.key === value;
         return (
@@ -27,13 +29,16 @@ export function PeriodSelector<T extends string>({
             key={opt.key}
             onPress={() => onChange(opt.key)}
             style={({ pressed }) => [
-              styles.option,
-              isActive && styles.optionActive,
-              pressed && styles.pressed,
+              s.option,
+              isActive && { backgroundColor: colors.accent },
+              pressed && s.pressed,
             ]}
           >
             <Text
-              style={[styles.label, isActive && styles.labelActive]}
+              style={[
+                s.label,
+                { color: isActive ? colors.chipActiveText : colors.textSecondary },
+              ]}
             >
               {opt.label}
             </Text>
@@ -44,10 +49,9 @@ export function PeriodSelector<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.pill,
     padding: 4,
     gap: 4,
@@ -58,15 +62,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignItems: 'center',
   },
-  optionActive: {
-    backgroundColor: colors.accent,
-  },
   pressed: { opacity: 0.85 },
   label: {
     ...typography.button,
-    color: colors.textSecondary,
-  },
-  labelActive: {
-    color: colors.chipActiveText,
+    fontSize: 14,
   },
 });

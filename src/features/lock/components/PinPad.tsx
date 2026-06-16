@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { useTheme, radii, spacing, typography } from '../../../theme';
 
 interface PinPadProps {
   onDigit: (digit: string) => void;
@@ -45,19 +45,19 @@ export function PinPad({
   }
 
   return (
-    <View style={styles.container}>
+    <View style={s.container}>
       {KEYS.map((row, rowIdx) => (
-        <View key={rowIdx} style={styles.row}>
+        <View key={rowIdx} style={s.row}>
           {row.map((digit) => (
             <PadButton key={digit} label={digit} onPress={() => handleDigit(digit)} />
           ))}
         </View>
       ))}
-      <View style={styles.row}>
+      <View style={s.row}>
         {showBiometric ? (
           <PadButton label={biometricLabel} variant="ghost" onPress={handleBiometric} />
         ) : (
-          <View style={styles.placeholder} />
+          <View style={s.placeholder} />
         )}
         <PadButton label="0" onPress={() => handleDigit('0')} />
         <PadButton label="⌫" variant="ghost" onPress={handleDelete} />
@@ -73,19 +73,22 @@ interface PadButtonProps {
 }
 
 function PadButton({ label, onPress, variant = 'digit' }: PadButtonProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
-        styles.key,
-        variant === 'ghost' && styles.keyGhost,
-        pressed && styles.pressed,
+        s.key,
+        variant === 'digit' && { backgroundColor: colors.surface, borderColor: colors.border },
+        pressed && s.pressed,
       ]}
     >
       <Text
         style={[
-          styles.keyLabel,
-          variant === 'ghost' && styles.keyLabelGhost,
+          s.keyLabel,
+          { color: colors.textPrimary },
+          variant === 'ghost' && { fontSize: 16, fontWeight: '600', color: colors.accent },
         ]}
       >
         {label}
@@ -94,7 +97,7 @@ function PadButton({ label, onPress, variant = 'digit' }: PadButtonProps): React
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   container: {
     gap: spacing.md,
   },
@@ -107,28 +110,16 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: radii.lg,
-    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  keyGhost: {
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
   },
   pressed: {
     opacity: 0.6,
   },
   keyLabel: {
     ...typography.display,
-    color: colors.textPrimary,
     fontSize: 28,
-  },
-  keyLabelGhost: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.accent,
   },
   placeholder: {
     width: 76,

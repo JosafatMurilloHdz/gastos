@@ -16,6 +16,7 @@ App móvil para registrar gastos, gestionar saldos de **efectivo / débito / cr�
 - **Expo SecureStore** para el hash del PIN (Keychain iOS / Keystore Android con respaldo hardware)
 - **Expo LocalAuthentication** para huella / Face ID
 - **Expo Crypto** para `SHA-256` del PIN + `salt` aleatorio
+- **Expo Navigation Bar** para modo inmersivo en Android (oculta la barra de navegación del sistema, aparece con swipe desde abajo)
 
 Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube.
 
@@ -40,7 +41,8 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
 - **Migraciones versionadas** con `PRAGMA user_version` — actualizar la app nunca borra los datos.
 - **Catálogo de conceptos fijos** con monto sugerido. Al registrar un gasto desde el catálogo el monto se pre-rellena (editable). El monto final se copia a `Gastos_Reales` — los cambios futuros al catálogo **no** afectan registros viejos.
 - **Refresco automático al cambiar de tab** vía `useFocusEffect` de React Navigation.
-- **Reset con doble verificación**: opción "Borrar datos" al pie de Cuentas que exige escribir literalmente `BORRAR` en un modal antes de ejecutarse. Trunca todas las tablas operativas y re-siembra las 4 cuentas con saldo $0.00 dentro de una sola transacción (`withTransactionSync`).
+- **Tema de colores personalizable** (claro / oscuro / sistema): el usuario puede elegir el esquema de colores desde Ajustes. La preferencia se persiste en `expo-secure-store`. El tema se aplica dinámicamente a toda la interfaz mediante `ThemeProvider` y `useTheme()`.
+- **Reset con doble verificación**: opción "Borrar datos" en Ajustes que exige escribir literalmente `BORRAR` en un modal antes de ejecutarse. Trunca todas las tablas operativas y re-siembra las 4 cuentas con saldo $0.00 dentro de una sola transacción (`withTransactionSync`).
 - **Bloqueo de la app con PIN y biometría** (tab "Ajustes"): la app exige autenticación al abrir y cada vez que pasa a `background`. Al primer uso se crea un PIN de 6 dígitos (hasheado con `SHA-256` + `salt` en `expo-secure-store`, nunca en SQLite). Si el dispositivo lo permite, se ofrece activar biometría (huella / Face ID) como método principal, con el PIN como fallback. El bloqueo se renderiza como **overlay absoluto** sobre el navigator para preservar el estado de navegación (scroll, tab, formulario a medio llenar). Cambiar o desactivar el PIN requiere re-ingresar el PIN actual.
 
 ---
@@ -105,10 +107,10 @@ gastos/
     │   ├── plannedExpenses/
     │   ├── dailyComparison/
     │   ├── lock/        # Overlay de bloqueo (LockScreen + LockSetupGate + PinPad/PinDots)
-    │   └── security/    # Pantalla "Ajustes" (toggle biometría, cambiar PIN, desactivar)
+    │   └── security/    # Pantalla "Ajustes" (tema, toggle biometría, cambiar PIN, desactivar, borrar datos)
     ├── components/      # UI reutilizable (Header, TransferSheet, etc.)
     ├── navigation/      # React Navigation (bottom tabs)
-    ├── theme/           # Tokens de diseño (colores, spacing, radii)
+    ├── theme/           # Tokens de diseño (colores light/dark, spacing, radii) + ThemeProvider
     ├── types/           # Modelos compartidos
     ├── utils/           # Helpers (currency, date, id)
     └── constants/       # Constantes globales (labels de cuentas)

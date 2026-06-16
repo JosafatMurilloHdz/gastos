@@ -11,9 +11,10 @@ import { PinDots } from './components/PinDots';
 import { PinPad } from './components/PinPad';
 import { useAppLock } from '../../hooks/useAppLock';
 import { PIN_LENGTH, getBiometricLabel } from '../../services/AuthService';
-import { colors, spacing, typography } from '../../theme';
+import { useTheme, spacing, typography } from '../../theme';
 
 export function LockScreen(): React.JSX.Element {
+  const { colors } = useTheme();
   const {
     biometric,
     isBiometricEnabled,
@@ -100,35 +101,37 @@ export function LockScreen(): React.JSX.Element {
   const showPinEntry = !canUseBiometric || showPinFallback;
 
   return (
-    <View style={styles.overlay}>
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-        <View style={styles.brand}>
-          <Text style={styles.brandGlyph}>G</Text>
-          <Text style={styles.brandName}>Gastos</Text>
-          <Text style={styles.brandSubtitle}>App bloqueada</Text>
+    <View style={[s.overlay, { backgroundColor: colors.bg }]}>
+      <SafeAreaView style={s.safe} edges={['top', 'bottom', 'left', 'right']}>
+        <View style={s.brand}>
+          <View style={[s.brandGlyph, { backgroundColor: colors.accent }]}>
+            <Text style={[s.brandGlyphText, { color: colors.chipActiveText }]}>G</Text>
+          </View>
+          <Text style={[s.brandName, { color: colors.textPrimary }]}>Gastos</Text>
+          <Text style={[s.brandSubtitle, { color: colors.textSecondary }]}>App bloqueada</Text>
         </View>
 
         {showPinEntry ? (
           <Animated.View
             style={[
-              styles.dotsWrap,
+              s.dotsWrap,
               { transform: [{ translateX: shakeTranslate }] },
             ]}
           >
             <PinDots length={PIN_LENGTH} filled={pin.length} error={error} />
-            <Text style={styles.errorText}>
+            <Text style={[s.errorText, { color: colors.textSecondary }]}>
               {error ? 'PIN incorrecto' : 'Ingresa tu PIN'}
             </Text>
           </Animated.View>
         ) : (
-          <View style={styles.biometricHint}>
-            <Text style={styles.biometricHintText}>
+          <View style={s.biometricHint}>
+            <Text style={[s.biometricHintText, { color: colors.textSecondary }]}>
               {`Confirma con ${getBiometricLabel(biometric.kind)}`}
             </Text>
           </View>
         )}
 
-        <View style={styles.padWrap}>
+        <View style={s.padWrap}>
           <PinPad
             onDigit={handleDigit}
             onDelete={handleDelete}
@@ -140,7 +143,7 @@ export function LockScreen(): React.JSX.Element {
         </View>
 
         {canUseBiometric && showPinFallback ? (
-          <Text style={styles.switchHint}>
+          <Text style={[s.switchHint, { color: colors.textMuted }]}>
             {`También puedes usar ${getBiometricLabel(biometric.kind)} desde el teclado`}
           </Text>
         ) : null}
@@ -149,14 +152,13 @@ export function LockScreen(): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   overlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.bg,
   },
   safe: {
     flex: 1,
@@ -172,23 +174,20 @@ const styles = StyleSheet.create({
   brandGlyph: {
     width: 64,
     height: 64,
-    borderRadius: 16,
-    backgroundColor: colors.accent,
-    color: colors.chipActiveText,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandGlyphText: {
     fontSize: 32,
     fontWeight: '800',
-    textAlign: 'center',
-    lineHeight: 64,
-    overflow: 'hidden',
   },
   brandName: {
     ...typography.title,
-    color: colors.textPrimary,
     marginTop: spacing.md,
   },
   brandSubtitle: {
     ...typography.caption,
-    color: colors.textSecondary,
   },
   dotsWrap: {
     alignItems: 'center',
@@ -196,21 +195,18 @@ const styles = StyleSheet.create({
   },
   errorText: {
     ...typography.caption,
-    color: colors.textSecondary,
   },
   biometricHint: {
     alignItems: 'center',
   },
   biometricHintText: {
     ...typography.body,
-    color: colors.textSecondary,
   },
   padWrap: {
     alignItems: 'center',
   },
   switchHint: {
     ...typography.caption,
-    color: colors.textMuted,
     textAlign: 'center',
   },
 });

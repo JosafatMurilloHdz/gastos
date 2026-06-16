@@ -4,23 +4,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Header } from '../../components/Header';
-import { colors, spacing, typography } from '../../theme';
+import { useTheme, spacing, typography } from '../../theme';
 import type { RootTabParamList } from '../../navigation/types';
 
-type Nav = BottomTabNavigationProp<RootTabParamList, 'Comparar'>;
+type Nav = BottomTabNavigationProp<RootTabParamList, 'Historial'>;
 
 export function DailyComparisonScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
+  const { colors } = useTheme();
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'left', 'right']}>
       <Header
         title="Comparativa diaria"
         onBack={() => navigation.navigate('Inicio')}
       />
-      <View style={styles.center}>
-        <Text style={styles.icon}>⇆</Text>
-        <Text style={styles.title}>Próximamente</Text>
-        <Text style={styles.subtitle}>
+      <View style={s.center}>
+        <Text style={[s.icon, { color: colors.accent }]}>⇆</Text>
+        <Text style={[s.title, { color: colors.textPrimary }]}>Próximamente</Text>
+        <Text style={[s.subtitle, { color: colors.textSecondary }]}>
           Aquí verás el cruce entre lo planificado y lo real de cada día.
         </Text>
       </View>
@@ -28,8 +29,8 @@ export function DailyComparisonScreen(): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+const s = StyleSheet.create({
+  safe: { flex: 1 },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -39,16 +40,13 @@ const styles = StyleSheet.create({
   },
   icon: {
     fontSize: 56,
-    color: colors.accent,
     fontWeight: '700',
   },
   title: {
     ...typography.title,
-    color: colors.textPrimary,
   },
   subtitle: {
     ...typography.body,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
 });

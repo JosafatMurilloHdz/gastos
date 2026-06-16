@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors, radii, spacing } from '../../../theme';
+import { useTheme, radii, spacing } from '../../../theme';
 
 interface PinDotsProps {
   length: number;
@@ -9,17 +9,20 @@ interface PinDotsProps {
 }
 
 export function PinDots({ length, filled, error }: PinDotsProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.row}>
+    <View style={s.row}>
       {Array.from({ length }).map((_, i) => {
         const isFilled = i < filled;
         return (
           <View
             key={i}
             style={[
-              styles.dot,
-              isFilled && styles.dotFilled,
-              error && styles.dotError,
+              s.dot,
+              { borderColor: colors.border },
+              isFilled && { backgroundColor: colors.accent, borderColor: colors.accent },
+              error && { backgroundColor: colors.danger, borderColor: colors.danger },
             ]}
           />
         );
@@ -28,7 +31,7 @@ export function PinDots({ length, filled, error }: PinDotsProps): React.JSX.Elem
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -39,15 +42,6 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: radii.pill,
     borderWidth: 2,
-    borderColor: colors.border,
     backgroundColor: 'transparent',
-  },
-  dotFilled: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  dotError: {
-    backgroundColor: colors.danger,
-    borderColor: colors.danger,
   },
 });

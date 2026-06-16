@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { useTheme, radii, spacing, typography } from '../../../theme';
 import { formatCurrency } from '../../../utils/currency';
 import { ACCOUNT_LABELS } from '../../../constants';
 import { formatTime, isToday } from '../../../utils/date';
@@ -21,22 +21,23 @@ function getTransferConcept(
 }
 
 export function MovementItem({ movement }: MovementItemProps): React.JSX.Element {
+  const { colors } = useTheme();
   const dayHint = isToday(movement.fecha) ? 'hoy' : movement.fecha;
   const timeStr = formatTime(movement.createdAt);
 
   if (movement.type === 'EXPENSE') {
     return (
-      <View style={styles.row}>
-        <View style={[styles.iconWrap, styles.iconExpense]}>
-          <Text style={[styles.iconText, { color: colors.danger }]}>−</Text>
+      <View style={[s.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[s.iconWrap, { backgroundColor: colors.dangerMuted }]}>
+          <Text style={[s.iconText, { color: colors.danger }]}>−</Text>
         </View>
-        <View style={styles.body}>
-          <Text style={styles.concept} numberOfLines={1}>{movement.concepto}</Text>
-          <Text style={styles.time}>
+        <View style={s.body}>
+          <Text style={[s.concept, { color: colors.textPrimary }]} numberOfLines={1}>{movement.concepto}</Text>
+          <Text style={[s.time, { color: colors.textMuted }]}>
             {timeStr} · {ACCOUNT_LABELS[movement.cuentaTipo]} · {dayHint}
           </Text>
         </View>
-        <Text style={[styles.amount, { color: colors.danger }]}>
+        <Text style={[s.amount, { color: colors.danger }]}>
           −{formatCurrency(movement.monto)}
         </Text>
       </View>
@@ -51,17 +52,17 @@ export function MovementItem({ movement }: MovementItemProps): React.JSX.Element
         ? `Pago a ${ACCOUNT_LABELS[movement.cuentaTipo]}`
         : `Depósito a ${ACCOUNT_LABELS[movement.cuentaTipo]}`);
     return (
-      <View style={styles.row}>
-        <View style={[styles.iconWrap, styles.iconDeposit]}>
-          <Text style={[styles.iconText, { color: colors.accent }]}>+</Text>
+      <View style={[s.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[s.iconWrap, { backgroundColor: colors.accentMuted }]}>
+          <Text style={[s.iconText, { color: colors.accent }]}>+</Text>
         </View>
-        <View style={styles.body}>
-          <Text style={styles.concept} numberOfLines={1}>{concept}</Text>
-          <Text style={styles.time}>
+        <View style={s.body}>
+          <Text style={[s.concept, { color: colors.textPrimary }]} numberOfLines={1}>{concept}</Text>
+          <Text style={[s.time, { color: colors.textMuted }]}>
             {timeStr} · {ACCOUNT_LABELS[movement.cuentaTipo]} · {dayHint}
           </Text>
         </View>
-        <Text style={[styles.amount, { color: colors.accent }]}>
+        <Text style={[s.amount, { color: colors.accent }]}>
           +{formatCurrency(movement.monto)}
         </Text>
       </View>
@@ -70,41 +71,36 @@ export function MovementItem({ movement }: MovementItemProps): React.JSX.Element
 
   const concept = getTransferConcept(movement);
   return (
-    <View style={styles.row}>
-      <View style={[styles.iconWrap, styles.iconTransfer]}>
-        <Text style={[styles.iconText, { color: colors.warning }]}>→</Text>
+    <View style={[s.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[s.iconWrap, { backgroundColor: colors.warningMuted }]}>
+        <Text style={[s.iconText, { color: colors.warning }]}>→</Text>
       </View>
-      <View style={styles.body}>
-        <Text style={styles.concept} numberOfLines={1}>{concept}</Text>
-        <Text style={styles.time}>
+      <View style={s.body}>
+        <Text style={[s.concept, { color: colors.textPrimary }]} numberOfLines={1}>{concept}</Text>
+        <Text style={[s.time, { color: colors.textMuted }]}>
           {timeStr} · {ACCOUNT_LABELS[movement.origenTipo]} → {ACCOUNT_LABELS[movement.destinoTipo]} · {dayHint}
         </Text>
       </View>
-      <Text style={[styles.amount, { color: colors.warning }]}>
+      <Text style={[s.amount, { color: colors.warning }]}>
         −{formatCurrency(movement.monto)}
       </Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
     padding: spacing.md,
     borderRadius: radii.md,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   iconWrap: { width: 40, height: 40, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
-  iconExpense: { backgroundColor: '#3A1F1F' },
-  iconDeposit: { backgroundColor: '#1E3A2A' },
-  iconTransfer: { backgroundColor: '#3A2F1F' },
   iconText: { fontSize: 22, fontWeight: '700' },
   body: { flex: 1, gap: 2 },
-  concept: { ...typography.body, color: colors.textPrimary },
-  time: { ...typography.caption, color: colors.textMuted },
+  concept: { ...typography.body },
+  time: { ...typography.caption },
   amount: { ...typography.body, fontWeight: '700' },
 });

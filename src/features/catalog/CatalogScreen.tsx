@@ -15,7 +15,7 @@ import { Header } from '../../components/Header';
 import { CatalogItem } from './components/CatalogItem';
 import { useCatalog } from '../../hooks/useCatalog';
 import { CatalogService } from '../../services/CatalogService';
-import { colors, radii, spacing, typography } from '../../theme';
+import { useTheme, radii, spacing, typography } from '../../theme';
 import { parseAmount } from '../../utils/currency';
 import type { RootTabParamList } from '../../navigation/types';
 
@@ -23,6 +23,7 @@ type Nav = BottomTabNavigationProp<RootTabParamList, 'Catalogo'>;
 
 export function CatalogScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
+  const { colors } = useTheme();
   const { catalog, refresh } = useCatalog();
   const [nombre, setNombre] = useState('');
   const [monto, setMonto] = useState('');
@@ -95,15 +96,15 @@ export function CatalogScreen(): React.JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'left', 'right']}>
       <Header
         title="Catálogo"
         onBack={() => navigation.navigate('Inicio')}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.infoCard}>
-          <Text style={styles.infoTitle}>¿Cómo funciona?</Text>
-          <Text style={styles.infoText}>
+      <ScrollView contentContainerStyle={s.scroll}>
+        <View style={[s.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[s.infoTitle, { color: colors.textSecondary }]}>¿Cómo funciona?</Text>
+          <Text style={[s.infoText, { color: colors.textPrimary }]}>
             Define conceptos fijos con un monto sugerido. Al registrar un gasto
             desde el catálogo, el monto se pre-rellena pero puedes modificarlo.
             Los gastos ya registrados mantienen su monto original aunque luego
@@ -111,36 +112,37 @@ export function CatalogScreen(): React.JSX.Element {
           </Text>
         </View>
 
-        <View style={styles.addCard}>
-          <Text style={styles.label}>Agregar concepto</Text>
+        <View style={[s.addCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[s.label, { color: colors.textSecondary }]}>Agregar concepto</Text>
           <TextInput
             value={nombre}
             onChangeText={setNombre}
             placeholder="Nombre (ej. Camión, Café)"
             placeholderTextColor={colors.textMuted}
-            style={styles.input}
+            style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
             editable={!isSaving}
           />
-          <View style={styles.row}>
+          <View style={s.row}>
             <TextInput
               value={monto}
               onChangeText={setMonto}
               placeholder="Monto sugerido"
               placeholderTextColor={colors.textMuted}
               keyboardType="decimal-pad"
-              style={[styles.input, { flex: 1 }]}
+              style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }, { flex: 1 }]}
               editable={!isSaving}
             />
             <Pressable
               onPress={handleAdd}
               disabled={isSaving}
               style={({ pressed }) => [
-                styles.addButton,
-                pressed && styles.pressed,
-                isSaving && styles.disabled,
+                s.addButton,
+                { backgroundColor: colors.accent },
+                pressed && s.pressed,
+                isSaving && s.disabled,
               ]}
             >
-              <Text style={styles.addButtonText}>
+              <Text style={[s.addButtonText, { color: colors.chipActiveText }]}>
                 {isSaving ? '…' : 'Agregar'}
               </Text>
             </Pressable>
@@ -148,7 +150,7 @@ export function CatalogScreen(): React.JSX.Element {
         </View>
 
         {catalog.length === 0 ? (
-          <Text style={styles.empty}>
+          <Text style={[s.empty, { color: colors.textSecondary }]}>
             Aún no hay conceptos. Agrega el primero arriba.
           </Text>
         ) : (
@@ -166,50 +168,42 @@ export function CatalogScreen(): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+const s = StyleSheet.create({
+  safe: { flex: 1 },
   scroll: {
     padding: spacing.lg,
     gap: spacing.lg,
     paddingBottom: spacing.xxl,
   },
   infoCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.xs,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   infoTitle: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     fontWeight: '700',
   },
   infoText: {
     ...typography.body,
-    color: colors.textPrimary,
   },
   addCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   label: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
+    fontWeight: '700',
   },
   input: {
     ...typography.body,
-    color: colors.textPrimary,
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -220,7 +214,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   addButton: {
-    backgroundColor: colors.accent,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     borderRadius: radii.md,
@@ -229,13 +222,11 @@ const styles = StyleSheet.create({
   },
   addButtonText: {
     ...typography.button,
-    color: colors.chipActiveText,
   },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },
   empty: {
     ...typography.body,
-    color: colors.textSecondary,
     textAlign: 'center',
     paddingVertical: spacing.xl,
   },

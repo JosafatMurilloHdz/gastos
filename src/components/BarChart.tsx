@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { useTheme, radii, spacing, typography } from '../theme';
 
 export interface BarChartDatum {
   label: string;
@@ -19,23 +19,24 @@ export function BarChart({
   height = 120,
   title,
 }: BarChartProps): React.JSX.Element {
+  const { colors } = useTheme();
   const max = Math.max(...data.map((d) => d.value), 1);
 
   return (
-    <View style={styles.card}>
-      {title ? <Text style={styles.title}>{title}</Text> : null}
-      <View style={[styles.bars, { height }]}>
+    <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      {title ? <Text style={[s.title, { color: colors.textSecondary }]}>{title}</Text> : null}
+      <View style={[s.bars, { height }]}>
         {data.map((d, i) => {
           const barHeight = max > 0 ? (d.value / max) * height : 0;
           return (
-            <View key={i} style={styles.column}>
-              <Text style={styles.value}>
+            <View key={i} style={s.column}>
+              <Text style={[s.value, { color: colors.textMuted }]}>
                 {d.value > 0 ? `$${Math.round(d.value)}` : ''}
               </Text>
-              <View style={styles.barSpacer}>
+              <View style={s.barSpacer}>
                 <View
                   style={[
-                    styles.bar,
+                    s.bar,
                     {
                       height: Math.max(barHeight, d.value > 0 ? 4 : 0),
                       backgroundColor: d.highlighted
@@ -47,8 +48,9 @@ export function BarChart({
               </View>
               <Text
                 style={[
-                  styles.label,
-                  d.highlighted && styles.labelHighlighted,
+                  s.label,
+                  { color: d.highlighted ? colors.accent : colors.textMuted },
+                  d.highlighted && s.labelHighlighted,
                 ]}
               >
                 {d.label}
@@ -61,18 +63,15 @@ export function BarChart({
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   title: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     fontWeight: '700',
@@ -89,7 +88,6 @@ const styles = StyleSheet.create({
   },
   value: {
     ...typography.caption,
-    color: colors.textMuted,
     fontSize: 9,
   },
   barSpacer: {
@@ -99,16 +97,14 @@ const styles = StyleSheet.create({
   },
   bar: {
     width: '70%',
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
   },
   label: {
     ...typography.caption,
-    color: colors.textMuted,
     fontSize: 10,
   },
   labelHighlighted: {
-    color: colors.accent,
     fontWeight: '700',
   },
 });

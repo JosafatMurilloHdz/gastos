@@ -13,11 +13,12 @@ import { PinDots } from './components/PinDots';
 import { PinPad } from './components/PinPad';
 import { useAppLock } from '../../hooks/useAppLock';
 import { PIN_LENGTH, getBiometricLabel } from '../../services/AuthService';
-import { colors, radii, spacing, typography } from '../../theme';
+import { useTheme, radii, spacing, typography } from '../../theme';
 
 type Step = 'enter' | 'confirm' | 'biometric-offer';
 
 export function LockSetupGate(): React.JSX.Element {
+  const { colors } = useTheme();
   const { biometric, completeSetup } = useAppLock();
   const [step, setStep] = useState<Step>('enter');
   const [firstPin, setFirstPin] = useState('');
@@ -123,10 +124,10 @@ export function LockSetupGate(): React.JSX.Element {
 
   if (step === 'biometric-offer' && biometric.available) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-        <View style={styles.offer}>
-          <Text style={styles.offerTitle}>{titleByStep[step]}</Text>
-          <Text style={styles.offerHint}>{hintByStep[step]}</Text>
+      <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'bottom', 'left', 'right']}>
+        <View style={s.offer}>
+          <Text style={[s.offerTitle, { color: colors.textPrimary }]}>{titleByStep[step]}</Text>
+          <Text style={[s.offerHint, { color: colors.textSecondary }]}>{hintByStep[step]}</Text>
           <Pressable
             onPress={() => {
               setEnableBiometric(true);
@@ -134,12 +135,13 @@ export function LockSetupGate(): React.JSX.Element {
             }}
             disabled={isSubmitting}
             style={({ pressed }) => [
-              styles.primaryButton,
-              pressed && styles.pressed,
-              isSubmitting && styles.disabled,
+              s.primaryButton,
+              { backgroundColor: colors.accent },
+              pressed && s.pressed,
+              isSubmitting && s.disabled,
             ]}
           >
-            <Text style={styles.primaryButtonText}>
+            <Text style={[s.primaryButtonText, { color: colors.chipActiveText }]}>
               {isSubmitting && enableBiometric ? '…' : `Activar ${getBiometricLabel(biometric.kind)}`}
             </Text>
           </Pressable>
@@ -147,12 +149,12 @@ export function LockSetupGate(): React.JSX.Element {
             onPress={() => void finalizeSetup(false)}
             disabled={isSubmitting}
             style={({ pressed }) => [
-              styles.secondaryButton,
-              pressed && styles.pressed,
-              isSubmitting && styles.disabled,
+              s.secondaryButton,
+              pressed && s.pressed,
+              isSubmitting && s.disabled,
             ]}
           >
-            <Text style={styles.secondaryButtonText}>Ahora no</Text>
+            <Text style={[s.secondaryButtonText, { color: colors.textSecondary }]}>Ahora no</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -160,18 +162,18 @@ export function LockSetupGate(): React.JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{titleByStep[step]}</Text>
-        <Text style={styles.hint}>{hintByStep[step]}</Text>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'bottom', 'left', 'right']}>
+      <View style={s.header}>
+        <Text style={[s.title, { color: colors.textPrimary }]}>{titleByStep[step]}</Text>
+        <Text style={[s.hint, { color: colors.textSecondary }]}>{hintByStep[step]}</Text>
       </View>
       <Animated.View
-        style={[styles.dotsWrap, { transform: [{ translateX: shakeTranslate }] }]}
+        style={[s.dotsWrap, { transform: [{ translateX: shakeTranslate }] }]}
       >
         <PinDots length={PIN_LENGTH} filled={currentPin.length} error={error !== null} />
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {error ? <Text style={[s.errorText, { color: colors.danger }]}>{error}</Text> : null}
       </Animated.View>
-      <View style={styles.padWrap}>
+      <View style={s.padWrap}>
         <PinPad
           onDigit={handleDigit}
           onDelete={handleDelete}
@@ -183,10 +185,9 @@ export function LockSetupGate(): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.bg,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
     justifyContent: 'space-between',
@@ -198,11 +199,9 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.title,
-    color: colors.textPrimary,
   },
   hint: {
     ...typography.caption,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
   dotsWrap: {
@@ -211,7 +210,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     ...typography.caption,
-    color: colors.danger,
   },
   padWrap: {
     alignItems: 'center',
@@ -224,24 +222,20 @@ const styles = StyleSheet.create({
   },
   offerTitle: {
     ...typography.title,
-    color: colors.textPrimary,
     textAlign: 'center',
   },
   offerHint: {
     ...typography.body,
-    color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
   primaryButton: {
-    backgroundColor: colors.accent,
     paddingVertical: spacing.lg,
     borderRadius: radii.md,
     alignItems: 'center',
   },
   primaryButtonText: {
     ...typography.button,
-    color: colors.chipActiveText,
   },
   secondaryButton: {
     paddingVertical: spacing.lg,
@@ -250,7 +244,6 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     ...typography.button,
-    color: colors.textSecondary,
   },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },

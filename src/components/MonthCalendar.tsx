@@ -1,21 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { useTheme, radii, spacing, typography } from '../theme';
 import { getTodayISO, type MonthCell } from '../utils/date';
 
 const MONTH_LABELS = [
-  'Enero',
-  'Febrero',
-  'Marzo',
-  'Abril',
-  'Mayo',
-  'Junio',
-  'Julio',
-  'Agosto',
-  'Septiembre',
-  'Octubre',
-  'Noviembre',
-  'Diciembre',
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ] as const;
 
 const WEEK_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
@@ -43,42 +33,43 @@ export function MonthCalendar({
   onNextMonth,
   onSelectDay,
 }: MonthCalendarProps): React.JSX.Element {
+  const { colors } = useTheme();
   const today = getTodayISO();
 
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
+    <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={s.header}>
         <Pressable
           onPress={onPrevMonth}
           hitSlop={10}
-          style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
+          style={({ pressed }) => [s.arrow, { backgroundColor: colors.surfaceAlt }, pressed && s.pressed]}
         >
-          <Text style={styles.arrowText}>‹</Text>
+          <Text style={[s.arrowText, { color: colors.accent }]}>‹</Text>
         </Pressable>
-        <Text style={styles.monthLabel}>
+        <Text style={[s.monthLabel, { color: colors.textPrimary }]}>
           {MONTH_LABELS[month]} {year}
         </Text>
         <Pressable
           onPress={onNextMonth}
           hitSlop={10}
-          style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
+          style={({ pressed }) => [s.arrow, { backgroundColor: colors.surfaceAlt }, pressed && s.pressed]}
         >
-          <Text style={styles.arrowText}>›</Text>
+          <Text style={[s.arrowText, { color: colors.accent }]}>›</Text>
         </Pressable>
       </View>
 
-      <View style={styles.weekRow}>
+      <View style={s.weekRow}>
         {WEEK_LABELS.map((d, i) => (
-          <Text key={i} style={styles.weekDay}>
+          <Text key={i} style={[s.weekDay, { color: colors.textMuted }]}>
             {d}
           </Text>
         ))}
       </View>
 
-      <View style={styles.grid}>
+      <View style={s.gridWrap}>
         {grid.map((cell, i) => {
           if (!cell.dateISO) {
-            return <View key={i} style={styles.cellEmpty} />;
+            return <View key={i} style={s.cellEmpty} />;
           }
           const total = dailyTotals.get(cell.dateISO) ?? 0;
           const intensity =
@@ -92,26 +83,27 @@ export function MonthCalendar({
               key={cell.dateISO}
               onPress={() => onSelectDay(cell.dateISO!)}
               style={({ pressed }) => [
-                styles.cell,
+                s.cell,
                 total > 0 && {
-                  backgroundColor: `rgba(74, 222, 128, ${intensity})`,
+                  backgroundColor: `rgba(${hexToRgb(colors.accent)}, ${intensity})`,
                 },
-                isToday && styles.cellToday,
-                isSelected && styles.cellSelected,
-                pressed && styles.pressed,
+                isToday && { borderWidth: 1.5, borderColor: colors.accent },
+                isSelected && { borderWidth: 2, borderColor: colors.textPrimary },
+                pressed && s.pressed,
               ]}
             >
               <Text
                 style={[
-                  styles.dayText,
-                  total > 0 && styles.dayTextOnGreen,
-                  isToday && styles.dayTextToday,
+                  s.dayText,
+                  { color: colors.textPrimary },
+                  total > 0 && { color: colors.chipActiveText },
+                  isToday && { color: colors.accent },
                 ]}
               >
                 {cell.date!.getDate()}
               </Text>
               {total > 0 ? (
-                <Text style={styles.amountText} numberOfLines={1}>
+                <Text style={[s.amountText, { color: colors.chipActiveText }]} numberOfLines={1}>
                   ${Math.round(total)}
                 </Text>
               ) : null}
@@ -120,36 +112,33 @@ export function MonthCalendar({
         })}
       </View>
 
-      <View style={styles.legend}>
-        <Text style={styles.legendLabel}>Menos</Text>
-        <View style={styles.legendBar}>
-          <View
-            style={[styles.legendSegment, { backgroundColor: 'rgba(74, 222, 128, 0.2)' }]}
-          />
-          <View
-            style={[styles.legendSegment, { backgroundColor: 'rgba(74, 222, 128, 0.4)' }]}
-          />
-          <View
-            style={[styles.legendSegment, { backgroundColor: 'rgba(74, 222, 128, 0.6)' }]}
-          />
-          <View
-            style={[styles.legendSegment, { backgroundColor: 'rgba(74, 222, 128, 0.85)' }]}
-          />
+      <View style={s.legend}>
+        <Text style={[s.legendLabel, { color: colors.textMuted }]}>Menos</Text>
+        <View style={s.legendBar}>
+          <View style={[s.legendSegment, { backgroundColor: colors.accent + '33' }]} />
+          <View style={[s.legendSegment, { backgroundColor: colors.accent + '66' }]} />
+          <View style={[s.legendSegment, { backgroundColor: colors.accent + '99' }]} />
+          <View style={[s.legendSegment, { backgroundColor: colors.accent + 'D9' }]} />
         </View>
-        <Text style={styles.legendLabel}>Más gasto</Text>
+        <Text style={[s.legendLabel, { color: colors.textMuted }]}>Más gasto</Text>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+function hexToRgb(hex: string): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `${r},${g},${b}`;
+}
+
+const s = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.md,
     gap: spacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   header: {
     flexDirection: 'row',
@@ -163,10 +152,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceAlt,
   },
   arrowText: {
-    color: colors.accent,
     fontSize: 24,
     fontWeight: '700',
     lineHeight: 26,
@@ -174,7 +161,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   monthLabel: {
     ...typography.body,
-    color: colors.textPrimary,
     fontWeight: '700',
     textTransform: 'capitalize',
   },
@@ -185,13 +171,12 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     ...typography.caption,
-    color: colors.textMuted,
     fontSize: 10,
     textTransform: 'uppercase',
     fontWeight: '700',
     paddingVertical: 2,
   },
-  grid: {
+  gridWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
@@ -207,28 +192,12 @@ const styles = StyleSheet.create({
     width: '14.2857%',
     aspectRatio: 1,
   },
-  cellToday: {
-    borderWidth: 1.5,
-    borderColor: colors.accent,
-  },
-  cellSelected: {
-    borderWidth: 2,
-    borderColor: colors.textPrimary,
-  },
   dayText: {
     ...typography.caption,
-    color: colors.textPrimary,
     fontWeight: '600',
-  },
-  dayTextOnGreen: {
-    color: colors.chipActiveText,
-  },
-  dayTextToday: {
-    color: colors.accent,
   },
   amountText: {
     fontSize: 8,
-    color: colors.chipActiveText,
     fontWeight: '700',
   },
   legend: {
@@ -239,7 +208,6 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     ...typography.caption,
-    color: colors.textMuted,
     fontSize: 10,
   },
   legendBar: {

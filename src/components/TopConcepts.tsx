@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { useTheme, radii, spacing, typography } from '../theme';
 import { formatCurrency } from '../utils/currency';
 import type { TopConceptItem } from '../services/HistoryService';
 
@@ -10,35 +10,36 @@ export interface TopConceptsProps {
 }
 
 export function TopConcepts({ items, title }: TopConceptsProps): React.JSX.Element {
+  const { colors } = useTheme();
   const max = Math.max(...items.map((i) => i.monto), 1);
 
   return (
-    <View style={styles.card}>
-      {title ? <Text style={styles.title}>{title}</Text> : null}
+    <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      {title ? <Text style={[s.title, { color: colors.textSecondary }]}>{title}</Text> : null}
       {items.length === 0 ? (
-        <Text style={styles.empty}>Sin gastos en este período.</Text>
+        <Text style={[s.empty, { color: colors.textMuted }]}>Sin gastos en este período.</Text>
       ) : (
         items.map((item, i) => {
           const widthPct = (item.monto / max) * 100;
           return (
-            <View key={`${item.nombre}-${i}`} style={styles.row}>
-              <View style={styles.info}>
-                <Text style={styles.nombre} numberOfLines={1}>
+            <View key={`${item.nombre}-${i}`} style={s.row}>
+              <View style={s.info}>
+                <Text style={[s.nombre, { color: colors.textPrimary }]} numberOfLines={1}>
                   {item.nombre}
                 </Text>
-                <Text style={styles.count}>
+                <Text style={[s.count, { color: colors.textMuted }]}>
                   {item.count} {item.count === 1 ? 'vez' : 'veces'}
                 </Text>
               </View>
-              <View style={styles.barTrack}>
+              <View style={[s.barTrack, { backgroundColor: colors.surfaceAlt }]}>
                 <View
                   style={[
-                    styles.barFill,
-                    { width: `${widthPct}%` },
+                    s.barFill,
+                    { width: `${widthPct}%`, backgroundColor: colors.accent },
                   ]}
                 />
               </View>
-              <Text style={styles.monto}>{formatCurrency(item.monto)}</Text>
+              <Text style={[s.monto, { color: colors.textPrimary }]}>{formatCurrency(item.monto)}</Text>
             </View>
           );
         })
@@ -47,25 +48,21 @@ export function TopConcepts({ items, title }: TopConceptsProps): React.JSX.Eleme
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   title: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     fontWeight: '700',
   },
   empty: {
     ...typography.body,
-    color: colors.textMuted,
     textAlign: 'center',
     paddingVertical: spacing.md,
   },
@@ -79,29 +76,24 @@ const styles = StyleSheet.create({
   },
   nombre: {
     ...typography.body,
-    color: colors.textPrimary,
     textTransform: 'capitalize',
   },
   count: {
     ...typography.caption,
-    color: colors.textMuted,
     fontSize: 11,
   },
   barTrack: {
     flex: 1,
     height: 10,
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.pill,
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
-    backgroundColor: colors.accent,
     borderRadius: radii.pill,
   },
   monto: {
     ...typography.body,
-    color: colors.textPrimary,
     fontWeight: '700',
     minWidth: 80,
     textAlign: 'right',

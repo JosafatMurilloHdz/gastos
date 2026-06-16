@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { useTheme, radii, spacing, typography } from '../theme';
 import { ACCOUNT_LABELS } from '../constants';
 import { formatCurrency, parseAmount } from '../utils/currency';
 import type { AccountType } from '../types/models';
@@ -32,6 +32,7 @@ export function TransferSheet({
   onClose,
   onConfirm,
 }: TransferSheetProps): React.JSX.Element {
+  const { colors } = useTheme();
   const [amount, setAmount] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -71,20 +72,20 @@ export function TransferSheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable style={[s.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.flex}
+          style={s.flex}
         >
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <View style={styles.handle} />
-            <Text style={styles.title}>
+          <Pressable style={[s.sheet, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+            <View style={[s.handle, { backgroundColor: colors.border }]} />
+            <Text style={[s.title, { color: colors.textPrimary }]}>
               Transferir a {ACCOUNT_LABELS[destinoTipo]}
             </Text>
-            <Text style={styles.subtitle}>
+            <Text style={[s.subtitle, { color: colors.textSecondary }]}>
               Desde {ACCOUNT_LABELS[origenTipo]}
             </Text>
-            <Text style={styles.saldo}>
+            <Text style={[s.saldo, { color: colors.textMuted }]}>
               Saldo disponible: {formatCurrency(origenSaldo)}
             </Text>
             <TextInput
@@ -93,30 +94,32 @@ export function TransferSheet({
               keyboardType="decimal-pad"
               placeholder="0.00"
               placeholderTextColor={colors.textMuted}
-              style={styles.input}
+              style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
               autoFocus
               editable={!isLoading}
             />
-            <View style={styles.actions}>
+            <View style={s.actions}>
               <Pressable
                 onPress={onClose}
                 style={({ pressed }) => [
-                  styles.cancelButton,
-                  pressed && styles.pressed,
+                  s.cancelButton,
+                  { backgroundColor: colors.surfaceAlt },
+                  pressed && s.pressed,
                 ]}
               >
-                <Text style={styles.cancelText}>Cancelar</Text>
+                <Text style={[s.cancelText, { color: colors.textPrimary }]}>Cancelar</Text>
               </Pressable>
               <Pressable
                 onPress={() => void handleConfirm()}
                 disabled={isLoading}
                 style={({ pressed }) => [
-                  styles.confirmButton,
-                  pressed && styles.pressed,
-                  isLoading && styles.disabled,
+                  s.confirmButton,
+                  { backgroundColor: colors.accent },
+                  pressed && s.pressed,
+                  isLoading && s.disabled,
                 ]}
               >
-                <Text style={styles.confirmText}>
+                <Text style={[s.confirmText, { color: colors.chipActiveText }]}>
                   {isLoading ? '…' : 'Confirmar'}
                 </Text>
               </Pressable>
@@ -128,16 +131,12 @@ export function TransferSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   flex: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-  },
+  backdrop: { flex: 1 },
   sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
+    borderTopLeftRadius: radii.xxl,
+    borderTopRightRadius: radii.xxl,
     padding: spacing.lg,
     gap: spacing.md,
   },
@@ -146,29 +145,23 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.border,
     marginBottom: spacing.sm,
   },
   title: {
     ...typography.title,
-    color: colors.textPrimary,
   },
   subtitle: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
   saldo: {
     ...typography.body,
-    color: colors.textMuted,
   },
   input: {
     ...typography.body,
     fontSize: 28,
     fontWeight: '700',
-    color: colors.textPrimary,
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -180,25 +173,21 @@ const styles = StyleSheet.create({
   },
   cancelButton: {
     flex: 1,
-    backgroundColor: colors.surfaceAlt,
     paddingVertical: spacing.lg,
     borderRadius: radii.lg,
     alignItems: 'center',
   },
   cancelText: {
     ...typography.button,
-    color: colors.textPrimary,
   },
   confirmButton: {
     flex: 1,
-    backgroundColor: colors.accent,
     paddingVertical: spacing.lg,
     borderRadius: radii.lg,
     alignItems: 'center',
   },
   confirmText: {
     ...typography.button,
-    color: colors.chipActiveText,
   },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },

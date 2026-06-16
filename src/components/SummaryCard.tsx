@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../theme';
+import { useTheme, radii, spacing, typography } from '../theme';
 import { formatCurrency } from '../utils/currency';
 
 export interface SummaryCardProps {
@@ -25,32 +25,33 @@ export function SummaryCard({
   prevGastado,
   prevDepositado,
 }: SummaryCardProps): React.JSX.Element {
+  const { colors } = useTheme();
   const gastadoDelta = prevGastado !== undefined ? formatDelta(gastado, prevGastado) : null;
   const depositadoDelta = prevDepositado !== undefined ? formatDelta(depositado, prevDepositado) : null;
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.mainLabel}>GASTADO</Text>
-      <Text style={styles.mainAmount}>{formatCurrency(gastado)}</Text>
+    <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[s.mainLabel, { color: colors.textSecondary }]}>GASTADO</Text>
+      <Text style={[s.mainAmount, { color: colors.textPrimary }]}>{formatCurrency(gastado)}</Text>
 
       {gastadoDelta ? (
-        <View style={[styles.deltaBadge, gastadoDelta.positive ? styles.deltaGood : styles.deltaBad]}>
-          <Text style={styles.deltaText}>
+        <View style={[s.deltaBadge, gastadoDelta.positive ? { backgroundColor: colors.accentMuted } : { backgroundColor: colors.dangerMuted }]}>
+          <Text style={[s.deltaText, { color: gastadoDelta.positive ? colors.accent : colors.danger }]}>
             {gastadoDelta.positive ? '▼' : '▲'} {gastadoDelta.text} vs período anterior
           </Text>
         </View>
       ) : null}
 
-      <View style={styles.divider} />
+      <View style={[s.divider, { backgroundColor: colors.border }]} />
 
-      <View style={styles.row}>
-        <View style={styles.metric}>
-          <Text style={styles.metricLabel}>Depósitos</Text>
-          <Text style={styles.metricValueDeposit}>{formatCurrency(depositado)}</Text>
+      <View style={s.row}>
+        <View style={s.metric}>
+          <Text style={[s.metricLabel, { color: colors.textMuted }]}>Depósitos</Text>
+          <Text style={[s.metricValueDeposit, { color: colors.accent }]}>{formatCurrency(depositado)}</Text>
           {depositadoDelta ? (
             <Text
               style={[
-                styles.metricDelta,
+                s.metricDelta,
                 { color: depositadoDelta.positive ? colors.danger : colors.accent },
               ]}
             >
@@ -58,11 +59,11 @@ export function SummaryCard({
             </Text>
           ) : null}
         </View>
-        <View style={styles.metric}>
-          <Text style={styles.metricLabel}>Neto</Text>
+        <View style={s.metric}>
+          <Text style={[s.metricLabel, { color: colors.textMuted }]}>Neto</Text>
           <Text
             style={[
-              styles.metricValue,
+              s.metricValue,
               { color: neto >= 0 ? colors.accent : colors.danger },
             ]}
           >
@@ -74,24 +75,21 @@ export function SummaryCard({
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   mainLabel: {
     ...typography.caption,
-    color: colors.textSecondary,
     letterSpacing: 2,
+    fontWeight: '700',
   },
   mainAmount: {
     fontSize: 42,
     fontWeight: '800',
-    color: colors.textPrimary,
     letterSpacing: -1,
   },
   deltaBadge: {
@@ -100,20 +98,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: radii.pill,
   },
-  deltaGood: {
-    backgroundColor: '#1E3A2A',
-  },
-  deltaBad: {
-    backgroundColor: '#3A1F1F',
-  },
   deltaText: {
     ...typography.caption,
-    color: colors.textPrimary,
     fontWeight: '700',
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
     marginVertical: spacing.sm,
   },
   row: {
@@ -126,7 +116,6 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     ...typography.caption,
-    color: colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
@@ -137,7 +126,6 @@ const styles = StyleSheet.create({
   metricValueDeposit: {
     fontSize: 20,
     fontWeight: '700',
-    color: colors.accent,
   },
   metricDelta: {
     ...typography.caption,

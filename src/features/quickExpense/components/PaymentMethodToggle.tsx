@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { useTheme, radii, spacing, typography } from '../../../theme';
 import type { AccountType } from '../../../types/models';
 
 export interface PaymentMethodToggleProps {
@@ -20,8 +20,10 @@ export function PaymentMethodToggle({
   onChange,
   disabled,
 }: PaymentMethodToggleProps): React.JSX.Element {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.row}>
+    <View style={[s.row, { backgroundColor: colors.surfaceAlt }]}>
       {OPTIONS.map((opt) => {
         const isActive = opt.key === value;
         return (
@@ -30,16 +32,16 @@ export function PaymentMethodToggle({
             onPress={() => onChange(opt.key)}
             disabled={disabled}
             style={({ pressed }) => [
-              styles.option,
-              isActive && styles.optionActive,
-              pressed && !disabled && styles.optionPressed,
+              s.option,
+              isActive && { backgroundColor: colors.chipActiveBg },
+              pressed && !disabled && s.optionPressed,
             ]}
           >
             <Text
               style={[
-                styles.label,
-                isActive && styles.labelActive,
-                disabled && styles.labelDisabled,
+                s.label,
+                { color: isActive ? colors.chipActiveText : colors.textSecondary },
+                disabled && s.labelDisabled,
               ]}
             >
               {opt.label}
@@ -51,10 +53,9 @@ export function PaymentMethodToggle({
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.pill,
     padding: 4,
     gap: 4,
@@ -65,18 +66,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignItems: 'center',
   },
-  optionActive: {
-    backgroundColor: colors.chipActiveBg,
-  },
   optionPressed: {
     opacity: 0.85,
   },
   label: {
     ...typography.button,
-    color: colors.textSecondary,
-  },
-  labelActive: {
-    color: colors.chipActiveText,
+    fontSize: 14,
   },
   labelDisabled: {
     opacity: 0.4,

@@ -10,7 +10,7 @@ import { PlanSummaryCard } from '../../components/PlanSummaryCard';
 import { useRecurringPlans } from '../../hooks/useRecurringPlans';
 import { usePlannedVsActual } from '../../hooks/usePlannedVsActual';
 import { PlanningService } from '../../services/PlanningService';
-import { colors, radii, spacing, typography } from '../../theme';
+import { useTheme, radii, spacing, typography } from '../../theme';
 import {
   PlanPeriod,
   getRangeForPlanPeriod,
@@ -22,7 +22,8 @@ import {
 import { formatCurrency } from '../../utils/currency';
 import { DayComparisonCard } from './components/DayComparisonCard';
 import { RecurringPlanForm } from './components/RecurringPlanForm';
-import type { PlanRecurrente, RootTabParamList } from '../../types/models';
+import type { PlanRecurrente } from '../../types/models';
+import type { RootTabParamList } from '../../navigation/types';
 
 type Nav = BottomTabNavigationProp<RootTabParamList, 'Plan'>;
 
@@ -37,6 +38,7 @@ const DAY_SHORT = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 
 export function PlannedExpensesScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
+  const { colors } = useTheme();
   const [period, setPeriod] = useState<PlanPeriod>('week');
   const [refDate, setRefDate] = useState<string>(getTodayISO());
   const [formMode, setFormMode] = useState<'closed' | 'add' | 'edit'>('closed');
@@ -81,19 +83,19 @@ export function PlannedExpensesScreen(): React.JSX.Element {
     setEditingId(null);
   }
 
-  async function handleSave(data: { concepto: string; monto: number; diasSemana: number[] }) {
+  async function handleSave(formData: { concepto: string; monto: number; diasSemana: number[] }) {
     try {
       if (formMode === 'edit' && editingId) {
         await PlanningService.updateRecurringPlan(editingId, {
-          concepto: data.concepto,
-          montoPrevisto: data.monto,
-          diasSemana: data.diasSemana,
+          concepto: formData.concepto,
+          montoPrevisto: formData.monto,
+          diasSemana: formData.diasSemana,
         });
       } else {
         await PlanningService.createRecurringPlan({
-          concepto: data.concepto,
-          montoPrevisto: data.monto,
-          diasSemana: data.diasSemana,
+          concepto: formData.concepto,
+          montoPrevisto: formData.monto,
+          diasSemana: formData.diasSemana,
         });
       }
       await refreshPlans();
@@ -133,12 +135,12 @@ export function PlannedExpensesScreen(): React.JSX.Element {
       : null;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'left', 'right']}>
       <Header
         title="Plan"
         onBack={() => navigation.navigate('Inicio')}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={s.scroll}>
         <PeriodSelector
           value={period}
           options={PLAN_PERIODS}
@@ -161,14 +163,14 @@ export function PlannedExpensesScreen(): React.JSX.Element {
           />
         ) : null}
 
-        <View style={styles.divider}>
-          <Text style={styles.dividerText}>Detalle por día</Text>
+        <View style={[s.divider, { borderTopColor: colors.border }]}>
+          <Text style={[s.dividerText, { color: colors.textSecondary }]}>Detalle por día</Text>
         </View>
 
         {isLoading ? (
-          <Text style={styles.empty}>Cargando…</Text>
+          <Text style={[s.empty, { color: colors.textSecondary }]}>Cargando…</Text>
         ) : !data || data.days.length === 0 ? (
-          <Text style={styles.empty}>
+          <Text style={[s.empty, { color: colors.textSecondary }]}>
             No hay días en este período. Crea un plan recurrente abajo.
           </Text>
         ) : (
@@ -177,19 +179,20 @@ export function PlannedExpensesScreen(): React.JSX.Element {
           ))
         )}
 
-        <View style={styles.divider}>
-          <Text style={styles.dividerText}>Planes recurrentes</Text>
+        <View style={[s.divider, { borderTopColor: colors.border }]}>
+          <Text style={[s.dividerText, { color: colors.textSecondary }]}>Planes recurrentes</Text>
         </View>
 
         {formMode === 'closed' ? (
           <Pressable
             onPress={openAdd}
             style={({ pressed }) => [
-              styles.addPlanButton,
-              pressed && styles.pressed,
+              s.addPlanButton,
+              { backgroundColor: colors.accent },
+              pressed && s.pressed,
             ]}
           >
-            <Text style={styles.addPlanButtonText}>+ Agregar plan recurrente</Text>
+            <Text style={[s.addPlanButtonText, { color: colors.chipActiveText }]}>+ Agregar plan recurrente</Text>
           </Pressable>
         ) : (
           <RecurringPlanForm
@@ -204,7 +207,7 @@ export function PlannedExpensesScreen(): React.JSX.Element {
         )}
 
         {plans.length === 0 ? (
-          <Text style={styles.empty}>
+          <Text style={[s.empty, { color: colors.textSecondary }]}>
             Aún no tienes planes. Ejemplo: "Camión ida" $24 Lun-Vie.
           </Text>
         ) : (
@@ -215,27 +218,27 @@ export function PlannedExpensesScreen(): React.JSX.Element {
                 key={plan.id}
                 onPress={() => (isExpanded ? closeForm() : openEdit(plan))}
                 style={({ pressed }) => [
-                  styles.planCard,
-                  isExpanded && styles.planCardActive,
-                  pressed && styles.pressed,
+                  s.planCard,
+                  { backgroundColor: colors.surface, borderColor: isExpanded ? colors.accent : colors.border },
+                  pressed && s.pressed,
                 ]}
               >
-                <View style={styles.planHeader}>
+                <View style={s.planHeader}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.planNombre}>{plan.concepto}</Text>
-                    <View style={styles.planDaysRow}>
+                    <Text style={[s.planNombre, { color: colors.textPrimary }]}>{plan.concepto}</Text>
+                    <View style={s.planDaysRow}>
                       {plan.diasSemana.map((d) => (
                         <View
                           key={d}
                           style={[
-                            styles.planDayChip,
-                            plan.diasSemana.includes(d) && styles.planDayChipActive,
+                            s.planDayChip,
+                            { backgroundColor: plan.diasSemana.includes(d) ? colors.accent : colors.surfaceAlt },
                           ]}
                         >
                           <Text
                             style={[
-                              styles.planDayText,
-                              plan.diasSemana.includes(d) && styles.planDayTextActive,
+                              s.planDayText,
+                              { color: plan.diasSemana.includes(d) ? colors.chipActiveText : colors.textMuted },
                             ]}
                           >
                             {DAY_SHORT[d]}
@@ -244,7 +247,7 @@ export function PlannedExpensesScreen(): React.JSX.Element {
                       ))}
                     </View>
                   </View>
-                  <Text style={styles.planMonto}>
+                  <Text style={[s.planMonto, { color: colors.accent }]}>
                     {formatCurrency(plan.montoPrevisto)}
                   </Text>
                 </View>
@@ -254,19 +257,19 @@ export function PlannedExpensesScreen(): React.JSX.Element {
         )}
 
         {plans.length > 0 ? (
-          <Text style={styles.footerHint}>
+          <Text style={[s.footerHint, { color: colors.textMuted }]}>
             Toca un plan para editarlo o eliminarlo.
           </Text>
         ) : null}
 
-        <Text style={styles.spacer} />
+        <Text style={s.spacer} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+const s = StyleSheet.create({
+  safe: { flex: 1 },
   scroll: {
     padding: spacing.lg,
     gap: spacing.lg,
@@ -276,40 +279,30 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
   dividerText: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     fontWeight: '700',
   },
   empty: {
     ...typography.body,
-    color: colors.textSecondary,
     textAlign: 'center',
     paddingVertical: spacing.lg,
   },
   addPlanButton: {
-    backgroundColor: colors.accent,
     paddingVertical: spacing.lg,
     borderRadius: radii.lg,
     alignItems: 'center',
   },
   addPlanButtonText: {
     ...typography.button,
-    color: colors.chipActiveText,
   },
   planCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  planCardActive: {
-    borderColor: colors.accent,
   },
   planHeader: {
     flexDirection: 'row',
@@ -318,7 +311,6 @@ const styles = StyleSheet.create({
   },
   planNombre: {
     ...typography.body,
-    color: colors.textPrimary,
     textTransform: 'capitalize',
     fontWeight: '700',
   },
@@ -331,30 +323,20 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  planDayChipActive: {
-    backgroundColor: colors.accent,
   },
   planDayText: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.textMuted,
-  },
-  planDayTextActive: {
-    color: colors.chipActiveText,
   },
   planMonto: {
     ...typography.body,
-    color: colors.accent,
     fontWeight: '700',
   },
   pressed: { opacity: 0.7 },
   footerHint: {
     ...typography.caption,
-    color: colors.textMuted,
     textAlign: 'center',
     fontStyle: 'italic',
   },

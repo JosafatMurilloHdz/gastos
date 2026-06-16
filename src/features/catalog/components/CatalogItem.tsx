@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { useTheme, radii, spacing, typography } from '../../../theme';
 import { formatCurrency, parseAmount } from '../../../utils/currency';
 import type { CatalogoConcepto } from '../../../types/models';
 
@@ -15,6 +15,7 @@ export function CatalogItem({
   onUpdateMonto,
   onDelete,
 }: CatalogItemProps): React.JSX.Element {
+  const { colors } = useTheme();
   const [isEditing, setIsEditing] = useState(false);
   const [draftMonto, setDraftMonto] = useState(item.montoSugerido.toFixed(2));
   const [isSaving, setIsSaving] = useState(false);
@@ -35,18 +36,18 @@ export function CatalogItem({
   }
 
   return (
-    <View style={[styles.card, item.activo === 0 && styles.cardInactive]}>
-      <View style={styles.headerRow}>
-        <Text style={[styles.nombre, item.activo === 0 && styles.textInactive]}>
+    <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }, item.activo === 0 && s.cardInactive]}>
+      <View style={s.headerRow}>
+        <Text style={[s.nombre, { color: colors.textPrimary }, item.activo === 0 && { color: colors.textMuted }]}>
           {item.nombre}
         </Text>
         {isEditing ? (
-          <View style={styles.editRow}>
+          <View style={s.editRow}>
             <TextInput
               value={draftMonto}
               onChangeText={setDraftMonto}
               keyboardType="decimal-pad"
-              style={styles.editInput}
+              style={[s.editInput, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
               editable={!isSaving}
               autoFocus
             />
@@ -54,12 +55,12 @@ export function CatalogItem({
               onPress={() => void handleSave()}
               disabled={isSaving}
               style={({ pressed }) => [
-                styles.smallButton,
-                styles.saveButton,
-                pressed && styles.pressed,
+                s.smallButton,
+                { backgroundColor: colors.accent },
+                pressed && s.pressed,
               ]}
             >
-              <Text style={styles.saveButtonText}>Guardar</Text>
+              <Text style={[s.saveButtonText, { color: colors.chipActiveText }]}>Guardar</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -67,34 +68,34 @@ export function CatalogItem({
                 setIsEditing(false);
               }}
               style={({ pressed }) => [
-                styles.smallButton,
-                styles.cancelButton,
-                pressed && styles.pressed,
+                s.smallButton,
+                { backgroundColor: colors.surfaceAlt },
+                pressed && s.pressed,
               ]}
             >
-              <Text style={styles.cancelButtonText}>Cancelar</Text>
+              <Text style={[s.cancelButtonText, { color: colors.textPrimary }]}>Cancelar</Text>
             </Pressable>
           </View>
         ) : (
-          <Text style={[styles.monto, item.activo === 0 && styles.textInactive]}>
+          <Text style={[s.monto, { color: colors.accent }, item.activo === 0 && { color: colors.textMuted }]}>
             {formatCurrency(item.montoSugerido)}
           </Text>
         )}
       </View>
 
       {!isEditing ? (
-        <View style={styles.actionsRow}>
+        <View style={s.actionsRow}>
           <Pressable
             onPress={() => setIsEditing(true)}
-            style={({ pressed }) => [styles.actionChip, pressed && styles.pressed]}
+            style={({ pressed }) => [s.actionChip, { backgroundColor: colors.surfaceAlt }, pressed && s.pressed]}
           >
-            <Text style={styles.actionText}>Editar monto</Text>
+            <Text style={[s.actionText, { color: colors.textPrimary }]}>Editar monto</Text>
           </Pressable>
           <Pressable
             onPress={() => onDelete(item.id)}
-            style={({ pressed }) => [styles.actionChip, pressed && styles.pressed]}
+            style={({ pressed }) => [s.actionChip, { backgroundColor: colors.surfaceAlt }, pressed && s.pressed]}
           >
-            <Text style={[styles.actionText, styles.deleteText]}>Eliminar</Text>
+            <Text style={[s.actionText, { color: colors.danger }]}>Eliminar</Text>
           </Pressable>
         </View>
       ) : null}
@@ -102,14 +103,12 @@ export function CatalogItem({
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
   cardInactive: {
     opacity: 0.5,
@@ -122,17 +121,12 @@ const styles = StyleSheet.create({
   },
   nombre: {
     ...typography.title,
-    color: colors.textPrimary,
     flex: 1,
     textTransform: 'capitalize',
-  },
-  textInactive: {
-    color: colors.textMuted,
   },
   monto: {
     fontSize: 24,
     fontWeight: '700',
-    color: colors.accent,
   },
   editRow: {
     flexDirection: 'row',
@@ -141,8 +135,6 @@ const styles = StyleSheet.create({
   },
   editInput: {
     ...typography.body,
-    color: colors.textPrimary,
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -153,20 +145,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radii.md,
   },
-  saveButton: {
-    backgroundColor: colors.accent,
-  },
   saveButtonText: {
     ...typography.caption,
-    color: colors.chipActiveText,
     fontWeight: '700',
-  },
-  cancelButton: {
-    backgroundColor: colors.surfaceAlt,
   },
   cancelButtonText: {
     ...typography.caption,
-    color: colors.textPrimary,
     fontWeight: '600',
   },
   actionsRow: {
@@ -174,18 +158,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   actionChip: {
-    backgroundColor: colors.surfaceAlt,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
   },
   actionText: {
     ...typography.caption,
-    color: colors.textPrimary,
     fontWeight: '600',
-  },
-  deleteText: {
-    color: colors.danger,
   },
   pressed: { opacity: 0.7 },
 });

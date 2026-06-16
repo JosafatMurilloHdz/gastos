@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { useTheme, radii, spacing, typography } from '../../../theme';
 import { parseAmount } from '../../../utils/currency';
 
 const DAY_LABELS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
@@ -11,7 +11,7 @@ export interface RecurringPlanFormProps {
   initialDias?: number[];
   isEditing: boolean;
   onSave: (data: { concepto: string; monto: number; diasSemana: number[] }) => Promise<void>;
-  onDelete?: () => Promise<void>;
+  onDelete?: () => void;
   onCancel: () => void;
 }
 
@@ -24,6 +24,7 @@ export function RecurringPlanForm({
   onDelete,
   onCancel,
 }: RecurringPlanFormProps): React.JSX.Element {
+  const { colors } = useTheme();
   const [concepto, setConcepto] = useState(initialConcepto);
   const [montoText, setMontoText] = useState(
     initialMonto > 0 ? initialMonto.toFixed(2) : '',
@@ -61,38 +62,38 @@ export function RecurringPlanForm({
   }
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.heading}>{isEditing ? 'Editar plan recurrente' : 'Nuevo plan recurrente'}</Text>
+    <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.accent }]}>
+      <Text style={[s.heading, { color: colors.textPrimary }]}>{isEditing ? 'Editar plan recurrente' : 'Nuevo plan recurrente'}</Text>
 
-      <View style={styles.field}>
-        <Text style={styles.label}>Concepto</Text>
+      <View style={s.field}>
+        <Text style={[s.label, { color: colors.textSecondary }]}>Concepto</Text>
         <TextInput
           value={concepto}
           onChangeText={setConcepto}
           placeholder="ej. Camión ida"
           placeholderTextColor={colors.textMuted}
-          style={styles.input}
+          style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
           editable={!isSaving}
         />
       </View>
 
-      <View style={styles.field}>
-        <Text style={styles.label}>Monto previsto</Text>
+      <View style={s.field}>
+        <Text style={[s.label, { color: colors.textSecondary }]}>Monto previsto</Text>
         <TextInput
           value={montoText}
           onChangeText={setMontoText}
           keyboardType="decimal-pad"
           placeholder="0.00"
           placeholderTextColor={colors.textMuted}
-          style={styles.input}
+          style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
           editable={!isSaving}
         />
       </View>
 
-      <View style={styles.field}>
-        <Text style={styles.label}>Días de la semana</Text>
-        <View style={styles.dayRow}>
-          {DAY_LABELS.map((label, idx) => {
+      <View style={s.field}>
+        <Text style={[s.label, { color: colors.textSecondary }]}>Días de la semana</Text>
+        <View style={s.dayRow}>
+          {DAY_LABELS.map((dayLabel, idx) => {
             const isActive = dias.includes(idx);
             return (
               <Pressable
@@ -100,19 +101,19 @@ export function RecurringPlanForm({
                 onPress={() => toggleDia(idx)}
                 disabled={isSaving}
                 style={({ pressed }) => [
-                  styles.dayChip,
-                  isActive && styles.dayChipActive,
-                  pressed && styles.pressed,
+                  s.dayChip,
+                  { backgroundColor: isActive ? colors.accent : colors.surfaceAlt },
+                  pressed && s.pressed,
                 ]}
               >
-                <Text style={[styles.dayText, isActive && styles.dayTextActive]}>
-                  {label}
+                <Text style={[s.dayText, { color: isActive ? colors.chipActiveText : colors.textSecondary }]}>
+                  {dayLabel}
                 </Text>
               </Pressable>
             );
           })}
         </View>
-        <Text style={styles.hint}>
+        <Text style={[s.hint, { color: colors.textMuted }]}>
           {dias.length === 0
             ? 'Selecciona al menos un día'
             : dias.length === 7
@@ -121,39 +122,42 @@ export function RecurringPlanForm({
         </Text>
       </View>
 
-      <View style={styles.actionsRow}>
+      <View style={s.actionsRow}>
         {isEditing && onDelete ? (
           <Pressable
             onPress={onDelete}
             disabled={isSaving}
             style={({ pressed }) => [
-              styles.deleteButton,
-              pressed && styles.pressed,
+              s.deleteButton,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.danger },
+              pressed && s.pressed,
             ]}
           >
-            <Text style={styles.deleteButtonText}>Eliminar</Text>
+            <Text style={[s.deleteButtonText, { color: colors.danger }]}>Eliminar</Text>
           </Pressable>
         ) : null}
         <Pressable
           onPress={onCancel}
           disabled={isSaving}
           style={({ pressed }) => [
-            styles.cancelButton,
-            pressed && styles.pressed,
+            s.cancelButton,
+            { backgroundColor: colors.surfaceAlt },
+            pressed && s.pressed,
           ]}
         >
-          <Text style={styles.cancelButtonText}>Cancelar</Text>
+          <Text style={[s.cancelButtonText, { color: colors.textPrimary }]}>Cancelar</Text>
         </Pressable>
         <Pressable
           onPress={() => void handleSave()}
           disabled={isSaving}
           style={({ pressed }) => [
-            styles.saveButton,
-            pressed && styles.pressed,
-            isSaving && styles.disabled,
+            s.saveButton,
+            { backgroundColor: colors.accent },
+            pressed && s.pressed,
+            isSaving && s.disabled,
           ]}
         >
-          <Text style={styles.saveButtonText}>
+          <Text style={[s.saveButtonText, { color: colors.chipActiveText }]}>
             {isSaving ? '…' : isEditing ? 'Actualizar' : 'Guardar'}
           </Text>
         </Pressable>
@@ -162,32 +166,27 @@ export function RecurringPlanForm({
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.accent,
   },
   heading: {
     ...typography.title,
-    color: colors.textPrimary,
   },
   field: {
     gap: spacing.xs,
   },
   label: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
+    fontWeight: '700',
   },
   input: {
     ...typography.body,
-    color: colors.textPrimary,
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -200,22 +199,14 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
-  },
-  dayChipActive: {
-    backgroundColor: colors.accent,
   },
   dayText: {
     ...typography.button,
-    color: colors.textSecondary,
-  },
-  dayTextActive: {
-    color: colors.chipActiveText,
+    fontSize: 14,
   },
   hint: {
     ...typography.caption,
-    color: colors.textMuted,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -224,38 +215,31 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     flex: 1,
-    backgroundColor: colors.accent,
     paddingVertical: spacing.md,
     borderRadius: radii.md,
     alignItems: 'center',
   },
   saveButtonText: {
     ...typography.button,
-    color: colors.chipActiveText,
   },
   cancelButton: {
     flex: 1,
-    backgroundColor: colors.surfaceAlt,
     paddingVertical: spacing.md,
     borderRadius: radii.md,
     alignItems: 'center',
   },
   cancelButtonText: {
     ...typography.button,
-    color: colors.textPrimary,
   },
   deleteButton: {
     flex: 1,
-    backgroundColor: colors.surfaceAlt,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.danger,
     paddingVertical: spacing.md,
     borderRadius: radii.md,
     alignItems: 'center',
   },
   deleteButtonText: {
     ...typography.button,
-    color: colors.danger,
   },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },

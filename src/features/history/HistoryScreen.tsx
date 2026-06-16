@@ -22,7 +22,7 @@ import { DaySummary } from './components/DaySummary';
 import { useMovementsByRange } from '../../hooks/useMovementsByRange';
 import { useMonthCalendar } from '../../hooks/useMonthCalendar';
 import { HistoryService, type RangeSummary } from '../../services/HistoryService';
-import { colors, radii, spacing, typography } from '../../theme';
+import { useTheme, radii, spacing, typography } from '../../theme';
 import {
   Period,
   getDayShortLabels,
@@ -52,6 +52,7 @@ const HISTORY_PERIODS: ReadonlyArray<{ key: Period; label: string }> = [
 
 export function HistoryScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
+  const { colors } = useTheme();
   const [period, setPeriod] = useState<Period>('day');
   const [refDate, setRefDate] = useState<string>(getTodayISO());
   const [prevSummary, setPrevSummary] = useState<RangeSummary | null>(null);
@@ -106,15 +107,16 @@ export function HistoryScreen(): React.JSX.Element {
       onPress={() => setCalendarVisible((v) => !v)}
       hitSlop={10}
       style={({ pressed }) => [
-        styles.toggleButton,
-        calendarVisible && styles.toggleButtonActive,
-        pressed && styles.pressed,
+        s.toggleButton,
+        { backgroundColor: calendarVisible ? colors.accent : colors.surfaceAlt },
+        calendarVisible && s.toggleButtonActive,
+        pressed && s.pressed,
       ]}
     >
       <Text
         style={[
-          styles.toggleText,
-          calendarVisible && styles.toggleTextActive,
+          s.toggleText,
+          { color: calendarVisible ? colors.chipActiveText : colors.accent },
         ]}
       >
         {calendarVisible ? '×' : '▦'}
@@ -174,7 +176,7 @@ export function HistoryScreen(): React.JSX.Element {
         const dayISO = addDaysISO(range.inicio, i);
         const value = movements
           .filter((m) => m.type === 'EXPENSE' && m.fecha === dayISO)
-          .reduce((s, m) => s + m.monto, 0);
+          .reduce((sum, m) => sum + m.monto, 0);
         data.push({
           label: labels[parseISO(dayISO).getDay()] ?? '',
           value,
@@ -193,7 +195,7 @@ export function HistoryScreen(): React.JSX.Element {
           .filter(
             (m) => m.type === 'EXPENSE' && m.fecha >= weekStart && m.fecha <= weekEnd,
           )
-          .reduce((s, m) => s + m.monto, 0);
+          .reduce((sum, m) => sum + m.monto, 0);
         const today = getTodayISO();
         data.push({
           label: `S${i + 1}`,
@@ -214,7 +216,7 @@ export function HistoryScreen(): React.JSX.Element {
           .filter(
             (m) => m.type === 'EXPENSE' && m.fecha >= monthStart && m.fecha <= monthEnd,
           )
-          .reduce((s, m) => s + m.monto, 0);
+          .reduce((sum, m) => sum + m.monto, 0);
         const now = new Date();
         data.push({
           label: labels[i] ?? '',
@@ -260,13 +262,13 @@ export function HistoryScreen(): React.JSX.Element {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'left', 'right']}>
       <Header
         title="Historial"
         onBack={() => navigation.navigate('Inicio')}
         right={calendarToggle}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={s.scroll}>
         <PeriodSelector
           value={period}
           options={HISTORY_PERIODS}
@@ -303,8 +305,8 @@ export function HistoryScreen(): React.JSX.Element {
 
         <TopConcepts items={topConceptsState} title="Top conceptos" />
 
-        <View style={styles.divider}>
-          <Text style={styles.dividerText}>
+        <View style={[s.divider, { borderTopColor: colors.border }]}>
+          <Text style={[s.dividerText, { color: colors.textSecondary }]}>
             {period === 'day'
               ? 'Movimientos del día'
               : period === 'year'
@@ -314,9 +316,9 @@ export function HistoryScreen(): React.JSX.Element {
         </View>
 
         {isLoading ? (
-          <Text style={styles.empty}>Cargando…</Text>
+          <Text style={[s.empty, { color: colors.textSecondary }]}>Cargando…</Text>
         ) : days.length === 0 ? (
-          <Text style={styles.empty}>
+          <Text style={[s.empty, { color: colors.textSecondary }]}>
             Sin movimientos en este período.
           </Text>
         ) : (
@@ -324,7 +326,7 @@ export function HistoryScreen(): React.JSX.Element {
             const dayMovs = grouped.get(day) ?? [];
             const summaryDay = summaries.get(day);
             return (
-              <View key={day} style={styles.dayBlock}>
+              <View key={day} style={s.dayBlock}>
                 <DaySummary fecha={day} summary={summaryDay} />
                 {dayMovs.map((m) => (
                   <MovementItem
@@ -345,11 +347,11 @@ export function HistoryScreen(): React.JSX.Element {
         onRequestClose={() => setCalendarVisible(false)}
       >
         <Pressable
-          style={styles.modalBackdrop}
+          style={[s.modalBackdrop, { backgroundColor: colors.overlay }]}
           onPress={() => setCalendarVisible(false)}
         >
           <Pressable
-            style={styles.modalCalendarWrapper}
+            style={s.modalCalendarWrapper}
             onPress={(e) => e.stopPropagation()}
           >
             <MonthCalendar
@@ -370,8 +372,8 @@ export function HistoryScreen(): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+const s = StyleSheet.create({
+  safe: { flex: 1 },
   scroll: {
     padding: spacing.lg,
     gap: spacing.lg,
@@ -381,11 +383,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
   dividerText: {
     ...typography.caption,
-    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     fontWeight: '700',
@@ -395,7 +395,6 @@ const styles = StyleSheet.create({
   },
   empty: {
     ...typography.body,
-    color: colors.textSecondary,
     textAlign: 'center',
     paddingVertical: spacing.xl,
   },
@@ -403,31 +402,21 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radii.pill,
-    backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toggleButtonActive: {
-    backgroundColor: colors.accent,
-  },
+  toggleButtonActive: {},
   toggleText: {
-    color: colors.accent,
     fontSize: 18,
     fontWeight: '700',
     lineHeight: 20,
   },
-  toggleTextActive: {
-    color: colors.chipActiveText,
-  },
   pressed: { opacity: 0.7 },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
     justifyContent: 'flex-start',
     paddingTop: 90,
     paddingHorizontal: spacing.lg,
   },
-  modalCalendarWrapper: {
-    // The MonthCalendar has its own card styling
-  },
+  modalCalendarWrapper: {},
 });

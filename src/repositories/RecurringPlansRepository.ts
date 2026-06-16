@@ -84,7 +84,7 @@ export const RecurringPlansRepository = {
   ): void {
     const now = toTimestampISO();
     const updates: string[] = [];
-    const params: unknown[] = [];
+    const params: (string | number | null)[] = [];
 
     if (data.concepto !== undefined) {
       updates.push('concepto = ?');

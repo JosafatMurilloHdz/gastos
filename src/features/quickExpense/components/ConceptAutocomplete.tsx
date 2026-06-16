@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { useTheme, radii, spacing, typography } from '../../../theme';
 import { useConceptSuggestions } from '../../../hooks/useConceptSuggestions';
 import { useCatalog } from '../../../hooks/useCatalog';
 import { formatCurrency } from '../../../utils/currency';
@@ -32,6 +32,7 @@ export function ConceptAutocomplete({
   onCommit,
   onSelectCatalogItem,
 }: ConceptAutocompleteProps): React.JSX.Element {
+  const { colors } = useTheme();
   const { catalog } = useCatalog();
   const dynamic = useConceptSuggestions(value, 5);
   const filteredCatalog = filterCatalog(catalog, value);
@@ -45,13 +46,13 @@ export function ConceptAutocomplete({
         placeholderTextColor={colors.textMuted}
         returnKeyType="done"
         onSubmitEditing={onCommit}
-        style={styles.input}
+        style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
       />
 
       {filteredCatalog.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Catálogo</Text>
-          <View style={styles.chipRow}>
+        <View style={s.section}>
+          <Text style={[s.sectionLabel, { color: colors.textMuted }]}>Catálogo</Text>
+          <View style={s.chipRow}>
             {filteredCatalog.map((item) => (
               <Pressable
                 key={item.id}
@@ -61,12 +62,13 @@ export function ConceptAutocomplete({
                   onCommit();
                 }}
                 style={({ pressed }) => [
-                  styles.catalogChip,
-                  pressed && styles.pressed,
+                  s.catalogChip,
+                  { backgroundColor: colors.accentMuted },
+                  pressed && s.pressed,
                 ]}
               >
-                <Text style={styles.catalogChipName}>{item.nombre}</Text>
-                <Text style={styles.catalogChipPrice}>
+                <Text style={[s.catalogChipName, { color: colors.textPrimary }]}>{item.nombre}</Text>
+                <Text style={[s.catalogChipPrice, { color: colors.accent }]}>
                   {formatCurrency(item.montoSugerido)}
                 </Text>
               </Pressable>
@@ -76,19 +78,23 @@ export function ConceptAutocomplete({
       ) : null}
 
       {dynamic.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Usados antes</Text>
-          <View style={styles.chipRow}>
-            {dynamic.map((s) => (
+        <View style={s.section}>
+          <Text style={[s.sectionLabel, { color: colors.textMuted }]}>Usados antes</Text>
+          <View style={s.chipRow}>
+            {dynamic.map((item) => (
               <Pressable
-                key={s.id}
+                key={item.id}
                 onPress={() => {
-                  onChange(s.nombre);
+                  onChange(item.nombre);
                   onCommit();
                 }}
-                style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  s.chip,
+                  { backgroundColor: colors.chipBg },
+                  pressed && s.pressed,
+                ]}
               >
-                <Text style={styles.chipText}>{s.nombre}</Text>
+                <Text style={[s.chipText, { color: colors.textPrimary }]}>{item.nombre}</Text>
               </Pressable>
             ))}
           </View>
@@ -98,11 +104,9 @@ export function ConceptAutocomplete({
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   input: {
     ...typography.body,
-    color: colors.textPrimary,
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -113,7 +117,6 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     ...typography.caption,
-    color: colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
@@ -123,7 +126,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   catalogChip: {
-    backgroundColor: colors.accentMuted,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
@@ -133,24 +135,20 @@ const styles = StyleSheet.create({
   },
   catalogChipName: {
     ...typography.caption,
-    color: colors.textPrimary,
     textTransform: 'capitalize',
     fontWeight: '600',
   },
   catalogChipPrice: {
     ...typography.caption,
-    color: colors.accent,
     fontWeight: '700',
   },
   chip: {
-    backgroundColor: colors.chipBg,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
   },
   chipText: {
     ...typography.caption,
-    color: colors.textPrimary,
     textTransform: 'capitalize',
   },
   pressed: { opacity: 0.7 },
