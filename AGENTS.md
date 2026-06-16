@@ -409,31 +409,106 @@ Scopes válidos: `db`, `accounts`, `quickExpense`, `planned`, `comparison`, `nav
 
 ## 7. Mantenimiento de Documentación
 
-**Regla vinculante:** Este archivo (`AGENTS.md`) y el `README.md` deben actualizarse **en el mismo cambio** (mismo commit / mismo prompt) que introduzca cualquiera de las modificaciones listadas abajo. La deuda de documentación es tan real como la deuda técnica.
+### 7.0 Regla vinculante
+
+> **Este archivo (`AGENTS.md`) y el `README.md` deben actualizarse en el mismo cambio** (mismo commit / mismo prompt / mismo PR) que introduzca cualquiera de las modificaciones listadas abajo. La deuda de documentación es tan real como la deuda técnica: un README desactualizado es peor que no tener README, porque miente al usuario.
+>
+> **Principio de duda razonable:** si no estás seguro de si un cambio requiere actualizar la documentación, **actualízala**. Sobra documentación a que falte.
 
 ### 7.1 Actualizar `AGENTS.md` cuando cambie
-- Esquema de SQLite (nuevas tablas, columnas, índices, migraciones).
+
+- Esquema de SQLite (nuevas tablas, columnas, índices, migraciones, versionado).
 - Reglas de integridad o de negocio en los servicios.
 - Estructura de directorios (nuevas carpetas, archivos significativos).
 - Capas o reglas de dependencia entre módulos.
 - Convenciones de nomenclatura o de commits.
-- Dependencias permitidas o prohibidas.
+- Dependencias permitidas o prohibidas (incluye plugins de `app.json`).
+- Esquema/versionado del sistema de respaldos (`CURRENT_BACKUP_VERSION`, `MIN_SUPPORTED_BACKUP_VERSION`).
 
 ### 7.2 Actualizar `README.md` cuando cambie
-- Stack tecnológico o dependencias (`package.json`).
-- Requisitos del entorno (versión de Node, Expo SDK, etc.).
-- Pasos de instalación, ejecución o build.
-- Scripts de npm.
-- Features visibles al usuario (nuevas pantallas, flujos, acciones).
-- Estructura del proyecto (carpetas / archivos principales).
+
+`README.md` es la **cara visible** del proyecto para el usuario final y para cualquier nuevo colaborador. Cualquier cambio que el usuario pueda percibir, ejecutar o encontrarse debe quedar reflejado. La lista exhaustiva de disparadores es:
+
+#### Stack y entorno
+- **Stack tecnológico** (sección "Stack"): cualquier nueva dependencia de runtime, plugin de Expo, SDK, lenguaje o framework.
+- **Dependencias** en `package.json` (tanto `dependencies` como `devDependencies`): añadir, eliminar o cambiar de versión mayor.
+- **Requisitos del entorno**: versión de Node, npm, Expo CLI, Android SDK, Java, Xcode, etc.
+
+#### Plataforma y build
+- **Compatibilidad con Android** (sección "Compatibilidad con Android"): cambios en `minSdkVersion`, `targetSdkVersion`, `compileSdkVersion`, `newArchEnabled`, arquitecturas soportadas (arm64-v8a, x86, etc.).
+- **Compatibilidad con iOS** (si aplica): `deploymentTarget`, capabilities nativas.
+- **Permisos del sistema** solicitados por la app (cámara, ubicación, almacenamiento, etc.) — añadir nueva sección o actualizar la existente.
+- **Perfiles de EAS Build** en `eas.json`: cambios en `buildType`, distribución, dev client, canales.
+- **Scripts de npm** en `package.json`: añadir/quitar/modificar cualquier script.
+- **Tamaño aproximado del APK** si cambia sustancialmente.
+
+#### Instalación y ejecución
+- **Pasos de instalación** (clonar, instalar deps, alinear SDK con `expo install --fix`).
+- **Pasos para generar el APK** (cuenta Expo, EAS CLI, login, build, descarga, instalación).
+- **Pasos para probar con Expo Go** (instalar Expo Go, escanear QR, hot reload).
+- **Métodos de instalación** del APK en el dispositivo (enlace directo, ADB, nube, USB).
+- **Variables de entorno** nuevas (EAS Secrets, `.env`, etc.).
+- **Configuración previa** necesaria (credenciales, keystores, certificados).
+
+#### Features y comportamiento visible
+- **Lista de características** (sección "Características"): cualquier pantalla, flujo, acción o comportamiento nuevo que el usuario pueda ver o ejecutar.
+- **Navegación**: nuevo tab, sub-pantalla, modal, navegación por gestos, deep links.
+- **Flujos del usuario** que cambien: registro rápido, depósito, transferencia, planificación, comparación, respaldo, restaurar, borrar, bloquear, etc.
+- **Pantallas de Ajustes**: cualquier nueva opción visible al usuario.
+- **Confirmaciones destructivas** nuevas (escribir palabra, doble tap, etc.) — documentar la palabra mágica.
+
+#### Datos y persistencia
+- **Modelo de datos** (sección "Modelo de datos"): nuevas tablas, nuevas columnas visibles, cambios en el formato de las existentes.
+- **Reglas de negocio** (sección "Reglas de negocio"): cualquier restricción nueva que el usuario pueda encontrar (validaciones, mensajes de error en español, topes).
+- **Comportamiento de persistencia**: ¿qué datos se conservan entre versiones?, ¿cuándo se pierden?
+- **Sistema de respaldos**: cambios en el formato (`BackupPayload`), qué tablas incluye/excluye, versionado (`CURRENT_BACKUP_VERSION`), nuevas tablas respaldadas, cambios en la UI de exportar/restaurar.
+- **Transferencia entre dispositivos**: el flujo documentado en README (exportar → instalar → restaurar → configurar PIN) debe seguir siendo exacto.
+
+#### Estructura y código
+- **Estructura del proyecto** (árbol de carpetas): nuevas carpetas, archivos significativos, nuevos hooks, services, repositories, components, features.
+- **Nombre o ubicación** de scripts, comandos, archivos importantes.
+- **Dependencias internas** entre capas (si cambia la regla `features → hooks → services → repositories → database`).
+
+#### Persistencia y reglas de actualización
+- **Procedimiento para actualizar la app sin perder datos** (sección "Actualizar la app sin perder los datos"): debe permanecer exacto. Si cambia el `package` en `app.json`, si cambia el comportamiento de Android, si cambia el formato del respaldo, etc., esta sección necesita reescribirse.
+- **Tabla "¿Cuándo se pierden los datos?"**: cualquier nueva causa de pérdida (o cualquier causa eliminada) debe reflejarse.
+- **Tabla "¿Cuándo regenerar el APK?"**: añadir nuevas filas si hay nuevos tipos de cambio (por ejemplo, "cambiaste el ícono de la app").
 
 ### 7.3 Cuándo actualizar ambos
+
 - Al añadir o eliminar una feature completa.
 - Al cambiar la arquitectura de forma sustancial.
 - Al modificar el modelo de datos de manera que afecte al usuario.
+- Al añadir, renombrar o eliminar una dependencia importante.
+- Al cambiar el flujo de instalación, build o despliegue.
 
-**Anti-patrón:** Posponer la actualización de la documentación "para después". Si un cambio contradice lo que dice `AGENTS.md` o `README.md` y no se actualizan, ese cambio está rompiendo esta sección.
+### 7.4 Checklist obligatorio antes de cerrar un cambio
+
+Antes de hacer commit / cerrar PR / dar por terminado un prompt, recorrer mentalmente (o en papel) este checklist:
+
+- [ ] **¿Agregué una feature visible al usuario?** → actualizar lista en README "Características" + la sección detallada correspondiente.
+- [ ] **¿Agregué o cambié una dependencia en `package.json` o `app.json`?** → actualizar README "Stack" + AGENTS.md "Dependencias permitidas/prohibidas".
+- [ ] **¿Cambié la navegación (nuevo tab, nueva pantalla)?** → actualizar README "Estructura del proyecto" + el árbol de archivos.
+- [ ] **¿Modifiqué el esquema de SQLite (nueva tabla, columna, índice)?** → actualizar AGENTS.md §4 + README "Modelo de datos" + AGENTS.md §4.11 si toca respaldos.
+- [ ] **¿Modifiqué el formato del respaldo JSON?** → actualizar AGENTS.md §4.11 (ejemplo de `BackupPayload`) + README "Respaldo y restauración" (sección "Formato del archivo") + incrementar `CURRENT_BACKUP_VERSION` en `src/types/backup.ts`.
+- [ ] **¿Cambié las reglas de negocio (validaciones, mensajes, topes)?** → actualizar AGENTS.md §4.9 + README "Reglas de negocio".
+- [ ] **¿Cambié el flujo de instalación / build / APK?** → actualizar README "Generar el archivo .apk" + sección "Compatibilidad" si aplica.
+- [ ] **¿Cambié el `package` en `app.json` o el `slug`?** → actualizar README "Actualizar la app sin perder los datos" (advierte al usuario que cambiar el package borra datos).
+- [ ] **¿Cambié permisos del sistema que la app solicita?** → actualizar README "Compatibilidad con Android" (sección "Permisos solicitados").
+- [ ] **¿Agregué un nuevo script en `package.json`?** → actualizar README "Scripts".
+- [ ] **¿Cambié la confirmación destructiva (palabra mágica)?** → actualizar README donde aparezca esa palabra (ej. `BORRAR`, `RESTAURAR`) + AGENTS.md si lo nombra.
+- [ ] **¿Pasé `npm run tsc` sin errores?** → obligatorio siempre.
+
+> Si marcaste **cualquier** ítem arriba y no actualizaste los archivos correspondientes, **el cambio está incompleto**. No se considera terminado hasta que la documentación quede sincronizada.
+
+### 7.5 Anti-patrones
+
+- **"Lo actualizo después"**: la documentación desactualizada es peor que la ausencia de documentación, porque el usuario confiará en información incorrecta.
+- **"Es un cambio interno, no afecta al usuario"**: si afecta a un script de npm, a un paso de build, a una migración de DB o a un flujo de instalación, **sí afecta al usuario o al próximo colaborador**.
+- **"README.md es muy grande, no quiero tocarlo"**: si README.md quedó grande es porque el proyecto es serio. No es razón para dejarlo obsoleto. Las secciones están ancladas en la tabla de contenidos, se puede editar quirúrgicamente.
+- **"El commit anterior ya rompió esto, lo arreglo en otro PR"**: no. Si introduces un cambio que vuelve obsoleta una sección, lo correcto es actualizar la sección **en el mismo commit** que introduce el cambio.
+- **"Agregué la feature pero no documenté el nuevo flujo en README"**: el usuario nunca descubrirá la feature. Sin documentación, la feature no existe para el 99% de los casos.
 
 ---
 
-**Este archivo y `README.md` son vinculantes.** Cualquier PR, prompt o cambio que los contradiga debe actualizarlos primero.
+**Este archivo y `README.md` son vinculantes.** Cualquier PR, prompt o cambio que los contradiga debe actualizarlos primero. **Si un cambio rompe una sección de `AGENTS.md` o `README.md` sin actualizarla, ese cambio está incompleto.**

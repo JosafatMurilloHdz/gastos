@@ -2,13 +2,33 @@
 
 App móvil para registrar gastos, gestionar saldos de **efectivo / débito / crédito / ahorro** y mantener un historial unificado. Todo funciona **100% sin conexión**: los datos viven en SQLite local, sin servidor, sin cuentas, sin sincronización.
 
-> La arquitectura completa (esquema relacional, reglas de integridad, capas, nomenclatura) está en **[AGENTS.md](./AGENTS.md)**. Este README es la guía de uso y operación.
+> La arquitectura completa (esquema relacional, reglas de integridad, capas, nomenclatura) está en **[AGENTS.md](./AGENTS.md)**. Este README es la guía de uso, instalación y operación.
+
+---
+
+## Tabla de contenidos
+
+- [Stack](#stack)
+- [Características](#características)
+- [Compatibilidad con Android](#compatibilidad-con-android)
+- [Requisitos](#requisitos)
+- [Cómo correr en modo desarrollo](#cómo-correr-en-modo-desarrollo)
+- [Probar la app con Expo Go (versión de prueba)](#probar-la-app-con-expo-go-versión-de-prueba)
+- [Generar el archivo `.apk` para instalar en cualquier Android](#generar-el-archivo-apk-para-instalar-en-cualquier-android)
+- [Actualizar la app sin perder los datos](#actualizar-la-app-sin-perder-los-datos)
+- [Respaldo y restauración](#respaldo-y-restauración)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Scripts](#scripts)
+- [Modelo de datos (resumen)](#modelo-de-datos-resumen)
+- [Reglas de negocio (resumen)](#reglas-de-negocio-resumen)
+- [Contribución](#contribución)
+- [Licencia](#licencia)
 
 ---
 
 ## Stack
 
-- **React Native** (Expo SDK 56, new architecture)
+- **React Native** (Expo SDK 56, new architecture habilitada)
 - **TypeScript** con `strict: true`
 - **SQLite** vía `expo-sqlite` (API síncrona, `journal_mode = WAL`)
 - **React Navigation v7** (bottom tabs)
@@ -50,41 +70,415 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
 
 ---
 
+## Compatibilidad con Android
+
+| Aspecto | Valor |
+|---|---|
+| **Android mínimo** | **Android 7.0 Nougat (API 24)** o superior |
+| **Android recomendado** | Android 10 (API 29) o superior |
+| **Android máximo probado** | Android 15 (API 35) — incluye Samsung Galaxy S25 Ultra |
+| **Arquitecturas soportadas** | arm64-v8a, armeabi-v7a, x86, x86_64 |
+| **Tamaño aproximado del APK** | ~30-50 MB |
+| **Permisos solicitados** | Ninguno fuera de los requeridos por las librerías nativas (huella, biometría). No pide internet. |
+
+La app **no necesita internet** para funcionar. Todo se ejecuta en el dispositivo. El permiso de internet solo se solicita si activas explícitamente alguna función en línea (en este proyecto no existe ninguna).
+
+> **Nota sobre Expo Go (versión de prueba)**: Expo Go corre SDKs específicos. Si tu Expo Go en Play Store dice "incompatible con SDK 56", descarga el APK específico desde [https://expo.dev/go](https://expo.dev/go) eligiendo SDK 56. Es un sideload oficial de Expo, no afecta tus datos.
+
+---
+
 ## Requisitos
+
+### Para desarrollo / pruebas con Expo Go
 
 | Herramienta | Versión |
 |---|---|
 | Node.js | ≥ 20 |
 | npm | ≥ 10 |
-| Expo Go (para pruebas) | última versión (descargar de Play Store / App Store) |
-| Android Studio (opcional) | para emulador local o builds standalone |
+| Expo Go (en el teléfono) | última versión (Play Store / App Store) |
+
+### Para generar el APK instalable
+
+| Herramienta | Versión / Cuenta |
+|---|---|
+| Node.js | ≥ 20 |
+| npm | ≥ 10 |
+| Cuenta gratuita en [expo.dev](https://expo.dev) | solo email |
+| EAS CLI | se instala con `npm install -g eas-cli` |
+
+> No se necesita Android Studio ni Xcode para generar el APK con EAS. EAS compila en la nube y te entrega el archivo.
 
 ---
 
-## Cómo correr
+## Cómo correr en modo desarrollo
 
 ```bash
-# 1. Instalar dependencias
+# 1. Clonar e instalar dependencias
+git clone <repo>
+cd gastos
 npm install
 
-# 2. Alinear versiones a las del SDK
+# 2. Alinear versiones nativas al SDK 56
 npx expo install --fix
 
 # 3. Verificar tipos
 npm run tsc
 
-# 4. Iniciar Metro
+# 4. Iniciar Metro (servidor de desarrollo)
 npm start
 ```
 
-Escanea el QR con **Expo Go** en el teléfono (misma red Wi-Fi que la PC), o usa un emulador:
+Una vez que Metro está corriendo verás un QR en la terminal. Desde aquí tienes dos caminos para probar:
+
+- **Probar en tu teléfono con Expo Go** → ver [sección siguiente](#probar-la-app-con-expo-go-versión-de-prueba)
+- **Probar en un emulador Android local** → `npm run android` (requiere Android Studio)
+- **Probar en simulador iOS** → `npm run ios` (requiere macOS + Xcode)
+
+---
+
+## Probar la app con Expo Go (versión de prueba)
+
+Esta es la forma más rápida de probar la app **sin generar un APK**. Cada vez que guardes un cambio en el código, la app se recarga automáticamente en tu teléfono.
+
+### Paso 1 — Instalar Expo Go en tu Android
+
+1. Abre la **Play Store** en tu S25 Ultra.
+2. Busca **"Expo Go"** (publicado por 650 Industries, Inc.).
+3. Pulsa **Instalar**.
+
+> Si Play Store te muestra "Tu dispositivo no es compatible" (raro con SDK 56), descarga el APK oficial desde [https://expo.dev/go](https://expo.dev/go) → sección **SDK 56** → Android. Es un sideload legítimo de Expo.
+
+### Paso 2 — Conectar el teléfono a la misma red Wi-Fi que tu PC
+
+Esto es importante: la PC que corre `npm start` (Metro) y el teléfono deben estar en la **misma red local** para que se comuniquen.
+
+### Paso 3 — Iniciar Metro
+
+En tu PC, dentro del directorio del proyecto:
 
 ```bash
-npm run android      # Emulador Android
-npm run ios          # Simulador iOS (requiere macOS)
+npm start
 ```
 
-> **Tip:** si Expo Go en Play Store dice "incompatible con SDK 56", descarga el APK específico desde [https://expo.dev/go](https://expo.dev/go) (sección SDK 56). Es un sideload oficial de Expo.
+Verás algo así en la terminal:
+
+```
+Metro waiting on exp://192.168.1.50:8081
+› Scan the QR code above with Expo Go (Android) or the Camera app (iOS).
+```
+
+### Paso 4 — Escanear el QR
+
+1. Abre la app **Expo Go** en tu teléfono.
+2. En Android: pulsa el botón **"Scan QR code"** (esquina superior derecha) y apunta al QR de la terminal.
+3. En iOS: usa la **Cámara** del sistema para escanear el QR y pulsa la notificación que aparece.
+
+> Si la cámara no enfoca bien el QR: en la terminal, pulsa `s` para que te muestre un enlace `exp://...` y ábrelo desde el navegador del teléfono (te redirigirá a Expo Go).
+
+### Paso 5 — Esperar la primera carga
+
+La primera vez tarda entre 30 segundos y 2 minutos (descarga el bundle JS). Las siguientes son instantáneas. Verás un splash con el logo y luego la app.
+
+### Paso 6 — Recarga en caliente (hot reload)
+
+A partir de ahora, **cada vez que guardes un archivo en tu editor**, la app se recarga sola en el teléfono. No necesitas reescanear el QR ni reinstalar nada.
+
+Si algo se rompe o la app se queda en blanco, sacude el teléfono y pulsa **"Reload"**.
+
+> **Importante**: con Expo Go los datos **sí persisten** entre recargas (viven en el almacenamiento interno de Expo Go). Pero si desinstalas Expo Go o limpias su caché desde Ajustes del sistema, los datos se borran. Para uso real en tu dispositivo con datos persistentes, genera el APK (sección siguiente).
+
+---
+
+## Generar el archivo `.apk` para instalar en cualquier Android
+
+Este es el flujo para obtener un APK firmado listo para **sideload** (instalación manual, sin pasar por Play Store). El APK se puede instalar en cualquier Android 7.0+ y tus datos persisten entre versiones.
+
+### Paso 1 — Crear cuenta en Expo (una sola vez)
+
+1. Ve a [https://expo.dev/signup](https://expo.dev/signup).
+2. Regístrate con email (es gratis).
+3. Confirma el email.
+
+### Paso 2 — Instalar EAS CLI (una sola vez)
+
+En tu PC:
+
+```bash
+npm install -g eas-cli
+```
+
+Verifica con:
+
+```bash
+eas --version
+```
+
+### Paso 3 — Iniciar sesión
+
+```bash
+eas login
+```
+
+Te pedirá email y contraseña de tu cuenta de Expo. Esto guarda tus credenciales localmente para futuros builds.
+
+### Paso 4 — Generar el APK
+
+Desde la raíz del proyecto:
+
+```bash
+npm run apk
+```
+
+O equivalente:
+
+```bash
+eas build --profile preview --platform android
+```
+
+> **¿Qué hace `eas build`?** Sube tu código a los servidores de Expo, lo compila en una máquina Linux con Gradle, firma el APK con un certificado y te devuelve un enlace de descarga. No necesitas Android Studio ni Java instalado en tu PC.
+
+Verás algo así en la terminal:
+
+```
+✔ Build started
+» It can take 10-15 minutes, wait and we'll email you when it's done
+```
+
+> La compilación tarda entre **10 y 15 minutos** la primera vez. Builds posteriores son más rápidas (5-8 min) porque Gradle cachea dependencias.
+
+### Paso 5 — Esperar y obtener el enlace
+
+Tienes dos formas de saber que terminó:
+
+- **Email**: Expo te envía un correo con el enlace.
+- **Volver a correr el comando**: `eas build:list` muestra el estado.
+- **Web**: ve a [https://expo.dev/accounts/<tu-usuario>/projects/gastos/builds](https://expo.dev) y descarga desde ahí.
+
+### Paso 6 — Instalar el APK en tu dispositivo
+
+#### Opción A — Directamente desde el teléfono (recomendado)
+
+1. En el teléfono, abre el enlace del build en **Chrome**.
+2. Chrome descargará el archivo `app.apk`.
+3. Android te preguntará: **"¿Permitir que Chrome instale apps de orígenes desconocidos?"** → pulsa **Ajustes** y activa el toggle para Chrome.
+4. Vuelve atrás y pulsa el archivo descargado en la barra de notificaciones.
+5. Android muestra la pantalla de instalación con los permisos → pulsa **Instalar**.
+6. Espera 5 segundos → **App instalada**.
+
+#### Opción B — Por USB con ADB
+
+1. En el S25 Ultra: **Ajustes → Acerca del teléfono → toca 7 veces "Número de compilación"** para activar Opciones de desarrollador.
+2. Vuelve a **Ajustes → Opciones de desarrollador** y activa **Depuración USB**.
+3. Conecta el teléfono a la PC por USB.
+4. En la PC, instala ADB ([Android Platform Tools](https://developer.android.com/studio/releases/platform-tools)) y ejecuta:
+
+```bash
+adb devices
+# debe aparecer tu S25 Ultra en la lista
+
+adb install -r app.apk
+```
+
+La flag `-r` reinstala la app **preservando los datos** (esto es clave: `-r` = "reinstall, keep data").
+
+#### Opción C — Subirlo a la nube y descargarlo
+
+1. Sube el `.apk` a Google Drive / OneDrive desde la PC.
+2. Ábrelo en el teléfono y descárgalo.
+3. Permite instalación de orígenes desconocidos para Drive.
+4. Instala.
+
+### Resumen de comandos
+
+```bash
+# Una sola vez en tu vida
+npm install -g eas-cli
+eas login
+
+# Cada vez que quieras generar un APK
+npm run apk
+```
+
+---
+
+## Actualizar la app sin perder los datos
+
+Esta es la parte importante: **cada vez que modifiques el código y regeneres el APK, tus datos se conservan** automáticamente al instalarlo encima del anterior. No hay que hacer nada especial.
+
+### ¿Por qué no se pierden los datos?
+
+Android identifica una app por su **package name**. En este proyecto el `package` está fijado a `com.gastos.app` en `app.json`:
+
+```json
+"android": {
+  "package": "com.gastos.app",
+  ...
+}
+```
+
+Cuando instalas un nuevo APK con **el mismo `package`** encima de la versión anterior, Android:
+
+1. **No desinstala** la app anterior.
+2. **Sustituye** los archivos binarios (código nativo, JS bundle, assets).
+3. **Conserva intacto** el almacenamiento privado:
+   - La base SQLite en `/data/data/com.gastos.app/databases/`
+   - El hash del PIN y el flag de biometría en `SecureStore` (Keychain/Keystore)
+   - La preferencia de tema (claro/oscuro/sistema)
+   - Cualquier archivo en `FileSystem.document` o `FileSystem.cache`
+
+Esto aplica a cualquier **cambio de código**, incluyendo nuevas features, arreglos de bugs, nuevas dependencias nativas, etc. No hay límite: puedes actualizar 1 vez o 100 veces y los datos siguen ahí.
+
+### Procedimiento paso a paso
+
+1. **Edita el código** en tu PC. Por ejemplo, modificas una pantalla, agregas una función, etc.
+
+2. **Verifica que todo compile** (opcional pero recomendado):
+
+   ```bash
+   npm run tsc
+   ```
+
+3. **Regenera el APK**:
+
+   ```bash
+   npm run apk
+   ```
+
+   Espera 10-15 minutos. EAS te entrega la nueva URL.
+
+4. **Descarga el nuevo APK** en el teléfono (mismo flujo de la sección anterior: enlace → Chrome → Instalar).
+
+5. **Android detecta la actualización** y muestra la pantalla **"Actualizar"** (no "Instalar como nueva"). Pulsa **Actualizar**.
+
+6. **Listo**. Abre la app y verás los cambios. Todos tus datos (gastos, depósitos, transferencias, saldos, PIN, tema) están exactamente donde los dejaste.
+
+### ¿Cuándo se pierden los datos?
+
+Solo en estos casos (todos intencionales):
+
+| Acción | ¿Pierde datos? |
+|---|---|
+| Instalar APK encima (mismo `package`) | **No** |
+| Cambiar la versión de la app (mayor / menor / patch) | **No** |
+| Reinstalar con `adb install -r` | **No** |
+| Reiniciar el teléfono | **No** |
+| Actualizar Android | **No** |
+| **Desinstalar la app** desde Ajustes | **Sí** |
+| **"Borrar datos"** desde Ajustes del sistema | **Sí** |
+| Usar el botón **"Borrar todos los datos"** dentro de la app | **Sí** (es lo que tú quieres) |
+| Cambiar el `package` en `app.json` y reinstalar | **Sí** (Android lo ve como app distinta) |
+| Reset de fábrica del teléfono | **Sí** (a menos que uses respaldo previo, ver siguiente sección) |
+
+### ¿Cuándo necesito regenerar el APK?
+
+| Cambiaste | ¿Regenerar APK? |
+|---|---|
+| Solo código JS/TS (lógica, UI, hooks) | **No** si usas un dev build. **Sí** si quieres un APK final |
+| Dependencia nueva de Expo nativa (`expo-file-system`, etc.) | **Sí** |
+| Versión de una dep nativa que ya tenías | **Sí** |
+| `app.json`, iconos, splash, nombre visible | **Sí** |
+| Solo modificas datos ya existentes (no hay migración) | **No** se pierde nada, **sí** necesitas reinstalar |
+
+---
+
+## Respaldo y restauración
+
+Como red de seguridad adicional (para cambio de dispositivo, recuperación tras pérdida, mudanza de teléfono) la app incluye un sistema de **export/import JSON** que vive en la app, no en la nube.
+
+### ¿Qué se respalda?
+
+**Sí se respalda** (las 8 tablas operativas de SQLite):
+
+- `Cuentas` — los 4 tipos de cuenta con sus saldos
+- `Gastos_Reales` — todos los gastos efectivos
+- `Depositos` — dinero que entró a las cuentas
+- `Transferencias` — movimientos entre cuentas
+- `Gastos_Previstos` — planificación pendiente
+- `Conceptos` — historial de conceptos para autocompletado
+- `Catalogo_Conceptos` — conceptos fijos con monto sugerido
+- `Planes_Recurrentes` — planes que se repiten por día de la semana
+
+**NO se respalda** (es deliberado, son cosas *del dispositivo actual*):
+
+- El **PIN** de bloqueo — vive en `SecureStore` con respaldo hardware. Si cambias de teléfono, debes crear un PIN nuevo.
+- El **flag de biometría** — depende del hardware del dispositivo. Se reconfigura en cada dispositivo.
+- El **tema de colores** (claro/oscuro/sistema) — preferencia visual local.
+
+Razón: estos datos son credenciales de seguridad vinculadas al hardware. Transferir un PIN a un archivo JSON en la nube lo expondría innecesariamente.
+
+### Formato del archivo
+
+El respaldo es un único archivo `.json` con esta estructura:
+
+```json
+{
+  "schemaVersion": 1,
+  "appVersion": "1.0.0",
+  "appPlatform": "android",
+  "exportedAt": "2026-06-16T20:30:00.000Z",
+  "exportedAtDevice": "2026-06-16 15:30:00",
+  "tables": {
+    "cuentas": [ /* 4 cuentas con saldos */ ],
+    "gastosReales": [ /* todos los gastos */ ],
+    "depositos": [ /* ... */ ],
+    "transferencias": [ /* ... */ ],
+    "gastosPrevistos": [ /* ... */ ],
+    "conceptos": [ /* ... */ ],
+    "catalogoConceptos": [ /* ... */ ],
+    "planesRecurrentes": [ /* ... */ ]
+  }
+}
+```
+
+El archivo está formateado con indentación de 2 espacios, así que es legible si lo abres con cualquier editor de texto. El nombre es `gastos-backup-AAAA-MM-DD.json` con la fecha del día de exportación.
+
+### Exportar un respaldo
+
+1. Abre la app.
+2. Ve a **Ajustes** (tab ⚙).
+3. Baja hasta la sección **Respaldo**.
+4. Pulsa **"Exportar respaldo"**.
+5. Espera 1-3 segundos mientras se genera el archivo.
+6. Se abre la **hoja de compartir del sistema**. Elige dónde guardarlo:
+   - Google Drive / OneDrive
+   - Gmail / WhatsApp / Telegram (te lo envías a ti mismo)
+   - Archivos locales del teléfono
+   - USB conectado
+
+> El archivo **nunca sale de tu dispositivo** sin tu acción explícita. La app no hace `fetch` ni sube nada a ningún servidor. Tú decides dónde va.
+
+### Restaurar un respaldo
+
+1. Ten el archivo `.json` en el dispositivo (descargado de Drive, correo, USB, etc.).
+2. Abre la app.
+3. Ve a **Ajustes → Respaldo**.
+4. Pulsa **"Restaurar respaldo"**.
+5. Se abre el **selector de archivos** del sistema. Navega hasta el `.json` y selecciónalo.
+6. La app **valida el archivo** con `zod`:
+   - Si tiene la forma correcta → muestra un **resumen** con los conteos por tabla (ej. "Cuentas: 4, Gastos: 152, Depósitos: 23, …").
+   - Si el archivo es inválido → muestra un error en español indicando el problema (ej. "El respaldo no es válido (gastosReales.0.monto: expected number)").
+7. Escribe literalmente **RESTAURAR** en el campo de confirmación.
+8. Pulsa **Restaurar**.
+9. Espera unos segundos. La app reemplaza todos los datos actuales **atómicamente**: o se restauran las 8 tablas completas, o no se cambia nada (rollback ante cualquier error).
+10. Aparece una alerta con el total de filas restauradas. Listo.
+
+### ¿Restaurar borra los datos actuales?
+
+**Sí**. La restauración **reemplaza** los datos actuales por los del archivo. Es una operación destructiva (por eso la doble confirmación con `RESTAURAR`). Si quieres conservar los datos actuales antes de restaurar, primero expórtalos como respaldo.
+
+### ¿Es seguro abrir el archivo JSON?
+
+Sí. Es un archivo de texto plano con tus datos serializados. Puedes inspeccionarlo con cualquier editor (Bloc de notas, VS Code, etc.) sin riesgo. La app lo valida con `zod` antes de aceptarlo, así que un JSON malformado o con campos inesperados se rechaza sin causar daño.
+
+### ¿Y si quiero transferir mis datos a otro teléfono?
+
+1. **En el teléfono viejo**: Ajustes → Respaldo → Exportar respaldo → guarda en Drive.
+2. **En el teléfono nuevo**: descarga el `.json` de Drive.
+3. **Instala la app** en el nuevo (mismo proceso que ya conoces: descarga el APK, instala).
+4. Abre la app, ve a Ajustes → Respaldo → Restaurar respaldo → selecciona el `.json`.
+5. Confirma con `RESTAURAR`.
+6. Listo. Todos tus gastos, depósitos, transferencias, catálogo y planes están en el teléfono nuevo.
+7. **Crea un nuevo PIN** en el teléfono nuevo (Ajustes → crea PIN).
 
 ---
 
@@ -130,75 +524,12 @@ Las dependencias entre capas son estrictas: `features → hooks → services →
 
 | Comando | Descripción |
 |---|---|
-| `npm start` | Inicia Metro (servidor de desarrollo) |
-| `npm run android` | Compila y arranca en emulador Android |
-| `npm run ios` | Compila y arranca en simulador iOS |
+| `npm start` | Inicia Metro (servidor de desarrollo, para usar con Expo Go o dev client) |
+| `npm run android` | Compila y arranca en emulador Android local |
+| `npm run ios` | Compila y arranca en simulador iOS local (requiere macOS) |
 | `npm run web` | Arranca en navegador (no funcional, `expo-sqlite` no soporta web) |
 | `npm run tsc` | Verifica tipos sin emitir (TypeScript strict) |
 | `npm run apk` | Genera un APK sideload con EAS Build (perfil `preview`) |
-
----
-
-## Generar APK standalone (sideload)
-
-El proyecto incluye `eas.json` con tres perfiles listos para usar:
-
-| Perfil | Salida | Cuándo usarlo |
-|---|---|---|
-| `development` | APK con dev client (conecta a Metro) | Iteración rápida: cambias código y la app en el dispositivo se recarga sola |
-| `preview` | **APK** firmado (sideload) | Tu uso diario en el S25 Ultra. Genera un APK que instalas manualmente |
-| `production` | AAB (Android App Bundle) | Subir a Google Play Store |
-
-Para distribución directa (sideload en tu Samsung Galaxy S25 Ultra):
-
-```bash
-# Instala EAS CLI una sola vez
-npm install -g eas-cli
-eas login
-
-# Genera el APK (perfil preview, ya configurado en eas.json)
-npm run apk
-# o equivalente:
-eas build --profile preview --platform android
-```
-
-EAS entrega una **URL del APK** al terminar (~10-15 min). Desde tu S25 Ultra:
-
-1. Abre esa URL en Chrome.
-2. Descarga → concede permiso de "Instalar apps de orígenes desconocidos" para Chrome/Archivos cuando lo pida.
-3. Instala. **Tus datos se conservan** porque el `package` (`com.gastos.app`) no cambia.
-
-### ¿Cuándo regenerar el APK?
-
-| Cambiaste | ¿Regenerar APK? |
-|---|---|
-| Solo código JS/TS (lógica, UI, hooks) | **No** si usas un dev build. **Sí** si quieres un APK final |
-| Dependencia nueva de Expo nativa (`expo-file-system`, `expo-secure-store`, etc.) | **Sí** |
-| Versión de una dep nativa que ya tenías | **Sí** |
-| `app.json`, `app.config.js`, iconos, splash | **Sí** |
-
-### ¿Se pierden los datos al reinstalar el APK?
-
-**No**, siempre que no cambies el `package` (`com.gastos.app` en `app.json:14`). Android trata como "misma app" cualquier APK que se instala encima con el mismo `package`, y conserva:
-
-- La base SQLite en `/data/data/com.gastos.app/databases/`
-- El hash del PIN y el flag de biometría en SecureStore (Keychain/Keystore)
-- La preferencia de tema
-
-Solo se pierden cuando:
-- Desinstalas la app
-- "Borrar datos" desde Ajustes del sistema
-- Usas el botón "Borrar todos los datos" de la app (intencional)
-- Cambias el `package` y reinstalas
-
-### Backup como red de seguridad
-
-Para no depender de la persistencia automática (cambio de dispositivo, pérdida, etc.) la app incluye **export/import JSON** (Ajustes → Respaldo):
-
-- **Exportar respaldo**: genera `gastos-backup-YYYY-MM-DD.json` con las 8 tablas operativas y abre la hoja de compartir para que lo guardes en Drive, Gmail, USB, etc.
-- **Restaurar respaldo**: selecciona un archivo `.json`, ves el resumen (cuántas filas de cada tabla contiene), escribes literalmente `RESTAURAR` y la app reemplaza todos los datos actuales. La operación es atómica (todo-o-nada, rollback ante cualquier error).
-
-**Lo que NO incluye el respaldo**: el PIN, el flag de biometría ni el tema. Esos son *del dispositivo actual* (SecureStore). Restaurar un respaldo en un teléfono nuevo no transfiere el PIN.
 
 ---
 
@@ -213,6 +544,7 @@ Para no depender de la persistencia automática (cambio de dispositivo, pérdida
 | `Catalogo_Conceptos` | Conceptos fijos con `monto_sugerido` (no es FK de gastos — sólo un *default* de UI). |
 | `Conceptos` | Catálogo dinámico de conceptos usados (alimenta autocompletado). |
 | `Gastos_Previstos` | Planificación de gastos por día (funcionalidad futura). |
+| `Planes_Recurrentes` | Planes que se repiten en días específicos de la semana. |
 
 Las FKs usan `ON UPDATE CASCADE` para que renombrar un tipo de cuenta propague a las referencias. El esquema completo, migraciones y reglas de integridad están en [AGENTS.md §4](./AGENTS.md).
 
@@ -223,6 +555,7 @@ Las FKs usan `ON UPDATE CASCADE` para que renombrar un tipo de cuenta propague a
 - **Gastos**: monto > 0, validar saldo suficiente (excepto en `TARJETA_CREDITO` donde puede volverse negativo).
 - **Depósitos**: monto > 0, registrar concepto opcional.
 - **Transferencias**: origen ≠ destino, origen no puede ser `TARJETA_CREDITO`, saldo origen debe alcanzar.
+- **Restauración de respaldo**: atómica, dentro de `withTransactionSync`. Borra todas las tablas operativas en orden inverso de FKs y re-inserta en orden de dependencia.
 - **Todo** se ejecuta dentro de `withTransactionSync` para garantizar atomicidad (rollback ante cualquier fallo).
 
 ---
