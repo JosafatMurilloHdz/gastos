@@ -13,6 +13,9 @@ App móvil para registrar gastos, gestionar saldos de **efectivo / débito / cr�
 - **SQLite** vía `expo-sqlite` (API síncrona, `journal_mode = WAL`)
 - **React Navigation v7** (bottom tabs)
 - **Expo Haptics** para feedback táctil
+- **Expo SecureStore** para el hash del PIN (Keychain iOS / Keystore Android con respaldo hardware)
+- **Expo LocalAuthentication** para huella / Face ID
+- **Expo Crypto** para `SHA-256` del PIN + `salt` aleatorio
 
 Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube.
 
@@ -38,6 +41,7 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
 - **Catálogo de conceptos fijos** con monto sugerido. Al registrar un gasto desde el catálogo el monto se pre-rellena (editable). El monto final se copia a `Gastos_Reales` — los cambios futuros al catálogo **no** afectan registros viejos.
 - **Refresco automático al cambiar de tab** vía `useFocusEffect` de React Navigation.
 - **Reset con doble verificación**: opción "Borrar datos" al pie de Cuentas que exige escribir literalmente `BORRAR` en un modal antes de ejecutarse. Trunca todas las tablas operativas y re-siembra las 4 cuentas con saldo $0.00 dentro de una sola transacción (`withTransactionSync`).
+- **Bloqueo de la app con PIN y biometría** (tab "Ajustes"): la app exige autenticación al abrir y cada vez que pasa a `background`. Al primer uso se crea un PIN de 6 dígitos (hasheado con `SHA-256` + `salt` en `expo-secure-store`, nunca en SQLite). Si el dispositivo lo permite, se ofrece activar biometría (huella / Face ID) como método principal, con el PIN como fallback. El bloqueo se renderiza como **overlay absoluto** sobre el navigator para preservar el estado de navegación (scroll, tab, formulario a medio llenar). Cambiar o desactivar el PIN requiere re-ingresar el PIN actual.
 
 ---
 
@@ -93,13 +97,15 @@ gastos/
     ├── database/        # Conexión, migraciones, seed
     ├── repositories/    # Única capa que toca SQL
     ├── services/        # Lógica de negocio y transacciones
-    ├── hooks/           # Hooks de UI (useAccounts, useMovements, etc.)
+    ├── hooks/           # Hooks de UI (useAccounts, useMovements, useAppLock, etc.)
     ├── features/        # Pantallas por feature
     │   ├── quickExpense/
     │   ├── accounts/
     │   ├── history/
     │   ├── plannedExpenses/
-    │   └── dailyComparison/
+    │   ├── dailyComparison/
+    │   ├── lock/        # Overlay de bloqueo (LockScreen + LockSetupGate + PinPad/PinDots)
+    │   └── security/    # Pantalla "Ajustes" (toggle biometría, cambiar PIN, desactivar)
     ├── components/      # UI reutilizable (Header, TransferSheet, etc.)
     ├── navigation/      # React Navigation (bottom tabs)
     ├── theme/           # Tokens de diseño (colores, spacing, radii)

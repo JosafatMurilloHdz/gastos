@@ -1,7 +1,8 @@
 export type RootTabParamList = {
   Inicio: undefined;
   Cuentas: undefined;
+  Catalogo: undefined;
   Plan: undefined;
   Historial: undefined;
-  Catalogo: undefined;
+  Ajustes: undefined;
 };

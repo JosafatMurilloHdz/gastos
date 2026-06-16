@@ -76,7 +76,8 @@ gastos/
     │   ├── CatalogService.ts
     │   ├── PlanningService.ts
     │   ├── ResetService.ts
-    │   └── DailyComparisonService.ts
+    │   ├── DailyComparisonService.ts
+    │   └── AuthService.ts            # PIN + biometría (SecureStore + LocalAuthentication)
     ├── hooks/                       # Hooks reutilizables de UI
     │   ├── useAccounts.ts
     │   ├── useTodayExpenses.ts
@@ -85,7 +86,8 @@ gastos/
     │   ├── useMonthCalendar.ts
     │   ├── useCatalog.ts
     │   ├── usePlannedVsActual.ts
-    │   └── useConceptSuggestions.ts
+    │   ├── useConceptSuggestions.ts
+    │   └── useAppLock.tsx            # AuthProvider + estado de bloqueo (capa UI)
     ├── components/                  # UI genérica reutilizable
     │   ├── Button.tsx
     │   ├── TextField.tsx
@@ -122,9 +124,19 @@ gastos/
     │   │   │   ├── DayComparisonCard.tsx
     │   │   │   └── RecurringPlanForm.tsx
     │   │   └── PlannedItem.tsx
-    │   └── dailyComparison/
-    │       ├── DailyComparisonScreen.tsx
-    │       └── components/ComparisonRow.tsx
+    │   ├── dailyComparison/
+    │   │   ├── DailyComparisonScreen.tsx
+    │   │   └── components/ComparisonRow.tsx
+    │   ├── lock/                      # Overlay de bloqueo (PIN + biometría)
+    │   │   ├── LockScreen.tsx
+    │   │   ├── LockSetupGate.tsx
+    │   │   ├── index.ts
+    │   │   └── components/
+    │   │       ├── PinDots.tsx
+    │   │       ├── PinPad.tsx
+    │   │       └── BiometricButton.tsx
+    │   └── security/                  # Pantalla "Ajustes" para PIN y biometría
+    │       └── SecuritySettingsScreen.tsx
     ├── navigation/
     │   └── RootNavigator.tsx
     ├── types/
@@ -288,6 +300,17 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 - Nunca eliminar `Cuentas`; los saldos siempre pueden volver a 0.
 - Borrar un `Gasto_Real` debe revertir el saldo (transacción inversa).
 
+### 4.10 Seguridad de la app (PIN + biometría)
+
+> **No** es parte del esquema relacional: las credenciales viven en `expo-secure-store` (Keychain iOS / Keystore Android con respaldo hardware), **nunca** en SQLite.
+
+- **PIN** de longitud fija `PIN_LENGTH = 6` dígitos numéricos. Se almacena como `SHA-256(salt + ":" + pin)` con un `salt` aleatorio de 16 bytes generado una sola vez con `expo-crypto.getRandomBytesAsync`. El `salt` y el `hash` se guardan en `SecureStore` bajo `auth.pin.salt` y `auth.pin.hash`.
+- **Biometría**: `auth.biometric.enabled` (`"1"` / `"0"`) en `SecureStore`. La disponibilidad real del hardware se consulta con `expo-local-authentication.hasHardwareAsync()` + `isEnrolledAsync()` + `supportedAuthenticationTypesAsync()` y se cachea en el estado de `useAppLock`.
+- **Estados** del `useAppLock`: `loading` → `noPin` (forzar setup) → `locked`/`unlocked`. La transición `unlocked` → `locked` ocurre en cuanto `AppState` pasa a `background` o `inactive` (listener registrado en el `AuthProvider`).
+- **`AuthProvider`** vive en `App.tsx` envolviendo `RootNavigator`. Cuando el estado es `locked`, `LockScreen` se renderiza como **overlay absoluto** encima del navigator para preservar el estado de navegación.
+- **Cambio / desactivación de PIN** desde `Ajustes` requiere re-ingresar el PIN actual; `AuthService.disableWithPin` verifica y luego borra `salt` + `hash` + flag de biometría.
+- La **biometría no es método de recuperación**: si el usuario falla/cancela biometría debe poder usar el PIN. Por eso `disableDeviceFallback: true` en `LocalAuthentication.authenticateAsync` (no delegamos al passcode del sistema).
+
 ---
 
 ## 5. Reglas Estrictas para Código 100% Offline
@@ -301,6 +324,9 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 4. **Imágenes y assets** empaquetados en `assets/`; nada de URLs remotas en `Image`, `ImageBackground` ni `expo-image`.
 5. **Dependencias permitidas** (lista cerrada, revisar antes de añadir):
    - `expo`, `expo-sqlite`, `expo-status-bar`, `expo-haptics`
+   - `expo-secure-store` — almacenamiento seguro del hash del PIN (Keychain/Keystore con respaldo hardware)
+   - `expo-local-authentication` — biometría (huella / Face ID)
+   - `expo-crypto` — SHA-256 para hashear el PIN + generación de `salt`
    - `react`, `react-native`
    - `@react-navigation/native`, `@react-navigation/native-stack` (o `bottom-tabs`)
    - `uuid` (con `react-native-get-random-values` como polyfill) o generador propio
@@ -320,7 +346,7 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 - `refactor(scope): …` para refactorizaciones sin cambio funcional
 - `db(scope): …` para migraciones/cambios de esquema
 
-Scopes válidos: `db`, `accounts`, `quickExpense`, `planned`, `comparison`, `nav`, `theme`.
+Scopes válidos: `db`, `accounts`, `quickExpense`, `planned`, `comparison`, `nav`, `theme`, `auth`.
 
 ---
 

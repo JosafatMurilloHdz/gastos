@@ -7,6 +7,7 @@ import { AccountsScreen } from '../features/accounts';
 import { PlannedExpensesScreen } from '../features/plannedExpenses';
 import { HistoryScreen } from '../features/history';
 import { CatalogScreen } from '../features/catalog';
+import { SecuritySettingsScreen } from '../features/security/SecuritySettingsScreen';
 import { colors } from '../theme';
 import type { RootTabParamList } from './types';
 
@@ -96,6 +97,16 @@ export function RootNavigator(): React.JSX.Element {
             title: 'Historial',
             tabBarIcon: ({ focused }) => (
               <TabIcon glyph="≡" focused={focused} />
+            ),
+          }}
+        />
+        <Tab.Screen
+          name="Ajustes"
+          component={SecuritySettingsScreen}
+          options={{
+            title: 'Ajustes',
+            tabBarIcon: ({ focused }) => (
+              <TabIcon glyph="⚙" focused={focused} />
             ),
           }}
         />
