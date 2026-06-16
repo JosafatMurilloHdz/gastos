@@ -14,7 +14,11 @@
       "package": "com.gastos.app",
       "adaptiveIcon": {
         "backgroundColor": "#0F1115"
-      }
+      },
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ]
     },
     "plugins": [
       "expo-status-bar",
@@ -27,6 +31,12 @@
         }
       ],
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "295d3edc-714e-4bef-90e0-434286c07abc"
+      }
+    },
+    "owner": "rainbowdash255"
   }
 }
