@@ -211,7 +211,9 @@ export const BackupRepository = {
       .map(toCatalogo);
 
     const planesRecurrentes = db
-      .getAllSync<PlanRow>('SELECT * FROM Planes_Recurrentes')
+      .getAllSync<PlanRow>(
+        'SELECT id, concepto, monto_previsto, dias_semana, cuenta_tipo, categoria, activo, created_at, updated_at FROM Planes_Recurrentes',
+      )
       .map(toPlanRecurrente);
 
     return {
@@ -227,19 +229,38 @@ export const BackupRepository = {
   },
 
   importAll(db: SQLiteDatabase, tables: BackupTables): void {
+    // Validación previa: el backup debe contener las 4 cuentas system
+    // obligatorias (AGENTS.md §4.1). Si falta alguna, abortamos antes de
+    // tocar la DB para no dejar al usuario sin cuenta usable.
+    const REQUIRED_ACCOUNT_TYPES: ReadonlyArray<AccountType> = [
+      'EFECTIVO',
+      'TARJETA_DEBITO',
+      'TARJETA_CREDITO',
+      'AHORRO',
+    ];
+    const presentTypes = new Set<AccountType>(
+      (tables.cuentas ?? []).map((c) => c.tipo),
+    );
+    const missing = REQUIRED_ACCOUNT_TYPES.filter((t) => !presentTypes.has(t));
+    if (missing.length > 0) {
+      throw new Error(
+        `El respaldo no contiene las cuentas obligatorias: ${missing.join(', ')}. ` +
+          'Restaura un respaldo válido exportado desde la misma app.',
+      );
+    }
+
     db.withTransactionSync(() => {
+      // Orden de borrado respetando FKs (hijos primero, padres después).
+      // AGENTS.md §4.6–§4.7: las 8 tablas operativas.
       db.runSync('DELETE FROM Transferencias');
       db.runSync('DELETE FROM Depositos');
       db.runSync('DELETE FROM Gastos_Reales');
       db.runSync('DELETE FROM Gastos_Previstos');
-      db.runSync('DELETE FROM Conceptos');
-      db.runSync('DELETE FROM Cuentas');
       db.runSync('DELETE FROM Catalogo_Conceptos');
       db.runSync('DELETE FROM Planes_Recurrentes');
+      db.runSync('DELETE FROM Conceptos');
+      db.runSync('DELETE FROM Cuentas');
 
-      const insertCuentas = db.prepareSync(
-        'INSERT INTO Cuentas (id, tipo, saldo, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
-      );
       for (const c of tables.cuentas) {
         db.runSync(
           'INSERT INTO Cuentas (id, tipo, saldo, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',

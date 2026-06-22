@@ -21,21 +21,86 @@ import { PinPad } from '../lock/components/PinPad';
 import { useAppLock } from '../../hooks/useAppLock';
 import { getBiometricLabel, PIN_LENGTH } from '../../services/AuthService';
 import { ResetService } from '../../services/ResetService';
-import { useTheme, radii, spacing, typography, type ThemeMode } from '../../theme';
+import { useTheme, radii, spacing, typography } from '../../theme';
+import type { ThemePresetDefinition } from '../../theme';
 import type { RootTabParamList } from '../../navigation/types';
 
 type Nav = BottomTabNavigationProp<RootTabParamList, 'Ajustes'>;
 type SubView = 'main' | 'change-pin-current' | 'change-pin-new' | 'change-pin-confirm' | 'disable-pin';
 
-const THEME_OPTIONS: ReadonlyArray<{ key: ThemeMode; label: string; icon: string }> = [
-  { key: 'system', label: 'Sistema', icon: '◐' },
-  { key: 'light', label: 'Claro', icon: '○' },
-  { key: 'dark', label: 'Oscuro', icon: '●' },
-];
+interface ThemePresetCardProps {
+  definition: ThemePresetDefinition;
+  isActive: boolean;
+  onSelect: () => void;
+}
+
+/**
+ * Miniatura de un ThemePreset para la galería de Ajustes.
+ * Pre-renderiza un preview con bg/surface/accent/textPrimary reales del
+ * preset (sin reacoplar `useTheme`), así el usuario ve la paleta antes
+ * de aplicarla.
+ */
+function ThemePresetCard({
+  definition,
+  isActive,
+  onSelect,
+}: ThemePresetCardProps): React.JSX.Element {
+  const { colors: currentColors } = useTheme();
+  const c = definition.colors;
+  return (
+    <Pressable
+      onPress={onSelect}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: isActive }}
+      accessibilityLabel={`Tema ${definition.label}`}
+      style={({ pressed }) => [
+        s.themeCard,
+        {
+          borderColor: isActive ? currentColors.accent : currentColors.border,
+          backgroundColor: currentColors.surface,
+        },
+        pressed && s.pressed,
+      ]}
+    >
+      <View
+        style={[
+          s.themePreview,
+          { backgroundColor: c.bg, borderColor: c.border },
+        ]}
+      >
+        <View
+          style={[
+            s.themePreviewAccent,
+            { backgroundColor: c.accent },
+          ]}
+        />
+        <View
+          style={[
+            s.themePreviewSurface,
+            { backgroundColor: c.surface, borderColor: c.border },
+          ]}
+        >
+          <Text style={[s.themePreviewGlyph, { color: c.textPrimary }]}>
+            {definition.glyph}
+          </Text>
+        </View>
+      </View>
+      <Text
+        style={[
+          s.themeLabel,
+          { color: isActive ? currentColors.accent : currentColors.textSecondary },
+          isActive && s.themeLabelActive,
+        ]}
+      >
+        {definition.label}
+      </Text>
+    </Pressable>
+  );
+}
 
 export function SecuritySettingsScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
-  const { colors, mode, setMode, isDark } = useTheme();
+  const { colors, preset, setPreset, isDark, availablePresets } = useTheme();
   const {
     biometric,
     isBiometricEnabled,
@@ -228,38 +293,15 @@ export function SecuritySettingsScreen(): React.JSX.Element {
           </Text>
         </View>
 
-        <View style={[s.themeRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {THEME_OPTIONS.map((opt) => {
-            const isActive = opt.key === mode;
-            return (
-              <Pressable
-                key={opt.key}
-                onPress={() => setMode(opt.key)}
-                style={({ pressed }) => [
-                  s.themeOption,
-                  isActive && { backgroundColor: colors.accent },
-                  pressed && s.pressed,
-                ]}
-              >
-                <Text
-                  style={[
-                    s.themeIcon,
-                    { color: isActive ? colors.chipActiveText : colors.textSecondary },
-                  ]}
-                >
-                  {opt.icon}
-                </Text>
-                <Text
-                  style={[
-                    s.themeLabel,
-                    { color: isActive ? colors.chipActiveText : colors.textSecondary },
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <View style={[s.themeGrid, { borderColor: colors.border }]}>
+          {availablePresets.map((opt) => (
+            <ThemePresetCard
+              key={opt.key}
+              definition={opt}
+              isActive={opt.key === preset}
+              onSelect={() => setPreset(opt.key)}
+            />
+          ))}
         </View>
 
         <View style={s.section}>
@@ -377,29 +419,59 @@ const s = StyleSheet.create({
   sectionHint: {
     ...typography.caption,
   },
-  themeRow: {
+  themeGrid: {
     flexDirection: 'row',
-    borderRadius: radii.pill,
-    padding: 4,
-    gap: 4,
+    flexWrap: 'wrap',
+    gap: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.lg,
+    padding: spacing.md,
   },
-  themeOption: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
+  themeCard: {
+    width: '31%',
+    flexGrow: 1,
+    padding: spacing.sm,
+    borderRadius: radii.lg,
+    borderWidth: 1.5,
     gap: spacing.xs,
+    alignItems: 'center',
   },
-  themeIcon: {
-    fontSize: 16,
+  themePreview: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: radii.md,
+    padding: spacing.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themePreviewAccent: {
+    position: 'absolute',
+    bottom: 6,
+    right: 6,
+    width: 10,
+    height: 10,
+    borderRadius: radii.pill,
+  },
+  themePreviewSurface: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themePreviewGlyph: {
+    fontSize: 18,
     fontWeight: '700',
   },
   themeLabel: {
-    ...typography.button,
-    fontSize: 14,
+    ...typography.caption,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  themeLabelActive: {
+    textDecorationLine: 'underline',
   },
   row: {
     flexDirection: 'row',

@@ -26,10 +26,10 @@ export function BarChart({
     <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       {title ? <Text style={[s.title, { color: colors.textSecondary }]}>{title}</Text> : null}
       <View style={[s.bars, { height }]}>
-        {data.map((d, i) => {
+        {data.map((d) => {
           const barHeight = max > 0 ? (d.value / max) * height : 0;
           return (
-            <View key={i} style={s.column}>
+            <View key={d.label} style={s.column}>
               <Text style={[s.value, { color: colors.textMuted }]}>
                 {d.value > 0 ? `$${Math.round(d.value)}` : ''}
               </Text>

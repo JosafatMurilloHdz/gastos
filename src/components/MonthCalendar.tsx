@@ -69,7 +69,7 @@ export function MonthCalendar({
       <View style={s.gridWrap}>
         {grid.map((cell, i) => {
           if (!cell.dateISO) {
-            return <View key={i} style={s.cellEmpty} />;
+            return <View key={`empty-${i}`} style={s.cellEmpty} />;
           }
           const total = dailyTotals.get(cell.dateISO) ?? 0;
           const intensity =

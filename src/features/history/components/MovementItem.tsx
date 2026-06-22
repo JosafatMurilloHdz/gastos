@@ -32,7 +32,9 @@ export function MovementItem({ movement }: MovementItemProps): React.JSX.Element
           <Text style={[s.iconText, { color: colors.danger }]}>−</Text>
         </View>
         <View style={s.body}>
-          <Text style={[s.concept, { color: colors.textPrimary }]} numberOfLines={1}>{movement.concepto}</Text>
+          <Text style={[s.concept, { color: colors.textPrimary }]} numberOfLines={1}>
+            {movement.concepto || 'Sin concepto'}
+          </Text>
           <Text style={[s.time, { color: colors.textMuted }]}>
             {timeStr} · {ACCOUNT_LABELS[movement.cuentaTipo]} · {dayHint}
           </Text>

@@ -165,7 +165,7 @@ export function HistoryScreen(): React.JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [range.inicio, range.fin, movements]);
+  }, [range.inicio, range.fin]);
 
   const barChartData = useMemo(() => {
     if (period === 'day') return null;

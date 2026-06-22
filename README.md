@@ -64,7 +64,7 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
 - **Migraciones versionadas** con `PRAGMA user_version` — actualizar la app nunca borra los datos.
 - **Catálogo de conceptos fijos** con monto sugerido. Al registrar un gasto desde el catálogo el monto se pre-rellena (editable). El monto final se copia a `Gastos_Reales` — los cambios futuros al catálogo **no** afectan registros viejos.
 - **Refresco automático al cambiar de tab** vía `useFocusEffect` de React Navigation.
-- **Tema de colores personalizable** (claro / oscuro / sistema): el usuario puede elegir el esquema de colores desde Ajustes. La preferencia se persiste en `expo-secure-store`. El tema se aplica dinámicamente a toda la interfaz mediante `ThemeProvider` y `useTheme()`.
+- **9 temas personalizables** (galería en Ajustes): **Claro** ☀, **Oscuro** ☾, **Automático** ◐ (sigue el esquema del SO), **Glass** ◇ (glassmorphism translúcido), **Bubble** ◉ (esquinas muy redondas + sombras suaves), **Neón** ✦ (cyberpunk), **Pastel** ❀, **Forest** ♣ y **Mono** ▭. Cada preset muestra una miniatura viva antes de aplicarse. La preferencia se persiste en `expo-secure-store` bajo `app.theme.preset` (con migración automática de la clave anterior `app.theme.mode`). El tema se aplica dinámicamente a toda la interfaz mediante `ThemeProvider` y `useTheme()`.
 - **Reset con doble verificación**: opción "Borrar datos" en Ajustes que exige escribir literalmente `BORRAR` en un modal antes de ejecutarse. Trunca todas las tablas operativas y re-siembra las 4 cuentas con saldo $0.00 dentro de una sola transacción (`withTransactionSync`).
 - **Bloqueo de la app con PIN y biometría** (tab "Ajustes"): la app exige autenticación al abrir y cada vez que pasa a `background`. Al primer uso se crea un PIN de 6 dígitos (hasheado con `SHA-256` + `salt` en `expo-secure-store`, nunca en SQLite). Si el dispositivo lo permite, se ofrece activar biometría (huella / Face ID) como método principal, con el PIN como fallback. El bloqueo se renderiza como **overlay absoluto** sobre el navigator para preservar el estado de navegación (scroll, tab, formulario a medio llenar). Cambiar o desactivar el PIN requiere re-ingresar el PIN actual.
 - **Respaldo y restauración** (tab "Ajustes" → sección "Respaldo"): exporta toda la base a un archivo JSON (8 tablas operativas) mediante la hoja de compartir del sistema — el usuario decide dónde guardarlo (Drive, correo, USB). Para restaurar, selecciona un archivo JSON del dispositivo y la app reemplaza los datos actuales dentro de una transacción atómica (todo-o-nada) tras confirmar escribiendo `RESTAURAR`. El JSON se valida con `zod` y un sistema de versiones impide importar respaldos de esquemas futuros o demasiado antiguos. Cero red: la app nunca sube ni descarga nada.
@@ -73,14 +73,14 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
 
 ## Compatibilidad con Android
 
-| Aspecto | Valor |
-|---|---|
-| **Android mínimo** | **Android 7.0 Nougat (API 24)** o superior |
-| **Android recomendado** | Android 10 (API 29) o superior |
-| **Android máximo probado** | Android 15 (API 35) — incluye Samsung Galaxy S25 Ultra |
-| **Arquitecturas soportadas** | arm64-v8a, armeabi-v7a, x86, x86_64 |
-| **Tamaño aproximado del APK** | ~30-50 MB |
-| **Permisos solicitados** | Ninguno fuera de los requeridos por las librerías nativas (huella, biometría). No pide internet. |
+| Aspecto                       | Valor                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Android mínimo**            | **Android 7.0 Nougat (API 24)** o superior                                                       |
+| **Android recomendado**       | Android 10 (API 29) o superior                                                                   |
+| **Android máximo probado**    | Android 15 (API 35) — incluye Samsung Galaxy S25 Ultra                                           |
+| **Arquitecturas soportadas**  | arm64-v8a, armeabi-v7a, x86, x86_64                                                              |
+| **Tamaño aproximado del APK** | ~30-50 MB                                                                                        |
+| **Permisos solicitados**      | Ninguno fuera de los requeridos por las librerías nativas (huella, biometría). No pide internet. |
 
 La app **no necesita internet** para funcionar. Todo se ejecuta en el dispositivo. El permiso de internet solo se solicita si activas explícitamente alguna función en línea (en este proyecto no existe ninguna).
 
@@ -92,20 +92,20 @@ La app **no necesita internet** para funcionar. Todo se ejecuta en el dispositiv
 
 ### Para desarrollo / pruebas con Expo Go
 
-| Herramienta | Versión |
-|---|---|
-| Node.js | ≥ 20 |
-| npm | ≥ 10 |
+| Herramienta              | Versión                                 |
+| ------------------------ | --------------------------------------- |
+| Node.js                  | ≥ 20                                    |
+| npm                      | ≥ 10                                    |
 | Expo Go (en el teléfono) | última versión (Play Store / App Store) |
 
 ### Para generar el APK instalable
 
-| Herramienta | Versión / Cuenta |
-|---|---|
-| Node.js | ≥ 20 |
-| npm | ≥ 10 |
-| Cuenta gratuita en [expo.dev](https://expo.dev) | solo email |
-| EAS CLI | se instala con `npm install -g eas-cli` |
+| Herramienta                                     | Versión / Cuenta                        |
+| ----------------------------------------------- | --------------------------------------- |
+| Node.js                                         | ≥ 20                                    |
+| npm                                             | ≥ 10                                    |
+| Cuenta gratuita en [expo.dev](https://expo.dev) | solo email                              |
+| EAS CLI                                         | se instala con `npm install -g eas-cli` |
 
 > No se necesita Android Studio ni Xcode para generar el APK con EAS. EAS compila en la nube y te entrega el archivo.
 
@@ -203,14 +203,14 @@ Esta es la opción para **compilar el APK en tu propia PC** con Android Studio, 
 
 ### Requisitos previos
 
-| Herramienta | Versión / Notas |
-|---|---|
-| **Android Studio** | Hedgehog (2023.1.1) o más reciente. Descarga desde [https://developer.android.com/studio](https://developer.android.com/studio) |
-| **JDK 17** | Viene **incluido** con Android Studio. No instales Java por separado a menos que sepas lo que haces. |
-| **Android SDK** | Se instala desde Android Studio. SDK Manager: plataforma Android 15 (API 35) + Build Tools 35.0.0+. |
-| **Android NDK** | Versión 27.x. SDK Manager → SDK Tools → marca "NDK (Side by side)" → Apply. |
-| **Espacio en disco** | ~10 GB libres para SDK + NDK + Gradle cache + build outputs |
-| **RAM recomendada** | 8 GB mínimo, 16 GB ideal |
+| Herramienta          | Versión / Notas                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Android Studio**   | Hedgehog (2023.1.1) o más reciente. Descarga desde [https://developer.android.com/studio](https://developer.android.com/studio) |
+| **JDK 17**           | Viene **incluido** con Android Studio. No instales Java por separado a menos que sepas lo que haces.                            |
+| **Android SDK**      | Se instala desde Android Studio. SDK Manager: plataforma Android 15 (API 35) + Build Tools 35.0.0+.                             |
+| **Android NDK**      | Versión 27.x. SDK Manager → SDK Tools → marca "NDK (Side by side)" → Apply.                                                     |
+| **Espacio en disco** | ~10 GB libres para SDK + NDK + Gradle cache + build outputs                                                                     |
+| **RAM recomendada**  | 8 GB mínimo, 16 GB ideal                                                                                                        |
 
 > **Tip de instalación**: durante el primer inicio de Android Studio, el wizard te preguntará qué paquetes SDK instalar. Acepta el preset "Standard" — incluye todo lo necesario para Expo SDK 56.
 
@@ -332,13 +332,13 @@ adb install -r android\app\build\outputs\apk\release\app-release.apk
 
 Solo cuando cambias **configuración nativa**, no cuando cambias código JS/TS:
 
-| Cambiaste | ¿Correr `prebuild` de nuevo? |
-|---|---|
-| Pantalla, hook, lógica en `.tsx`/`.ts` | **No**, basta con re-compilar (Build → Rebuild APK o `.\gradlew assembleRelease`) |
-| Dependencias en `package.json` (incluso `expo install`) | **Sí**, porque cambia la config nativa |
-| `app.json` (nombre, package, plugins, iconos, splash) | **Sí** |
-| `eas.json` | No, EAS Build usa otra config. Pero para builds locales no importa |
-| Versión de Expo SDK (`npx expo install --fix`) | **Sí** |
+| Cambiaste                                               | ¿Correr `prebuild` de nuevo?                                                      |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Pantalla, hook, lógica en `.tsx`/`.ts`                  | **No**, basta con re-compilar (Build → Rebuild APK o `.\gradlew assembleRelease`) |
+| Dependencias en `package.json` (incluso `expo install`) | **Sí**, porque cambia la config nativa                                            |
+| `app.json` (nombre, package, plugins, iconos, splash)   | **Sí**                                                                            |
+| `eas.json`                                              | No, EAS Build usa otra config. Pero para builds locales no importa                |
+| Versión de Expo SDK (`npx expo install --fix`)          | **Sí**                                                                            |
 
 > Si solo cambiaste código JS, **no hace falta** `prebuild`. Solo re-compila el APK. Si cambiaste dependencias o `app.json`, sí: `npm run prebuild:android` y luego re-compila.
 
@@ -361,14 +361,14 @@ adb install -r app\build\outputs\apk\release\app-release.apk
 
 ### Problemas comunes
 
-| Síntoma | Causa probable | Solución |
-|---|---|---|
-| "SDK location not found" | No configuraste `ANDROID_HOME` | Android Studio → More Actions → SDK Manager → anota la ruta; crea/edita `android/local.properties` con `sdk.dir=/ruta/a/Android/sdk` |
-| "NDK not configured" | No instalaste el NDK | SDK Manager → SDK Tools → marca "NDK (Side by side)" 27.x → Apply |
-| "JAVA_HOME is not set" o "Unsupported class file major version" | Tienes Java 8 o 11 instalado y Gradle espera 17 | File → Project Structure → SDK Location → Gradle SDK → selecciona la JDK 17 que viene con Android Studio |
-| Build se queda colgado al 50% | Proceso interrumpido o falta de RAM | File → Invalidate Caches → Invalidate; luego Build → Clean; luego re-compila |
-| "Failed to install the following Android SDK packages" | Versiones faltantes en SDK Manager | Acepta el diálogo y deja que Android Studio descargue lo que pide |
-| Gradle sync muestra errores rojos | Configuración corrupta | Borra `.gradle/` y `build/` dentro de `android/`, luego re-sincroniza |
+| Síntoma                                                         | Causa probable                                  | Solución                                                                                                                             |
+| --------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| "SDK location not found"                                        | No configuraste `ANDROID_HOME`                  | Android Studio → More Actions → SDK Manager → anota la ruta; crea/edita `android/local.properties` con `sdk.dir=/ruta/a/Android/sdk` |
+| "NDK not configured"                                            | No instalaste el NDK                            | SDK Manager → SDK Tools → marca "NDK (Side by side)" 27.x → Apply                                                                    |
+| "JAVA_HOME is not set" o "Unsupported class file major version" | Tienes Java 8 o 11 instalado y Gradle espera 17 | File → Project Structure → SDK Location → Gradle SDK → selecciona la JDK 17 que viene con Android Studio                             |
+| Build se queda colgado al 50%                                   | Proceso interrumpido o falta de RAM             | File → Invalidate Caches → Invalidate; luego Build → Clean; luego re-compila                                                         |
+| "Failed to install the following Android SDK packages"          | Versiones faltantes en SDK Manager              | Acepta el diálogo y deja que Android Studio descargue lo que pide                                                                    |
+| Gradle sync muestra errores rojos                               | Configuración corrupta                          | Borra `.gradle/` y `build/` dentro de `android/`, luego re-sincroniza                                                                |
 
 > **Si nada funciona**, prueba: cerrar Android Studio, borrar las carpetas `.gradle/` y `build/` dentro de `android/`, reabrir y dejar que haga sync de cero. Es la "borrar y empezar de nuevo" del build nativo, y resuelve el 80% de los problemas.
 
@@ -512,7 +512,7 @@ Cuando instalas un nuevo APK con **el mismo `package`** encima de la versión an
 3. **Conserva intacto** el almacenamiento privado:
    - La base SQLite en `/data/data/com.gastos.app/databases/`
    - El hash del PIN y el flag de biometría en `SecureStore` (Keychain/Keystore)
-   - La preferencia de tema (claro/oscuro/sistema)
+   - La preferencia de tema (light/dark/autoLightDark/glass/bubble/neon/pastel/forest/mono)
    - Cualquier archivo en `FileSystem.document` o `FileSystem.cache`
 
 Esto aplica a cualquier **cambio de código**, incluyendo nuevas features, arreglos de bugs, nuevas dependencias nativas, etc. No hay límite: puedes actualizar 1 vez o 100 veces y los datos siguen ahí.
@@ -545,28 +545,28 @@ Esto aplica a cualquier **cambio de código**, incluyendo nuevas features, arreg
 
 Solo en estos casos (todos intencionales):
 
-| Acción | ¿Pierde datos? |
-|---|---|
-| Instalar APK encima (mismo `package`) | **No** |
-| Cambiar la versión de la app (mayor / menor / patch) | **No** |
-| Reinstalar con `adb install -r` | **No** |
-| Reiniciar el teléfono | **No** |
-| Actualizar Android | **No** |
-| **Desinstalar la app** desde Ajustes | **Sí** |
-| **"Borrar datos"** desde Ajustes del sistema | **Sí** |
-| Usar el botón **"Borrar todos los datos"** dentro de la app | **Sí** (es lo que tú quieres) |
-| Cambiar el `package` en `app.json` y reinstalar | **Sí** (Android lo ve como app distinta) |
-| Reset de fábrica del teléfono | **Sí** (a menos que uses respaldo previo, ver siguiente sección) |
+| Acción                                                      | ¿Pierde datos?                                                   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| Instalar APK encima (mismo `package`)                       | **No**                                                           |
+| Cambiar la versión de la app (mayor / menor / patch)        | **No**                                                           |
+| Reinstalar con `adb install -r`                             | **No**                                                           |
+| Reiniciar el teléfono                                       | **No**                                                           |
+| Actualizar Android                                          | **No**                                                           |
+| **Desinstalar la app** desde Ajustes                        | **Sí**                                                           |
+| **"Borrar datos"** desde Ajustes del sistema                | **Sí**                                                           |
+| Usar el botón **"Borrar todos los datos"** dentro de la app | **Sí** (es lo que tú quieres)                                    |
+| Cambiar el `package` en `app.json` y reinstalar             | **Sí** (Android lo ve como app distinta)                         |
+| Reset de fábrica del teléfono                               | **Sí** (a menos que uses respaldo previo, ver siguiente sección) |
 
 ### ¿Cuándo necesito regenerar el APK?
 
-| Cambiaste | ¿Regenerar APK? |
-|---|---|
-| Solo código JS/TS (lógica, UI, hooks) | **No** si usas un dev build. **Sí** si quieres un APK final |
-| Dependencia nueva de Expo nativa (`expo-file-system`, etc.) | **Sí** |
-| Versión de una dep nativa que ya tenías | **Sí** |
-| `app.json`, iconos, splash, nombre visible | **Sí** |
-| Solo modificas datos ya existentes (no hay migración) | **No** se pierde nada, **sí** necesitas reinstalar |
+| Cambiaste                                                   | ¿Regenerar APK?                                             |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| Solo código JS/TS (lógica, UI, hooks)                       | **No** si usas un dev build. **Sí** si quieres un APK final |
+| Dependencia nueva de Expo nativa (`expo-file-system`, etc.) | **Sí**                                                      |
+| Versión de una dep nativa que ya tenías                     | **Sí**                                                      |
+| `app.json`, iconos, splash, nombre visible                  | **Sí**                                                      |
+| Solo modificas datos ya existentes (no hay migración)       | **No** se pierde nada, **sí** necesitas reinstalar          |
 
 ---
 
@@ -587,11 +587,11 @@ Como red de seguridad adicional (para cambio de dispositivo, recuperación tras 
 - `Catalogo_Conceptos` — conceptos fijos con monto sugerido
 - `Planes_Recurrentes` — planes que se repiten por día de la semana
 
-**NO se respalda** (es deliberado, son cosas *del dispositivo actual*):
+**NO se respalda** (es deliberado, son cosas _del dispositivo actual_):
 
 - El **PIN** de bloqueo — vive en `SecureStore` con respaldo hardware. Si cambias de teléfono, debes crear un PIN nuevo.
 - El **flag de biometría** — depende del hardware del dispositivo. Se reconfigura en cada dispositivo.
-- El **tema de colores** (claro/oscuro/sistema) — preferencia visual local.
+- El **tema de colores** (light/dark/autoLightDark/glass/bubble/neon/pastel/forest/mono) — preferencia visual local.
 
 Razón: estos datos son credenciales de seguridad vinculadas al hardware. Transferir un PIN a un archivo JSON en la nube lo expondría innecesariamente.
 
@@ -607,14 +607,30 @@ El respaldo es un único archivo `.json` con esta estructura:
   "exportedAt": "2026-06-16T20:30:00.000Z",
   "exportedAtDevice": "2026-06-16 15:30:00",
   "tables": {
-    "cuentas": [ /* 4 cuentas con saldos */ ],
-    "gastosReales": [ /* todos los gastos */ ],
-    "depositos": [ /* ... */ ],
-    "transferencias": [ /* ... */ ],
-    "gastosPrevistos": [ /* ... */ ],
-    "conceptos": [ /* ... */ ],
-    "catalogoConceptos": [ /* ... */ ],
-    "planesRecurrentes": [ /* ... */ ]
+    "cuentas": [
+      /* 4 cuentas con saldos */
+    ],
+    "gastosReales": [
+      /* todos los gastos */
+    ],
+    "depositos": [
+      /* ... */
+    ],
+    "transferencias": [
+      /* ... */
+    ],
+    "gastosPrevistos": [
+      /* ... */
+    ],
+    "conceptos": [
+      /* ... */
+    ],
+    "catalogoConceptos": [
+      /* ... */
+    ],
+    "planesRecurrentes": [
+      /* ... */
+    ]
   }
 }
 ```
@@ -712,30 +728,30 @@ Las dependencias entre capas son estrictas: `features → hooks → services →
 
 ## Scripts
 
-| Comando | Descripción |
-|---|---|
-| `npm start` | Inicia Metro (servidor de desarrollo, para usar con Expo Go o dev client) |
-| `npm run android` | Compila y arranca en emulador Android local |
-| `npm run ios` | Compila y arranca en simulador iOS local (requiere macOS) |
-| `npm run web` | Arranca en navegador (no funcional, `expo-sqlite` no soporta web) |
-| `npm run tsc` | Verifica tipos sin emitir (TypeScript strict) |
-| `npm run apk` | Genera un APK sideload con EAS Build (perfil `preview`, en la nube) |
-| `npm run prebuild:android` | Genera la carpeta `android/` para build local con Android Studio |
+| Comando                    | Descripción                                                               |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `npm start`                | Inicia Metro (servidor de desarrollo, para usar con Expo Go o dev client) |
+| `npm run android`          | Compila y arranca en emulador Android local                               |
+| `npm run ios`              | Compila y arranca en simulador iOS local (requiere macOS)                 |
+| `npm run web`              | Arranca en navegador (no funcional, `expo-sqlite` no soporta web)         |
+| `npm run tsc`              | Verifica tipos sin emitir (TypeScript strict)                             |
+| `npm run apk`              | Genera un APK sideload con EAS Build (perfil `preview`, en la nube)       |
+| `npm run prebuild:android` | Genera la carpeta `android/` para build local con Android Studio          |
 
 ---
 
 ## Modelo de datos (resumen)
 
-| Tabla | Propósito |
-|---|---|
-| `Cuentas` | Una fila por tipo de cuenta; saldo puede ser negativo en crédito. |
-| `Gastos_Reales` | Gastos efectivos con concepto, cuenta y fecha. |
-| `Depositos` | Dinero que entra a una cuenta, con motivo opcional. |
-| `Transferencias` | Reasignaciones internas entre cuentas (origen → destino). |
-| `Catalogo_Conceptos` | Conceptos fijos con `monto_sugerido` (no es FK de gastos — sólo un *default* de UI). |
-| `Conceptos` | Catálogo dinámico de conceptos usados (alimenta autocompletado). |
-| `Gastos_Previstos` | Planificación de gastos por día (funcionalidad futura). |
-| `Planes_Recurrentes` | Planes que se repiten en días específicos de la semana. |
+| Tabla                | Propósito                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `Cuentas`            | Una fila por tipo de cuenta; saldo puede ser negativo en crédito.                    |
+| `Gastos_Reales`      | Gastos efectivos con concepto, cuenta y fecha.                                       |
+| `Depositos`          | Dinero que entra a una cuenta, con motivo opcional.                                  |
+| `Transferencias`     | Reasignaciones internas entre cuentas (origen → destino).                            |
+| `Catalogo_Conceptos` | Conceptos fijos con `monto_sugerido` (no es FK de gastos — sólo un _default_ de UI). |
+| `Conceptos`          | Catálogo dinámico de conceptos usados (alimenta autocompletado).                     |
+| `Gastos_Previstos`   | Planificación de gastos por día (funcionalidad futura).                              |
+| `Planes_Recurrentes` | Planes que se repiten en días específicos de la semana.                              |
 
 Las FKs usan `ON UPDATE CASCADE` para que renombrar un tipo de cuenta propague a las referencias. El esquema completo, migraciones y reglas de integridad están en [AGENTS.md §4](./AGENTS.md).
 

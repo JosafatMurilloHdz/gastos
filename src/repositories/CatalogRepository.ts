@@ -25,8 +25,8 @@ function toCatalogo(row: CatalogoRow): CatalogoConcepto {
 export const CatalogRepository = {
   getAll(db: SQLiteDatabase, includeInactive = true): CatalogoConcepto[] {
     const sql = includeInactive
-      ? 'SELECT * FROM Catalogo_Conceptos ORDER BY nombre ASC'
-      : 'SELECT * FROM Catalogo_Conceptos WHERE activo = 1 ORDER BY nombre ASC';
+      ? 'SELECT id, nombre, monto_sugerido, activo, created_at, updated_at FROM Catalogo_Conceptos ORDER BY nombre ASC'
+      : 'SELECT id, nombre, monto_sugerido, activo, created_at, updated_at FROM Catalogo_Conceptos WHERE activo = 1 ORDER BY nombre ASC';
     const rows = db.getAllSync<CatalogoRow>(sql);
     return rows.map(toCatalogo);
   },

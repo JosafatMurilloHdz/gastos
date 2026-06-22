@@ -38,15 +38,15 @@ function toPlanRecurrente(row: PlanRow): PlanRecurrente {
 export const RecurringPlansRepository = {
   getAll(db: SQLiteDatabase, includeInactive = true): PlanRecurrente[] {
     const sql = includeInactive
-      ? 'SELECT * FROM Planes_Recurrentes ORDER BY created_at ASC'
-      : 'SELECT * FROM Planes_Recurrentes WHERE activo = 1 ORDER BY created_at ASC';
+      ? 'SELECT id, concepto, monto_previsto, dias_semana, cuenta_tipo, categoria, activo, created_at, updated_at FROM Planes_Recurrentes ORDER BY created_at ASC'
+      : 'SELECT id, concepto, monto_previsto, dias_semana, cuenta_tipo, categoria, activo, created_at, updated_at FROM Planes_Recurrentes WHERE activo = 1 ORDER BY created_at ASC';
     const rows = db.getAllSync<PlanRow>(sql);
     return rows.map(toPlanRecurrente);
   },
 
   getById(db: SQLiteDatabase, id: string): PlanRecurrente | null {
     const row = db.getFirstSync<PlanRow>(
-      'SELECT * FROM Planes_Recurrentes WHERE id = ?',
+      'SELECT id, concepto, monto_previsto, dias_semana, cuenta_tipo, categoria, activo, created_at, updated_at FROM Planes_Recurrentes WHERE id = ?',
       [id],
     );
     return row ? toPlanRecurrente(row) : null;

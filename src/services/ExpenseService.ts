@@ -78,4 +78,48 @@ export const ExpenseService = {
     }
     return created;
   },
+
+  /**
+   * Elimina un gasto y revierte su monto al saldo de la cuenta
+   * correspondiente. Todo dentro de `withTransactionSync` para garantizar
+   * atomicidad (AGENTS.md §4.9: "Borrar un Gasto_Real debe revertir el
+   * saldo (transacción inversa)").
+   *
+   * Caso especial `TARJETA_CREDITO`: el saldo puede ser negativo (representa
+   * deuda). Al revertir, simplement sumamos el monto del gasto al saldo
+   * actual (reduce la deuda o aumenta el saldo, ambos correctos).
+   *
+   * @returns El gasto eliminado, o `null` si no existía.
+   */
+  async deleteExpense(id: string): Promise<RealExpense | null> {
+    const db = await getDatabase();
+
+    let deleted: RealExpense | null = null;
+
+    db.withTransactionSync(() => {
+      const expense = RealExpensesRepository.getById(db, id);
+      if (!expense) return;
+
+      const account = AccountsRepository.getByType(db, expense.cuentaTipo);
+      if (!account) {
+        throw new Error(
+          `No existe la cuenta ${expense.cuentaTipo} asociada al gasto ${id}`,
+        );
+      }
+
+      // Reversión: al insertar se RESTÓ `monto` del saldo, aquí lo
+      // SUMAMOS de vuelta. Válido para las 4 cuentas, incluida crédito
+      // (deuda vuelve a su valor anterior).
+      AccountsRepository.updateSaldo(
+        db,
+        expense.cuentaTipo,
+        account.saldo + expense.monto,
+      );
+
+      RealExpensesRepository.deleteById(db, id);
+      deleted = expense;
+    });
+
+    return deleted;
+  },
 };

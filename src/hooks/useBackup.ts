@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { BackupService } from '../services/BackupService';
 import type { BackupSummary } from '../types/backup';
 
@@ -20,8 +20,16 @@ export function useBackup(): UseBackupResult {
   const [lastExport, setLastExport] = useState<{ fileName: string; summary: BackupSummary } | null>(null);
   const [lastRestore, setLastRestore] = useState<{ summary: BackupSummary } | null>(null);
 
+  // Refs para согласовательно evitar que los callbacks se reconstruyan
+  // cada vez que cambia `isExporting`/`isImporting`. Antes estaban en las
+  // deps de `useCallback`: provocaba reconstrucción innecesaria de
+  // consumidores (`BackupSection`) y por tanto re-renders sin beneficio.
+  const busyRef = useRef({ exporting: false, importing: false });
+  busyRef.current.exporting = isExporting;
+  busyRef.current.importing = isImporting;
+
   const exportBackup = useCallback(async () => {
-    if (isExporting || isImporting) return null;
+    if (busyRef.current.exporting || busyRef.current.importing) return null;
     setIsExporting(true);
     setError(null);
     try {
@@ -34,10 +42,10 @@ export function useBackup(): UseBackupResult {
     } finally {
       setIsExporting(false);
     }
-  }, [isExporting, isImporting]);
+  }, []);
 
   const pickAndRestore = useCallback(async () => {
-    if (isExporting || isImporting) return null;
+    if (busyRef.current.exporting || busyRef.current.importing) return null;
     setIsImporting(true);
     setError(null);
     try {
@@ -50,7 +58,7 @@ export function useBackup(): UseBackupResult {
     } finally {
       setIsImporting(false);
     }
-  }, [isExporting, isImporting]);
+  }, []);
 
   const clearError = useCallback(() => setError(null), []);
 

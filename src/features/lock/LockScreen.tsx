@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  AppState,
   StyleSheet,
   Text,
   View,
+  type AppStateStatus,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,20 +32,71 @@ export function LockScreen(): React.JSX.Element {
 
   const canUseBiometric = biometric.available && isBiometricEnabled;
 
+  // La biometría solo puede mostrarse cuando la app está en foreground.
+  // Si el LockScreen se monta mientras la app pasa a background (al cambiar
+  // de app o bloquear el celular), el prompt del sistema no puede mostrarse
+  // y la promesa queda pendiente. Por eso esperamos a que AppState vuelva
+  // a 'active' antes de intentar la biometría.
+  const [isAppActive, setIsAppActive] = useState<boolean>(
+    AppState.currentState === 'active',
+  );
+
   useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next: AppStateStatus) => {
+      setIsAppActive(next === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
+
+  // Al volver a foreground, resetear el estado del intento de biometría.
+  // Un intento previo pudo cancelarse espuriamente al pasar a background
+  // (el prompt no puede mostrarse fuera de foreground), y no queremos que
+  // eso deje al usuario atascado en el fallback de PIN. Al regresar, la
+  // biometría se re-intenta automáticamente como en un abierto fresco.
+  useEffect(() => {
+    if (!isAppActive) return;
+    if (!canUseBiometric) return;
+    triedBiometricRef.current = false;
+    setShowPinFallback(false);
+  }, [isAppActive, canUseBiometric]);
+
+  useEffect(() => {
+    if (!isAppActive) return;
     if (triedBiometricRef.current) return;
     if (!canUseBiometric) {
       setShowPinFallback(true);
       return;
     }
-    triedBiometricRef.current = true;
-    (async () => {
-      const ok = await unlockWithBiometric();
-      if (!ok) {
-        setShowPinFallback(true);
-      }
-    })();
-  }, [canUseBiometric, unlockWithBiometric]);
+    // Pequeño delay para que AppState.currentState se estabilice y evitar
+    // disparar la biometría durante la transición active → inactive/background.
+    // En Android, currentState puede tardar un tick en actualizarse tras
+    // emitir el evento 'change', así que leerlo de forma diferida es más
+    // confiable que el estado de React isAppActive en el momento del montaje.
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      if (AppState.currentState !== 'active') return;
+      if (triedBiometricRef.current) return;
+      triedBiometricRef.current = true;
+      (async () => {
+        const ok = await unlockWithBiometric();
+        if (cancelled) return;
+        if (!ok) {
+          // Si la app ya no está activa, el fallo fue por salir a background
+          // (no por el usuario). Permitir re-intento al volver a foreground.
+          if (AppState.currentState !== 'active') {
+            triedBiometricRef.current = false;
+            return;
+          }
+          setShowPinFallback(true);
+        }
+      })();
+    }, 150);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isAppActive, canUseBiometric, unlockWithBiometric]);
 
   useEffect(() => {
     if (pin.length !== PIN_LENGTH || isVerifying) return;

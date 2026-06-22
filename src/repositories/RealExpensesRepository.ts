@@ -61,6 +61,26 @@ export const RealExpensesRepository = {
     return rows.map(toRealExpense);
   },
 
+  /**
+   * Trae todos los gastos reales cuya `fecha` está en el rango inclusivo
+   * `[fechaInicio, fechaFin]`, ordenados ascendente por fecha. Pensado para
+   * reemplazar loops N+1 (un query por día) en `PlanningService`.
+   */
+  getByDateRange(
+    db: SQLiteDatabase,
+    fechaInicio: string,
+    fechaFin: string,
+  ): RealExpense[] {
+    const rows = db.getAllSync<RealExpenseRow>(
+      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas
+       FROM Gastos_Reales
+       WHERE fecha >= ? AND fecha <= ?
+       ORDER BY fecha ASC, created_at ASC`,
+      [fechaInicio, fechaFin],
+    );
+    return rows.map(toRealExpense);
+  },
+
   getAll(db: SQLiteDatabase, limit?: number): RealExpense[] {
     if (limit) {
       const rows = db.getAllSync<RealExpenseRow>(
@@ -80,13 +100,25 @@ export const RealExpensesRepository = {
     return rows.map(toRealExpense);
   },
 
-  delete(db: SQLiteDatabase, id: string): RealExpense | null {
+  getById(db: SQLiteDatabase, id: string): RealExpense | null {
     const row = db.getFirstSync<RealExpenseRow>(
-      'SELECT * FROM Gastos_Reales WHERE id = ?',
+      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas
+       FROM Gastos_Reales
+       WHERE id = ?`,
       [id],
     );
-    if (!row) return null;
+    return row ? toRealExpense(row) : null;
+  },
+
+  /**
+   * Borra un gasto por id sin tocar `Cuentas.saldo`.
+   *
+   * ⚠️ NO usar desde `features/` ni `components/`. La reversión de saldo
+   *    es una regla de negocio (AGENTS.md §4.9) y DEBE ejecutarse dentro
+   *    de `ExpenseService.deleteExpense` (capa services) en una
+   *    transacción que abarque también `AccountsRepository.updateSaldo`.
+   */
+  deleteById(db: SQLiteDatabase, id: string): void {
     db.runSync('DELETE FROM Gastos_Reales WHERE id = ?', [id]);
-    return toRealExpense(row);
   },
 };

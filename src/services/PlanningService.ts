@@ -9,6 +9,7 @@ import type {
   PlannedVsActualDay,
   PlannedVsActualItem,
   PlannedVsActualResult,
+  RealExpense,
 } from '../types/models';
 
 export interface CreateRecurringPlanInput {
@@ -109,13 +110,27 @@ export const PlanningService = {
       (p) => p.activo === 1,
     );
 
+    // Una única query en rango en lugar de N queries (1 por día).
+    // Válido porque el índice `idx_reales_fecha` cubre el rango.
+    const allActuals = RealExpensesRepository.getByDateRange(
+      db,
+      fechaInicio,
+      fechaFin,
+    );
+    const actualsByDate = new Map<string, RealExpense[]>();
+    for (const a of allActuals) {
+      const arr = actualsByDate.get(a.fecha) ?? [];
+      arr.push(a);
+      actualsByDate.set(a.fecha, arr);
+    }
+
     const days: PlannedVsActualDay[] = [];
     let cursor = fechaInicio;
     while (cursor <= fechaFin) {
       const dow = parseISO(cursor).getDay();
       const plansForDay = plans.filter((p) => p.diasSemana.includes(dow));
 
-      const actualRows = RealExpensesRepository.getByDate(db, cursor);
+      const actualRows = actualsByDate.get(cursor) ?? [];
 
       const map = new Map<string, { planeado: number; real: number; display: string }>();
       for (const p of plansForDay) {
