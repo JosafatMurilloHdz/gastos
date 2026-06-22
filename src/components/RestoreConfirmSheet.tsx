@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -12,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
+import { useSheetSpring } from '../hooks/useSheetSpring';
 import type { BackupSummary } from '../types/backup';
 
 export interface RestoreConfirmSheetProps {
@@ -32,6 +34,7 @@ export function RestoreConfirmSheet({
   const { colors } = useTheme();
   const [confirmText, setConfirmText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const { translateY } = useSheetSpring(visible);
 
   useEffect(() => {
     if (visible) setConfirmText('');
@@ -59,7 +62,7 @@ export function RestoreConfirmSheet({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={onClose}
     >
       <Pressable style={[s.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
@@ -67,6 +70,7 @@ export function RestoreConfirmSheet({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={s.flex}
         >
+          <Animated.View style={{ transform: [{ translateY }] }}>
           <Pressable
             style={[s.sheet, { backgroundColor: colors.surface }]}
             onPress={(e) => e.stopPropagation()}
@@ -146,6 +150,7 @@ export function RestoreConfirmSheet({
               </Pressable>
             </View>
           </Pressable>
+          </Animated.View>
         </KeyboardAvoidingView>
       </Pressable>
     </Modal>

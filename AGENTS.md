@@ -96,6 +96,7 @@ gastos/
     │   ├── useConceptSuggestions.ts
     │   ├── useBackup.ts              # Estado de export/import + loading/error
     │   ├── useImmersiveMode.ts       # Modo inmersivo Android (oculta barra de navegación)
+    │   ├── useSheetSpring.ts         # Hook de Spring con rebote (overshoot) para Sheets
     │   └── useAppLock.tsx            # AuthProvider + estado de bloqueo (capa UI)
     ├── components/                  # UI genérica reutilizable
     │   ├── Button.tsx

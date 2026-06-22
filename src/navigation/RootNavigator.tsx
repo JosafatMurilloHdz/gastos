@@ -120,11 +120,27 @@ function SwipeContainer({ swipeEnabled, children }: SwipeContainerProps): React.
             Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.6
           );
         },
+        onPanResponderMove: (_evt, g) => {
+          // Drag visual continuo: el contenido sigue el dedo al 30%.
+          // Da la impresión de "goma elástica" sin llegar a salirse de
+          // pantalla entera (no queremos ver el fondo del navigator).
+          offset.setValue(g.dx * 0.3);
+        },
         onPanResponderRelease: (_evt, g) => {
           const { dx, vx } = g;
-          if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(vx) < SWIPE_VX) {
-            return;
-          }
+          const shouldNavigate =
+            Math.abs(dx) >= SWIPE_THRESHOLD || Math.abs(vx) >= SWIPE_VX;
+          // Spring con overshoot vuelve el navigator a su posición: si
+          // pasó el umbral, el rebote antecede al cambio de tab y le da
+          // un "kick" visual a la transición.
+          Animated.spring(offset, {
+            toValue: 0,
+            useNativeDriver: true,
+            tension: 90,
+            friction: 8,
+            overshootClamping: false,
+          }).start();
+          if (!shouldNavigate) return;
           // dx positivo → swipe hacia derecha → tab anterior.
           // dx negativo → swipe hacia izquierda → tab siguiente.
           const dir = dx > 0 ? -1 : 1;
@@ -135,13 +151,6 @@ function SwipeContainer({ swipeEnabled, children }: SwipeContainerProps): React.
           if (currentIndex < 0) return;
           const nextIndex = currentIndex + dir;
           if (nextIndex < 0 || nextIndex >= TAB_ORDER.length) return;
-          // Pequeño feedback visual: rebote corto del offset.
-          Animated.spring(offset, {
-            toValue: 0,
-            useNativeDriver: true,
-            tension: 80,
-            friction: 8,
-          }).start();
           navigateRef.current(TAB_ORDER[nextIndex] as never);
         },
       }),
