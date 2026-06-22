@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getDatabase } from '../database/connection';
 import { RealExpensesRepository } from '../repositories/RealExpensesRepository';
+import { subscribeDataChanged } from '../services/DataSync';
 import type { RealExpense } from '../types/models';
 import { getTodayISO } from '../utils/date';
 
@@ -26,6 +27,9 @@ export function useTodayExpenses(): {
       }
     })();
   }, [refresh]);
+
+  // Invalidación global: cuando cualquier servicio muta datos, refresca.
+  useEffect(() => subscribeDataChanged(() => void refresh()), [refresh]);
 
   return { expenses, isLoading, refresh };
 }

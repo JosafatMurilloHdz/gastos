@@ -1,6 +1,7 @@
 import { getDatabase } from '../database/connection';
 import { RecurringPlansRepository } from '../repositories/RecurringPlansRepository';
 import { RealExpensesRepository } from '../repositories/RealExpensesRepository';
+import { notifyDataChanged } from './DataSync';
 import { generateId } from '../utils/id';
 import { addDaysISO, parseISO } from '../utils/date';
 import type {
@@ -61,7 +62,7 @@ export const PlanningService = {
       throw new Error('Selecciona al menos un día de la semana');
     }
     const db = await getDatabase();
-    return RecurringPlansRepository.insert(db, {
+    const created = RecurringPlansRepository.insert(db, {
       id: generateId(),
       concepto,
       montoPrevisto: input.montoPrevisto,
@@ -70,6 +71,8 @@ export const PlanningService = {
       categoria: input.categoria ?? null,
       activo: 1,
     });
+    notifyDataChanged();
+    return created;
   },
 
   async updateRecurringPlan(
@@ -94,11 +97,13 @@ export const PlanningService = {
       update.categoria = input.categoria ?? null;
     }
     RecurringPlansRepository.update(db, id, update);
+    notifyDataChanged();
   },
 
   async removeRecurringPlan(id: string): Promise<void> {
     const db = await getDatabase();
     RecurringPlansRepository.remove(db, id);
+    notifyDataChanged();
   },
 
   async getPlannedVsActual(

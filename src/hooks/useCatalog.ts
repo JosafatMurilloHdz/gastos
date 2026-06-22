@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { getDatabase } from '../database/connection';
 import { CatalogRepository } from '../repositories/CatalogRepository';
+import { subscribeDataChanged } from '../services/DataSync';
 import type { CatalogoConcepto } from '../types/models';
 
 export function useCatalog(): {
@@ -32,6 +33,9 @@ export function useCatalog(): {
       void refresh();
     }, [refresh]),
   );
+
+  // Invalidación global: cuando cualquier servicio muta datos, refresca.
+  useEffect(() => subscribeDataChanged(() => void refresh()), [refresh]);
 
   return { catalog, isLoading, refresh };
 }

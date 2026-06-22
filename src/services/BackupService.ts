@@ -5,6 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { z } from 'zod';
 import { getDatabase } from '../database/connection';
 import { BackupRepository } from '../repositories/BackupRepository';
+import { notifyDataChanged } from './DataSync';
 import {
   CURRENT_BACKUP_VERSION,
   MIN_SUPPORTED_BACKUP_VERSION,
@@ -219,8 +220,8 @@ export const BackupService = {
   async restoreBackup(payload: BackupPayload): Promise<BackupSummary> {
     const db = await getDatabase();
     const tables: BackupTables = payload.tables;
-    BackupRepository.importAll(db, tables);
-    return buildSummary(payload);
+    BackupRepository.importAll(db, tables);    // Tras reemplazar toda la DB, invalidar todas las caches de UI.
+    notifyDataChanged();    return buildSummary(payload);
   },
 
   async pickAndRestore(): Promise<{ summary: BackupSummary } | null> {

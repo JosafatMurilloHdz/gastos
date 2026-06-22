@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { HistoryService } from '../services/HistoryService';
+import { subscribeDataChanged } from '../services/DataSync';
 import type { Movement } from '../types/models';
 
 export function useMovements(limit = 200): {
@@ -31,6 +32,9 @@ export function useMovements(limit = 200): {
       void refresh();
     }, [refresh]),
   );
+
+  // Invalidación global: cuando cualquier servicio muta datos, refresca.
+  useEffect(() => subscribeDataChanged(() => void refresh()), [refresh]);
 
   return { movements, isLoading, refresh };
 }

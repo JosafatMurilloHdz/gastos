@@ -1,5 +1,6 @@
 import { getDatabase } from '../database/connection';
 import { seedAccounts } from '../database/seed';
+import { notifyDataChanged } from './DataSync';
 
 export const ResetService = {
   async resetAllData(): Promise<void> {
@@ -19,5 +20,7 @@ export const ResetService = {
       // Recrea las 4 cuentas system con saldo 0.
       seedAccounts(db);
     });
+
+    notifyDataChanged();
   },
 };

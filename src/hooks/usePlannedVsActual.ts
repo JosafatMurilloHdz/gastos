@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { PlanningService } from '../services/PlanningService';
+import { subscribeDataChanged } from '../services/DataSync';
 import type { PlannedVsActualResult } from '../types/models';
 
 export function usePlannedVsActual(
@@ -37,6 +38,9 @@ export function usePlannedVsActual(
       void refresh();
     }, [refresh]),
   );
+
+  // Invalidación global: cuando cualquier servicio muta datos, refresca.
+  useEffect(() => subscribeDataChanged(() => void refresh()), [refresh]);
 
   return { data, isLoading, refresh };
 }

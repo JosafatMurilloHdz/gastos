@@ -15,7 +15,7 @@ type Nav = BottomTabNavigationProp<RootTabParamList, 'Cuentas'>;
 export function AccountsScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
-  const { accounts } = useAccounts();
+  const { accounts, refresh } = useAccounts();
 
   const total = useMemo(
     () => accounts.reduce((sum, acc) => sum + acc.saldo, 0),
@@ -46,7 +46,7 @@ export function AccountsScreen(): React.JSX.Element {
           </View>
         ) : (
           accounts.map((acc) => (
-            <AccountCard key={acc.id} account={acc} onSaved={async () => {}} />
+            <AccountCard key={acc.id} account={acc} onSaved={refresh} />
           ))
         )}
       </ScrollView>

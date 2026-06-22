@@ -83,6 +83,7 @@ gastos/
     │   ├── ResetService.ts
     │   ├── BackupService.ts          # Export/import de respaldos JSON (FileSystem + Sharing + DocumentPicker)
     │   ├── DailyComparisonService.ts
+    │   └── DataSync.ts              # Bus de invalidación (notifyDataChanged/subscribeDataChanged): cualquier mutación dispara refresh en todos los hooks
     │   └── AuthService.ts            # PIN + biometría (SecureStore + LocalAuthentication)
     ├── hooks/                       # Hooks reutilizables de UI
     │   ├── useAccounts.ts
@@ -148,7 +149,7 @@ gastos/
     │   └── security/                  # Pantalla "Ajustes" para PIN y biometría
     │       └── SecuritySettingsScreen.tsx
     ├── navigation/
-    │   └── RootNavigator.tsx
+    │   └── RootNavigator.tsx          # Bottom-tabs + `SwipeContainer` (swipe lateral entre tabs vía PanResponder nativo; gateable desde `App.tsx`)
     ├── types/
     │   └── models.ts                # Tipos compartidos (Account, Expense, etc.)
     ├── utils/

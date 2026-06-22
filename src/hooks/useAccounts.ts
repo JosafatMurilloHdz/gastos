@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { getDatabase } from '../database/connection';
 import { AccountsRepository } from '../repositories/AccountsRepository';
+import { subscribeDataChanged } from '../services/DataSync';
 import type { Account } from '../types/models';
 
 export function useAccounts(): {
@@ -32,6 +33,9 @@ export function useAccounts(): {
       void refresh();
     }, [refresh]),
   );
+
+  // Invalidación global: cuando cualquier servicio muta datos, refresca.
+  useEffect(() => subscribeDataChanged(() => void refresh()), [refresh]);
 
   return { accounts, isLoading, refresh };
 }

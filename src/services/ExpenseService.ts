@@ -2,6 +2,7 @@ import { getDatabase } from '../database/connection';
 import { AccountsRepository } from '../repositories/AccountsRepository';
 import { ConceptsRepository } from '../repositories/ConceptsRepository';
 import { RealExpensesRepository } from '../repositories/RealExpensesRepository';
+import { notifyDataChanged } from './DataSync';
 import { generateId } from '../utils/id';
 import { getTodayISO } from '../utils/date';
 import type { AddExpenseInput, RealExpense } from '../types/models';
@@ -76,6 +77,7 @@ export const ExpenseService = {
     if (!created) {
       throw new Error('No se pudo recuperar el gasto recién creado');
     }
+    notifyDataChanged();
     return created;
   },
 
@@ -120,6 +122,7 @@ export const ExpenseService = {
       deleted = expense;
     });
 
+    if (deleted) notifyDataChanged();
     return deleted;
   },
 };

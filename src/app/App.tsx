@@ -74,7 +74,7 @@ function AuthGate(): React.JSX.Element {
 
   return (
     <View style={[sheet.appContainer, { backgroundColor: colors.bg }]}>
-      <RootNavigator />
+      <RootNavigator swipeEnabled={status !== 'locked'} />
       {status === 'locked' ? <LockScreen /> : null}
     </View>
   );

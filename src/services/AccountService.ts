@@ -2,6 +2,7 @@ import { getDatabase } from '../database/connection';
 import { AccountsRepository } from '../repositories/AccountsRepository';
 import { DepositsRepository } from '../repositories/DepositsRepository';
 import { TransfersRepository } from '../repositories/TransfersRepository';
+import { notifyDataChanged } from './DataSync';
 import { generateId } from '../utils/id';
 import { getTodayISO } from '../utils/date';
 import { InsufficientFundsError } from './ExpenseService';
@@ -32,6 +33,7 @@ export const AccountService = {
         concepto: concepto ?? null,
       });
     });
+    notifyDataChanged();
   },
 
   async transfer(input: TransferInput): Promise<void> {
@@ -81,6 +83,7 @@ export const AccountService = {
         concepto: input.concepto ?? null,
       });
     });
+    notifyDataChanged();
   },
 
   async getTotalSaldo(): Promise<number> {
