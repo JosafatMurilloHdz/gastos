@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../../../theme';
+import { FormField } from '../../../components/FormField';
+import { SmallButton } from '../../../components/SmallButton';
 import { parseAmount } from '../../../utils/currency';
 
 const DAY_LABELS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
@@ -65,30 +67,22 @@ export function RecurringPlanForm({
     <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.accent }]}>
       <Text style={[s.heading, { color: colors.textPrimary }]}>{isEditing ? 'Editar plan recurrente' : 'Nuevo plan recurrente'}</Text>
 
-      <View style={s.field}>
-        <Text style={[s.label, { color: colors.textSecondary }]}>Concepto</Text>
-        <TextInput
-          value={concepto}
-          onChangeText={setConcepto}
-          placeholder="ej. Camión ida"
-          placeholderTextColor={colors.textMuted}
-          style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
-          editable={!isSaving}
-        />
-      </View>
+      <FormField
+        label="Concepto"
+        value={concepto}
+        onChangeText={setConcepto}
+        placeholder="ej. Camión ida"
+        editable={!isSaving}
+      />
 
-      <View style={s.field}>
-        <Text style={[s.label, { color: colors.textSecondary }]}>Monto previsto</Text>
-        <TextInput
-          value={montoText}
-          onChangeText={setMontoText}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-          placeholderTextColor={colors.textMuted}
-          style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
-          editable={!isSaving}
-        />
-      </View>
+      <FormField
+        label="Monto previsto"
+        value={montoText}
+        onChangeText={setMontoText}
+        placeholder="0.00"
+        keyboardType="decimal-pad"
+        editable={!isSaving}
+      />
 
       <View style={s.field}>
         <Text style={[s.label, { color: colors.textSecondary }]}>Días de la semana</Text>
@@ -127,46 +121,27 @@ export function RecurringPlanForm({
 
       <View style={s.actionsRow}>
         {isEditing && onDelete ? (
-          <Pressable
+          <SmallButton
+            label="Eliminar"
+            variant="danger"
             onPress={onDelete}
             disabled={isSaving}
-            accessibilityRole="button"
-            accessibilityLabel="Eliminar plan recurrente"
-            accessibilityState={{ disabled: isSaving }}
-            style={({ pressed }) => [
-              s.deleteButton,
-              { backgroundColor: colors.surfaceAlt, borderColor: colors.danger },
-              pressed && s.pressed,
-            ]}
-          >
-            <Text style={[s.deleteButtonText, { color: colors.danger }]}>Eliminar</Text>
-          </Pressable>
+          />
         ) : null}
-        <Pressable
+        <SmallButton
+          label="Cancelar"
+          variant="secondary"
           onPress={onCancel}
           disabled={isSaving}
-          style={({ pressed }) => [
-            s.cancelButton,
-            { backgroundColor: colors.surfaceAlt },
-            pressed && s.pressed,
-          ]}
-        >
-          <Text style={[s.cancelButtonText, { color: colors.textPrimary }]}>Cancelar</Text>
-        </Pressable>
-        <Pressable
+        />
+        <SmallButton
+          label={isEditing ? 'Actualizar' : 'Guardar'}
+          variant="primary"
           onPress={() => void handleSave()}
           disabled={isSaving}
-          style={({ pressed }) => [
-            s.saveButton,
-            { backgroundColor: colors.accent },
-            pressed && s.pressed,
-            isSaving && s.disabled,
-          ]}
-        >
-          <Text style={[s.saveButtonText, { color: colors.chipActiveText }]}>
-            {isSaving ? '…' : isEditing ? 'Actualizar' : 'Guardar'}
-          </Text>
-        </Pressable>
+          loading={isSaving}
+          style={{ flex: 1 }}
+        />
       </View>
     </View>
   );

@@ -5,13 +5,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Header } from '../../components/Header';
+import { FormField } from '../../components/FormField';
+import { SmallButton } from '../../components/SmallButton';
+import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal';
 import { CatalogItem } from './components/CatalogItem';
 import { useCatalog } from '../../hooks/useCatalog';
 import { CatalogService } from '../../services/CatalogService';
@@ -28,6 +30,7 @@ export function CatalogScreen(): React.JSX.Element {
   const [nombre, setNombre] = useState('');
   const [monto, setMonto] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
   async function handleAdd() {
     const trimmed = nombre.trim();
@@ -69,30 +72,20 @@ export function CatalogScreen(): React.JSX.Element {
   }
 
   function handleDelete(id: string) {
-    Alert.alert(
-      'Eliminar concepto',
-      '¿Eliminar este concepto del catálogo? Los gastos ya registrados no se verán afectados.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await CatalogService.remove(id);
-              await refresh();
-            } catch (err) {
-              Alert.alert(
-                'Error',
-                err instanceof Error
-                  ? err.message
-                  : 'No se pudo eliminar',
-              );
-            }
-          },
-        },
-      ],
-    );
+    setDeleteTarget(id);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    try {
+      await CatalogService.remove(deleteTarget);
+      await refresh();
+    } catch (err) {
+      Alert.alert(
+        'Error',
+        err instanceof Error ? err.message : 'No se pudo eliminar',
+      );
+    }
   }
 
   return (
@@ -114,38 +107,32 @@ export function CatalogScreen(): React.JSX.Element {
 
         <View style={[s.addCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[s.label, { color: colors.textSecondary }]}>Agregar concepto</Text>
-          <TextInput
+          <FormField
+            label="Nombre"
             value={nombre}
             onChangeText={setNombre}
             placeholder="Nombre (ej. Camión, Café)"
-            placeholderTextColor={colors.textMuted}
-            style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
             editable={!isSaving}
           />
           <View style={s.row}>
-            <TextInput
+            <FormField
+              label="Monto sugerido"
               value={monto}
               onChangeText={setMonto}
-              placeholder="Monto sugerido"
-              placeholderTextColor={colors.textMuted}
+              placeholder="0.00"
               keyboardType="decimal-pad"
-              style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }, { flex: 1 }]}
               editable={!isSaving}
+              style={{ flex: 1 }}
             />
-            <Pressable
+            <SmallButton
+              label="Agregar"
               onPress={handleAdd}
+              variant="primary"
               disabled={isSaving}
-              style={({ pressed }) => [
-                s.addButton,
-                { backgroundColor: colors.accent },
-                pressed && s.pressed,
-                isSaving && s.disabled,
-              ]}
-            >
-              <Text style={[s.addButtonText, { color: colors.chipActiveText }]}>
-                {isSaving ? '…' : 'Agregar'}
-              </Text>
-            </Pressable>
+              loading={isSaving}
+              accessibilityHint="Crea el nuevo concepto en el catálogo"
+              style={{ alignSelf: 'stretch' }}
+            />
           </View>
         </View>
 
@@ -164,6 +151,13 @@ export function CatalogScreen(): React.JSX.Element {
           ))
         )}
       </ScrollView>
+      <ConfirmDeleteModal
+        visible={deleteTarget !== null}
+        title="Eliminar concepto"
+        message="¿Eliminar este concepto del catálogo? Los gastos ya registrados no se verán afectados."
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </SafeAreaView>
   );
 }

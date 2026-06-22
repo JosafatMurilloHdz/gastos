@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  FlatList,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -268,77 +268,85 @@ export function HistoryScreen(): React.JSX.Element {
         onBack={() => navigation.navigate('Inicio')}
         right={calendarToggle}
       />
-      <ScrollView contentContainerStyle={s.scroll}>
-        <PeriodSelector
-          value={period}
-          options={HISTORY_PERIODS}
-          onChange={setPeriod}
-        />
-        <DateNavigator
-          label={label}
-          onPrev={handlePrev}
-          onNext={handleNext}
-          onToday={handleToday}
-          isCurrentPeriod={isCurrentPeriod}
-        />
+      <FlatList
+        contentContainerStyle={s.scroll}
+        data={days}
+        keyExtractor={(day) => day}
+        initialNumToRender={12}
+        windowSize={7}
+        ListHeaderComponent={
+          <React.Fragment>
+            <PeriodSelector
+              value={period}
+              options={HISTORY_PERIODS}
+              onChange={setPeriod}
+            />
+            <DateNavigator
+              label={label}
+              onPrev={handlePrev}
+              onNext={handleNext}
+              onToday={handleToday}
+              isCurrentPeriod={isCurrentPeriod}
+            />
 
-        <SummaryCard
-          gastado={summary.gastado}
-          depositado={summary.depositado}
-          neto={summary.neto}
-          prevGastado={prevSummary?.gastado}
-          prevDepositado={prevSummary?.depositado}
-        />
+            <SummaryCard
+              gastado={summary.gastado}
+              depositado={summary.depositado}
+              neto={summary.neto}
+              prevGastado={prevSummary?.gastado}
+              prevDepositado={prevSummary?.depositado}
+            />
 
-        {barChartData && barChartData.length > 0 ? (
-          <BarChart
-            data={barChartData}
-            title={
-              period === 'week'
-                ? 'Gasto diario'
-                : period === 'month'
-                  ? 'Gasto por semana'
-                  : 'Gasto por mes'
-            }
-          />
-        ) : null}
+            {barChartData && barChartData.length > 0 ? (
+              <BarChart
+                data={barChartData}
+                title={
+                  period === 'week'
+                    ? 'Gasto diario'
+                    : period === 'month'
+                      ? 'Gasto por semana'
+                      : 'Gasto por mes'
+                }
+              />
+            ) : null}
 
-        <TopConcepts items={topConceptsState} title="Top conceptos" />
+            <TopConcepts items={topConceptsState} title="Top conceptos" />
 
-        <View style={[s.divider, { borderTopColor: colors.border }]}>
-          <Text style={[s.dividerText, { color: colors.textSecondary }]}>
-            {period === 'day'
-              ? 'Movimientos del día'
-              : period === 'year'
-                ? 'Movimientos por mes'
-                : 'Movimientos'}
-          </Text>
-        </View>
+            <View style={[s.divider, { borderTopColor: colors.border }]}>
+              <Text style={[s.dividerText, { color: colors.textSecondary }]}>
+                {period === 'day'
+                  ? 'Movimientos del día'
+                  : period === 'year'
+                    ? 'Movimientos por mes'
+                    : 'Movimientos'}
+              </Text>
+            </View>
 
-        {isLoading ? (
-          <Text style={[s.empty, { color: colors.textSecondary }]}>Cargando…</Text>
-        ) : days.length === 0 ? (
-          <Text style={[s.empty, { color: colors.textSecondary }]}>
-            Sin movimientos en este período.
-          </Text>
-        ) : (
-          days.map((day) => {
-            const dayMovs = grouped.get(day) ?? [];
-            const summaryDay = summaries.get(day);
-            return (
-              <View key={day} style={s.dayBlock}>
-                <DaySummary fecha={day} summary={summaryDay} />
-                {dayMovs.map((m) => (
-                  <MovementItem
-                    key={`${m.type}-${m.id}`}
-                    movement={m}
-                  />
-                ))}
-              </View>
-            );
-          })
-        )}
-      </ScrollView>
+            {isLoading ? (
+              <Text style={[s.empty, { color: colors.textSecondary }]}>Cargando…</Text>
+            ) : days.length === 0 ? (
+              <Text style={[s.empty, { color: colors.textSecondary }]}>
+                Sin movimientos en este período.
+              </Text>
+            ) : null}
+          </React.Fragment>
+        }
+        renderItem={({ item: day }) => {
+          const dayMovs = grouped.get(day) ?? [];
+          const summaryDay = summaries.get(day);
+          return (
+            <View style={s.dayBlock}>
+              <DaySummary fecha={day} summary={summaryDay} />
+              {dayMovs.map((m) => (
+                <MovementItem
+                  key={`${m.type}-${m.id}`}
+                  movement={m}
+                />
+              ))}
+            </View>
+          );
+        }}
+      />
 
       <Modal
         visible={calendarVisible}

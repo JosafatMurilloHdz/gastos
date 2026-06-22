@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -7,6 +7,7 @@ import { Header } from '../../components/Header';
 import { PeriodSelector } from '../../components/PeriodSelector';
 import { DateNavigator } from '../../components/DateNavigator';
 import { PlanSummaryCard } from '../../components/PlanSummaryCard';
+import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal';
 import { useRecurringPlans } from '../../hooks/useRecurringPlans';
 import { usePlannedVsActual } from '../../hooks/usePlannedVsActual';
 import { PlanningService } from '../../services/PlanningService';
@@ -43,6 +44,7 @@ export function PlannedExpensesScreen(): React.JSX.Element {
   const [refDate, setRefDate] = useState<string>(getTodayISO());
   const [formMode, setFormMode] = useState<'closed' | 'add' | 'edit'>('closed');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
   const range = React.useMemo(
     () => getRangeForPlanPeriod(period, refDate),
@@ -107,26 +109,18 @@ export function PlannedExpensesScreen(): React.JSX.Element {
 
   function handleDelete() {
     if (!editingId) return;
-    Alert.alert(
-      'Eliminar plan',
-      '¿Eliminar este plan recurrente? Los días ya planeados se quitarán del comparativo.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await PlanningService.removeRecurringPlan(editingId);
-              await refreshPlans();
-              closeForm();
-            } catch (err) {
-              Alert.alert('Error', err instanceof Error ? err.message : 'No se pudo eliminar');
-            }
-          },
-        },
-      ],
-    );
+    setDeleteTarget(editingId);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    try {
+      await PlanningService.removeRecurringPlan(deleteTarget);
+      await refreshPlans();
+      closeForm();
+    } catch (err) {
+      Alert.alert('Error', err instanceof Error ? err.message : 'No se pudo eliminar');
+    }
   }
 
   const editingPlan =
@@ -140,130 +134,146 @@ export function PlannedExpensesScreen(): React.JSX.Element {
         title="Plan"
         onBack={() => navigation.navigate('Inicio')}
       />
-      <ScrollView contentContainerStyle={s.scroll}>
-        <PeriodSelector
-          value={period}
-          options={PLAN_PERIODS}
-          onChange={setPeriod}
-        />
-        <DateNavigator
-          label={label}
-          onPrev={handlePrev}
-          onNext={handleNext}
-          onToday={handleToday}
-          isCurrentPeriod={isCurrentPeriod}
-        />
+      <FlatList
+        contentContainerStyle={s.scroll}
+        data={data?.days ?? []}
+        keyExtractor={(item) => item.fecha}
+        initialNumToRender={12}
+        windowSize={7}
+        ListHeaderComponent={
+          <>
+            <PeriodSelector
+              value={period}
+              options={PLAN_PERIODS}
+              onChange={setPeriod}
+            />
+            <DateNavigator
+              label={label}
+              onPrev={handlePrev}
+              onNext={handleNext}
+              onToday={handleToday}
+              isCurrentPeriod={isCurrentPeriod}
+            />
 
-        {data ? (
-          <PlanSummaryCard
-            totalPlaneado={data.totalPlaneado}
-            totalReal={data.totalReal}
-            totalDelta={data.totalDelta}
-            dayCount={data.days.length}
-          />
-        ) : null}
+            {data ? (
+              <PlanSummaryCard
+                totalPlaneado={data.totalPlaneado}
+                totalReal={data.totalReal}
+                totalDelta={data.totalDelta}
+                dayCount={data.days.length}
+              />
+            ) : null}
 
-        <View style={[s.divider, { borderTopColor: colors.border }]}>
-          <Text style={[s.dividerText, { color: colors.textSecondary }]}>Detalle por día</Text>
-        </View>
+            <View style={[s.divider, { borderTopColor: colors.border }]}>
+              <Text style={[s.dividerText, { color: colors.textSecondary }]}>Detalle por día</Text>
+            </View>
 
-        {isLoading ? (
-          <Text style={[s.empty, { color: colors.textSecondary }]}>Cargando…</Text>
-        ) : !data || data.days.length === 0 ? (
-          <Text style={[s.empty, { color: colors.textSecondary }]}>
-            No hay días en este período. Crea un plan recurrente abajo.
-          </Text>
-        ) : (
-          data.days.map((day) => (
-            <DayComparisonCard key={day.fecha} day={day} />
-          ))
-        )}
+            {isLoading ? (
+              <Text style={[s.empty, { color: colors.textSecondary }]}>Cargando…</Text>
+            ) : !data || data.days.length === 0 ? (
+              <Text style={[s.empty, { color: colors.textSecondary }]}>
+                No hay días en este período. Crea un plan recurrente abajo.
+              </Text>
+            ) : null}
+          </>
+        }
+        renderItem={({ item }) => <DayComparisonCard day={item} />}
+        ListFooterComponent={
+          <>
+            <View style={[s.divider, { borderTopColor: colors.border }]}>
+              <Text style={[s.dividerText, { color: colors.textSecondary }]}>Planes recurrentes</Text>
+            </View>
 
-        <View style={[s.divider, { borderTopColor: colors.border }]}>
-          <Text style={[s.dividerText, { color: colors.textSecondary }]}>Planes recurrentes</Text>
-        </View>
-
-        {formMode === 'closed' ? (
-          <Pressable
-            onPress={openAdd}
-            style={({ pressed }) => [
-              s.addPlanButton,
-              { backgroundColor: colors.accent },
-              pressed && s.pressed,
-            ]}
-          >
-            <Text style={[s.addPlanButtonText, { color: colors.chipActiveText }]}>+ Agregar plan recurrente</Text>
-          </Pressable>
-        ) : (
-          <RecurringPlanForm
-            isEditing={formMode === 'edit'}
-            initialConcepto={editingPlan?.concepto}
-            initialMonto={editingPlan?.montoPrevisto}
-            initialDias={editingPlan?.diasSemana}
-            onSave={handleSave}
-            onDelete={formMode === 'edit' ? handleDelete : undefined}
-            onCancel={closeForm}
-          />
-        )}
-
-        {plans.length === 0 ? (
-          <Text style={[s.empty, { color: colors.textSecondary }]}>
-            Aún no tienes planes. Ejemplo: "Camión ida" $24 Lun-Vie.
-          </Text>
-        ) : (
-          plans.map((plan) => {
-            const isExpanded = formMode === 'edit' && editingId === plan.id;
-            return (
+            {formMode === 'closed' ? (
               <Pressable
-                key={plan.id}
-                onPress={() => (isExpanded ? closeForm() : openEdit(plan))}
+                onPress={openAdd}
                 style={({ pressed }) => [
-                  s.planCard,
-                  { backgroundColor: colors.surface, borderColor: isExpanded ? colors.accent : colors.border },
+                  s.addPlanButton,
+                  { backgroundColor: colors.accent },
                   pressed && s.pressed,
                 ]}
               >
-                <View style={s.planHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.planNombre, { color: colors.textPrimary }]}>{plan.concepto}</Text>
-                    <View style={s.planDaysRow}>
-                      {plan.diasSemana.map((d) => (
-                        <View
-                          key={d}
-                          style={[
-                            s.planDayChip,
-                            { backgroundColor: plan.diasSemana.includes(d) ? colors.accent : colors.surfaceAlt },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              s.planDayText,
-                              { color: plan.diasSemana.includes(d) ? colors.chipActiveText : colors.textMuted },
-                            ]}
-                          >
-                            {DAY_SHORT[d]}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                  <Text style={[s.planMonto, { color: colors.accent }]}>
-                    {formatCurrency(plan.montoPrevisto)}
-                  </Text>
-                </View>
+                <Text style={[s.addPlanButtonText, { color: colors.chipActiveText }]}>+ Agregar plan recurrente</Text>
               </Pressable>
-            );
-          })
-        )}
+            ) : (
+              <RecurringPlanForm
+                isEditing={formMode === 'edit'}
+                initialConcepto={editingPlan?.concepto}
+                initialMonto={editingPlan?.montoPrevisto}
+                initialDias={editingPlan?.diasSemana}
+                onSave={handleSave}
+                onDelete={formMode === 'edit' ? handleDelete : undefined}
+                onCancel={closeForm}
+              />
+            )}
 
-        {plans.length > 0 ? (
-          <Text style={[s.footerHint, { color: colors.textMuted }]}>
-            Toca un plan para editarlo o eliminarlo.
-          </Text>
-        ) : null}
+            {plans.length === 0 ? (
+              <Text style={[s.empty, { color: colors.textSecondary }]}>
+                Aún no tienes planes. Ejemplo: "Camión ida" $24 Lun-Vie.
+              </Text>
+            ) : (
+              plans.map((plan) => {
+                const isExpanded = formMode === 'edit' && editingId === plan.id;
+                return (
+                  <Pressable
+                    key={plan.id}
+                    onPress={() => (isExpanded ? closeForm() : openEdit(plan))}
+                    style={({ pressed }) => [
+                      s.planCard,
+                      { backgroundColor: colors.surface, borderColor: isExpanded ? colors.accent : colors.border },
+                      pressed && s.pressed,
+                    ]}
+                  >
+                    <View style={s.planHeader}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[s.planNombre, { color: colors.textPrimary }]}>{plan.concepto}</Text>
+                        <View style={s.planDaysRow}>
+                          {plan.diasSemana.map((d) => (
+                            <View
+                              key={d}
+                              style={[
+                                s.planDayChip,
+                                { backgroundColor: plan.diasSemana.includes(d) ? colors.accent : colors.surfaceAlt },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  s.planDayText,
+                                  { color: plan.diasSemana.includes(d) ? colors.chipActiveText : colors.textMuted },
+                                ]}
+                              >
+                                {DAY_SHORT[d]}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      </View>
+                      <Text style={[s.planMonto, { color: colors.accent }]}>
+                        {formatCurrency(plan.montoPrevisto)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })
+            )}
 
-        <Text style={s.spacer} />
-      </ScrollView>
+            {plans.length > 0 ? (
+              <Text style={[s.footerHint, { color: colors.textMuted }]}>
+                Toca un plan para editarlo o eliminarlo.
+              </Text>
+            ) : null}
+
+            <Text style={s.spacer} />
+          </>
+        }
+      />
+      <ConfirmDeleteModal
+        visible={deleteTarget !== null}
+        title="Eliminar plan"
+        message="¿Eliminar este plan recurrente? Los días ya planeados se quitarán del comparativo."
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </SafeAreaView>
   );
 }

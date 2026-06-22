@@ -99,8 +99,9 @@ gastos/
     │   ├── useSheetSpring.ts         # Hook de Spring con rebote (overshoot) para Sheets
     │   └── useAppLock.tsx            # AuthProvider + estado de bloqueo (capa UI)
     ├── components/                  # UI genérica reutilizable
-    │   ├── Button.tsx
-    │   ├── TextField.tsx
+    │   ├── Button.tsx    │   ├── SmallButton.tsx
+    │   ├── FormField.tsx
+    │   ├── ConfirmDeleteModal.tsx    │   ├── TextField.tsx
     │   ├── Chip.tsx
     │   ├── Header.tsx
     │   ├── PeriodSelector.tsx
