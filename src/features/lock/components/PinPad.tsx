@@ -78,6 +78,8 @@ function PadButton({ label, onPress, variant = 'digit' }: PadButtonProps): React
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       style={({ pressed }) => [
         s.key,
         variant === 'digit' && { backgroundColor: colors.surface, borderColor: colors.border },

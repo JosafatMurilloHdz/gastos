@@ -106,6 +106,9 @@ export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.E
           <Pressable
             onPress={() => void handleDeposit()}
             disabled={isSaving}
+            accessibilityRole="button"
+            accessibilityLabel={`${buttonLabel} saldo a ${ACCOUNT_LABELS[account.tipo]}`}
+            accessibilityState={{ disabled: isSaving }}
             style={({ pressed }) => [s.button, { backgroundColor: colors.accent }, pressed && s.buttonPressed, isSaving && s.buttonDisabled]}
           >
             <Text style={[s.buttonText, { color: colors.chipActiveText }]}>{isSaving ? '…' : buttonLabel}</Text>
@@ -117,6 +120,9 @@ export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.E
               <Pressable
                 key={t.to}
                 onPress={() => openTransferSheet(t.to)}
+                accessibilityRole="button"
+                accessibilityLabel={t.label}
+                accessibilityHint="Abre el formulario de transferencia"
                 style={({ pressed }) => [s.transferChip, { backgroundColor: colors.surfaceAlt }, pressed && s.buttonPressed]}
               >
                 <Text style={[s.transferText, { color: colors.accent }]}>→ {t.label}</Text>

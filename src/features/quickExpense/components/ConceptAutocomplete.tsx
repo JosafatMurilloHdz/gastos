@@ -61,6 +61,9 @@ export function ConceptAutocomplete({
                   onSelectCatalogItem?.(item.montoSugerido);
                   onCommit();
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Concepto del catálogo ${item.nombre}, monto sugerido ${formatCurrency(item.montoSugerido)}`}
+                accessibilityHint="Rellena el concepto y el monto sugerido y continua al siguiente paso."
                 style={({ pressed }) => [
                   s.catalogChip,
                   { backgroundColor: colors.accentMuted },
@@ -88,6 +91,9 @@ export function ConceptAutocomplete({
                   onChange(item.nombre);
                   onCommit();
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Concepto usado antes: ${item.nombre}`}
+                accessibilityHint="Rellena el concepto y continua al siguiente paso."
                 style={({ pressed }) => [
                   s.chip,
                   { backgroundColor: colors.chipBg },

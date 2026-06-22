@@ -25,6 +25,9 @@ export function Header({
           <Pressable
             onPress={onBack}
             hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={backLabel}
+            accessibilityHint="Vuelve a la pantalla anterior"
             style={({ pressed }) => [s.backHit, pressed && s.pressed]}
           >
             <Text style={[s.backText, { color: colors.accent }]}>{backLabel}</Text>

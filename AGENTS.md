@@ -132,10 +132,9 @@ gastos/
     │   │   └── HistoryScreen.tsx
     │   ├── plannedExpenses/
     │   │   ├── PlannedExpensesScreen.tsx
-    │   │   ├── components/
-    │   │   │   ├── DayComparisonCard.tsx
-    │   │   │   └── RecurringPlanForm.tsx
-    │   │   └── PlannedItem.tsx
+    │   │   └── components/
+    │   │       ├── DayComparisonCard.tsx
+    │   │       └── RecurringPlanForm.tsx
     │   ├── dailyComparison/
     │   │   ├── DailyComparisonScreen.tsx
     │   │   └── components/ComparisonRow.tsx

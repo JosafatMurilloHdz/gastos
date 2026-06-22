@@ -54,6 +54,9 @@ export function CatalogItem({
             <Pressable
               onPress={() => void handleSave()}
               disabled={isSaving}
+              accessibilityRole="button"
+              accessibilityLabel="Guardar monto sugerido"
+              accessibilityState={{ disabled: isSaving }}
               style={({ pressed }) => [
                 s.smallButton,
                 { backgroundColor: colors.accent },
@@ -67,6 +70,8 @@ export function CatalogItem({
                 setDraftMonto(item.montoSugerido.toFixed(2));
                 setIsEditing(false);
               }}
+              accessibilityRole="button"
+              accessibilityLabel="Cancelar edición"
               style={({ pressed }) => [
                 s.smallButton,
                 { backgroundColor: colors.surfaceAlt },
@@ -87,12 +92,16 @@ export function CatalogItem({
         <View style={s.actionsRow}>
           <Pressable
             onPress={() => setIsEditing(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Editar monto sugerido"
             style={({ pressed }) => [s.actionChip, { backgroundColor: colors.surfaceAlt }, pressed && s.pressed]}
           >
             <Text style={[s.actionText, { color: colors.textPrimary }]}>Editar monto</Text>
           </Pressable>
           <Pressable
             onPress={() => onDelete(item.id)}
+            accessibilityRole="button"
+            accessibilityLabel="Eliminar concepto del catálogo"
             style={({ pressed }) => [s.actionChip, { backgroundColor: colors.surfaceAlt }, pressed && s.pressed]}
           >
             <Text style={[s.actionText, { color: colors.danger }]}>Eliminar</Text>

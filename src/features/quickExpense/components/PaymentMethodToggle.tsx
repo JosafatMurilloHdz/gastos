@@ -31,6 +31,9 @@ export function PaymentMethodToggle({
             key={opt.key}
             onPress={() => onChange(opt.key)}
             disabled={disabled}
+            accessibilityRole="radio"
+            accessibilityLabel={`Método de pago: ${opt.label}`}
+            accessibilityState={{ checked: isActive, disabled }}
             style={({ pressed }) => [
               s.option,
               isActive && { backgroundColor: colors.chipActiveBg },
@@ -43,6 +46,7 @@ export function PaymentMethodToggle({
                 { color: isActive ? colors.chipActiveText : colors.textSecondary },
                 disabled && s.labelDisabled,
               ]}
+              accessibilityLabel={undefined}
             >
               {opt.label}
             </Text>

@@ -48,6 +48,9 @@ export function AmountKeypad({ value, onChange }: AmountKeypadProps): React.JSX.
             <Pressable
               key={k}
               onPress={() => handleKey(k)}
+              accessibilityRole="button"
+              accessibilityLabel={k === '⌫' ? 'Borrar dígito' : `Dígito ${k}`}
+              hitSlop={4}
               style={({ pressed }) => [
                 s.key,
                 { backgroundColor: colors.surfaceAlt },

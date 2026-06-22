@@ -100,6 +100,9 @@ export function RecurringPlanForm({
                 key={idx}
                 onPress={() => toggleDia(idx)}
                 disabled={isSaving}
+                accessibilityRole="checkbox"
+                accessibilityLabel={`Día ${dayLabel}`}
+                accessibilityState={{ checked: isActive, disabled: isSaving }}
                 style={({ pressed }) => [
                   s.dayChip,
                   { backgroundColor: isActive ? colors.accent : colors.surfaceAlt },
@@ -127,6 +130,9 @@ export function RecurringPlanForm({
           <Pressable
             onPress={onDelete}
             disabled={isSaving}
+            accessibilityRole="button"
+            accessibilityLabel="Eliminar plan recurrente"
+            accessibilityState={{ disabled: isSaving }}
             style={({ pressed }) => [
               s.deleteButton,
               { backgroundColor: colors.surfaceAlt, borderColor: colors.danger },
