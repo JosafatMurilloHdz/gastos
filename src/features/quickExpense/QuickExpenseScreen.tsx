@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -18,16 +19,40 @@ import { ACCOUNT_SHORT_LABELS } from '../../constants';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useDoubleBackToExit } from '../../hooks/useDoubleBackToExit';
 import { Header } from '../../components/Header';
+import { MonthCalendar } from '../../components/MonthCalendar';
 import {
   ExpenseService,
   InsufficientFundsError,
 } from '../../services/ExpenseService';
 import type { AccountType } from '../../types/models';
+import {
+  formatDateLong,
+  getMonthGrid,
+  getTodayISO,
+  isToday,
+  parseISO,
+  type MonthCell,
+} from '../../utils/date';
 import { AmountKeypad } from './components/AmountKeypad';
 import { ConceptAutocomplete } from './components/ConceptAutocomplete';
 import { PaymentMethodToggle } from './components/PaymentMethodToggle';
 
 type Stage = 'concept' | 'amount';
+
+interface DatePickerState {
+  year: number;
+  month: number;
+  grid: MonthCell[];
+}
+
+function buildPickerState(fechaISO: string): DatePickerState {
+  const d = parseISO(fechaISO);
+  return {
+    year: d.getFullYear(),
+    month: d.getMonth(),
+    grid: getMonthGrid(d.getFullYear(), d.getMonth()),
+  };
+}
 
 export function QuickExpenseScreen(): React.JSX.Element {
   useDoubleBackToExit(true);
@@ -38,7 +63,12 @@ export function QuickExpenseScreen(): React.JSX.Element {
   const [amountText, setAmountText] = useState('');
   const [concepto, setConcepto] = useState('');
   const [cuentaTipo, setCuentaTipo] = useState<AccountType>('EFECTIVO');
+  const [fecha, setFecha] = useState<string>(getTodayISO());
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
+  const [datePickerState, setDatePickerState] = useState<DatePickerState | null>(
+    null,
+  );
 
   const monto = useMemo(() => parseAmount(amountText), [amountText]);
   const currentSaldo =
@@ -49,6 +79,40 @@ export function QuickExpenseScreen(): React.JSX.Element {
     setAmountText(montoSugerido.toFixed(2));
   }
 
+  function openDatePicker() {
+    setDatePickerState(buildPickerState(fecha));
+    setDatePickerVisible(true);
+  }
+
+  function handleDatePrev() {
+    setDatePickerState((s) => {
+      if (!s) return s;
+      const d = new Date(s.year, s.month - 1, 1);
+      return {
+        year: d.getFullYear(),
+        month: d.getMonth(),
+        grid: getMonthGrid(d.getFullYear(), d.getMonth()),
+      };
+    });
+  }
+
+  function handleDateNext() {
+    setDatePickerState((s) => {
+      if (!s) return s;
+      const d = new Date(s.year, s.month + 1, 1);
+      return {
+        year: d.getFullYear(),
+        month: d.getMonth(),
+        grid: getMonthGrid(d.getFullYear(), d.getMonth()),
+      };
+    });
+  }
+
+  function handleDateSelect(dateISO: string) {
+    setFecha(dateISO);
+    setDatePickerVisible(false);
+  }
+
   async function handleSubmit() {
     if (!canSubmit) return;
     setIsSubmitting(true);
@@ -57,11 +121,13 @@ export function QuickExpenseScreen(): React.JSX.Element {
         monto,
         concepto: concepto.trim(),
         cuentaTipo,
+        fecha,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setAmountText('');
       setConcepto('');
       setStage('concept');
+      setFecha(getTodayISO());
       await refreshAccounts();
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -97,6 +163,24 @@ export function QuickExpenseScreen(): React.JSX.Element {
               Saldo {ACCOUNT_SHORT_LABELS[cuentaTipo]}: {formatCurrency(currentSaldo)}
             </Text>
           </View>
+
+          <Pressable
+            onPress={openDatePicker}
+            accessibilityRole="button"
+            accessibilityLabel={`Cambiar fecha, actualmente ${formatDateLong(fecha)}${isToday(fecha) ? ' (hoy)' : ''}`}
+            style={({ pressed }) => [
+              s.dateChip,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+              pressed && s.pressed,
+            ]}
+          >
+            <Text style={[s.dateChipText, { color: colors.textPrimary }]}>
+              {isToday(fecha) ? `Hoy · ${formatDateLong(fecha)}` : formatDateLong(fecha)}
+            </Text>
+            <Text style={[s.dateChipHint, { color: colors.textMuted }]}>
+              Tocar para cambiar
+            </Text>
+          </Pressable>
 
           <PaymentMethodToggle
             value={cuentaTipo}
@@ -168,6 +252,49 @@ export function QuickExpenseScreen(): React.JSX.Element {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {datePickerVisible && datePickerState ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setDatePickerVisible(false)}
+        >
+          <Pressable
+            style={[s.dateBackdrop, { backgroundColor: colors.overlay }]}
+            onPress={() => setDatePickerVisible(false)}
+          >
+            <Pressable
+              style={[s.dateSheet, { backgroundColor: colors.surface }]}
+              onPress={(e) => e.stopPropagation()}
+            >
+              <MonthCalendar
+                year={datePickerState.year}
+                month={datePickerState.month}
+                grid={datePickerState.grid}
+                dailyTotals={new Map()}
+                maxTotal={0}
+                selectedDateISO={fecha}
+                onPrevMonth={handleDatePrev}
+                onNextMonth={handleDateNext}
+                onSelectDay={handleDateSelect}
+              />
+              <Pressable
+                onPress={() => setDatePickerVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar selector de fecha"
+                style={({ pressed }) => [
+                  s.closeButton,
+                  { backgroundColor: colors.surfaceAlt },
+                  pressed && s.pressed,
+                ]}
+              >
+                <Text style={[s.closeText, { color: colors.textPrimary }]}>Cerrar</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -197,6 +324,22 @@ const s = StyleSheet.create({
   saldoLabel: {
     ...typography.caption,
     marginTop: spacing.xs,
+  },
+  dateChip: {
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    gap: 2,
+  },
+  dateChipText: {
+    ...typography.body,
+    fontWeight: '700',
+    textTransform: 'capitalize',
+  },
+  dateChipHint: {
+    ...typography.caption,
   },
   conceptBlock: {
     gap: spacing.md,
@@ -229,4 +372,23 @@ const s = StyleSheet.create({
   buttonPressed: {
     opacity: 0.85,
   },
+  dateBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  dateSheet: {
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+  closeButton: {
+    paddingVertical: spacing.md,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+  },
+  closeText: {
+    ...typography.button,
+  },
+  pressed: { opacity: 0.85 },
 });

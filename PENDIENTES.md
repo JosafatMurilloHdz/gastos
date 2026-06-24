@@ -873,7 +873,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### NEC-7 — Mostrar fecha actual en pantalla de "Nuevo gasto"
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆
@@ -896,10 +896,12 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ La pantalla muestra "Hoy, 24 de junio" o similar.
-- ☐ Tocar la fecha abre un picker.
-- ☐ Al cambiar la fecha, el gasto se registra con esa fecha (visible en Historial).
-- ☐ La fecha seleccionada persiste entre renders de la pantalla (state local).
+- ☑ La pantalla muestra "Hoy · Miércoles 24 de junio" (o "Miércoles 24 de junio" si no es hoy) en un chip clickeable.
+- ☑ Tocar la fecha abre un Modal con `MonthCalendar` para elegir cualquier día (mes anterior / siguiente con flechas).
+- ☑ Al cambiar la fecha, el gasto se registra con esa fecha (pasada a `ExpenseService.addExpense`).
+- ☑ La fecha seleccionada persiste entre renders de la pantalla (state local).
+- ☑ Tras un submit exitoso, la fecha vuelve a `getTodayISO()` para que el siguiente gasto arranque limpio.
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -1934,10 +1936,7 @@ Tab muerto visible.
 
 ### UX1-6 — Mostrar fecha actual en Quick Expense
 
-- **Estado:** ⏳ Pendiente
-- **Prioridad:** 🟠 Media
-- **Esfuerzo:** 30 min
-- **Impacto:** ⬆⬆
+- **Estado:** ✅ Completado (cubierto por NEC-7)⬆
 
 **Problema:**  
 El usuario no ve qué fecha está usando.
@@ -2555,6 +2554,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `BUG-1`, `NEC-1` | ✅ Completado | `HistoryService.getMovementsByRange` ya no trunca a 2000. Refactorizado para usar 3 queries indexadas: `RealExpensesRepository.getByDateRange`, `DepositsRepository.getByDateRange` (nuevo), `TransfersRepository.getByDateRange` (nuevo). Aprovecha los índices `idx_*_fecha` ya existentes. `getMovements(limit)` ahora acepta `limit` opcional (sin default). Vista anual y totales ya no se saturan con >2000 movimientos en el período. |
 | 2026-06-24 | `UX1-3`, `MEJ-8` | ✅ Completado | Implementada la edición de gastos. `RealExpensesRepository.updateById` (transaccional, sólo campos editables), `ExpenseService.updateExpense` (reconcilia saldos: reembolso en cuenta vieja + descuento en nueva, o delta en misma cuenta). Nuevo `src/components/EditExpenseSheet.tsx` con concepto, monto, método de pago, fecha (datepicker via `MonthCalendar`) y notas colapsables. `MovementItem` ahora es clickable sólo para `EXPENSE` (depósitos/transferencias siguen read-only; edición de esos en UX2-3). `HistoryScreen` integra el sheet. |
 | 2026-06-24 | `BUG-8` | ✅ Completado | `DataSync.notifyDataChanged` ahora está debounced a 50ms: múltiples mutaciones seguidas coalescen en un solo `dispatchEvent`. Nueva `notifyDataChangedNow()` para casos que necesitan refresh inmediato. Reduce el jank en dispositivos lentos cuando varios hooks se refrescan a la vez. |
+| 2026-06-24 | `NEC-7`, `UX1-6` | ✅ Completado | `QuickExpenseScreen` ahora muestra un chip con la fecha del gasto (por defecto hoy) que abre un `MonthCalendar` modal al tocar. La fecha se pasa a `ExpenseService.addExpense` y se resetea a hoy tras un submit exitoso. |
 
 ---
 
