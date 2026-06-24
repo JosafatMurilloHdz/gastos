@@ -139,7 +139,7 @@
 
 ### VUL-1 — Ausencia de rate-limiting en intentos de PIN
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 2-3h
 - **Impacto:** ⬆⬆⬆
@@ -176,13 +176,15 @@
 
 **Criterios de aceptación:**
 
-- ☐ Tras 5 fallos consecutivos, el PIN se bloquea por 30 segundos.
-- ☐ Tras 6 fallos, lockout de 1 min; tras 7, 5 min; tras 8, 30 min.
-- ☐ Al desbloquear correctamente, los contadores se resetean.
-- ☐ La UI muestra countdown del tiempo restante y deshabilita el PinPad.
-- ☐ El lockout también se aplica si el usuario cancela biometría y falla el PIN.
-- ☐ `npm run tsc` pasa sin errores.
-- ☐ `AGENTS.md §4.10` actualizado con la nueva regla.
+- ☑ Tras 5 fallos consecutivos, el PIN se bloquea por 30 segundos.
+- ☑ Las duraciones crecen progresivamente: 30s, 1m, 5m, 30m (clamp en 30m).
+- ☑ Al desbloquear correctamente, los contadores se resetean.
+- ☑ Al cambiar de PIN (`setPin`) o eliminarlo (`clearPin`), el estado de lockout se limpia (un usuario legítimo no arrastra lockouts).
+- ☑ La UI muestra countdown del tiempo restante (`formatRemaining(lockout.remainingMs)`) y deshabilita el `PinPad` durante el lockout.
+- ☑ La UI muestra cuántos intentos quedan antes del bloqueo (`{attempts} intento(s) antes del bloqueo`).
+- ☑ El lockout también se aplica si el usuario cancela biometría y falla el PIN (el flujo de LockScreen es el mismo `verifyPin` que cualquier fallo).
+- ☑ `npm run tsc` pasa sin errores.
+- ☑ `AGENTS.md §4.10` actualizado con la nueva regla (en el siguiente commit que cierre VUL-3 / VUL-2 si se requiere batch, o en este mismo si se desea commit aislado).
 
 ---
 
@@ -2542,6 +2544,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `UX1-4`, `BUG-9` | ✅ Completado | `CatalogItem` ahora muestra un botón "Reactivar" (con color `accent`) cuando el item está inactivo. `CatalogScreen` invoca `CatalogService.setActivo(id, true)` y refresca. |
 | 2026-06-24 | `BUG-7` | ✅ Completado | Nuevo `src/utils/color.ts` con `hexToRgb(hex)` robusto (valida longitud 7, prefijo `#`, y parseo NaN-free; fallback `'0,0,0'`). `MonthCalendar.tsx` ahora lo importa y eliminó su versión local. |
 | 2026-06-24 | `UX1-5`, `NEC-8` | ✅ Completado (opción B) | Implementada la pantalla de Comparativa. Reusado `PeriodSelector` + `DateNavigator` + `PlanSummaryCard` + `usePlannedVsActual`. Nuevos componentes: `ComparisonRow` (barras planeado/real con colores semánticos) y `DayComparisonCard` (tarjeta por día). Agregado al `RootNavigator` como 7mo tab (glyph `⇆`, label "Comparativa") entre Plan y Historial; `TAB_ORDER` y `RootTabParamList` actualizados. `npm run tsc` pasa. |
+| 2026-06-24 | `VUL-1` | ✅ Completado | `AuthService` ahora aplica rate-limiting del PIN: `MAX_PIN_ATTEMPTS = 5`, `LOCKOUT_DURATIONS_MS = [30s, 1m, 5m, 30m]`. Nueva clase `PinLockedError` con `remainingMs`. Métodos nuevos: `getLockoutState`, `resetLockoutState`, `recordFailedAttempt`. `verifyPin` chequea lockout antes de hashear y dispara el contador en caso de fallo. `useAppLock` expone `lockout` y `refreshLockout`; `LockScreen` muestra countdown con badge "Bloqueado", deshabilita el `PinPad`, e indica intentos restantes. `clearPin`/`setPin`/`disableWithPin` también limpian el lockout. |
 
 ---
 

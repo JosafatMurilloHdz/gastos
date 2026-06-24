@@ -7,6 +7,42 @@ export const PIN_LENGTH = 6;
 const KEY_PIN_SALT = 'auth.pin.salt';
 const KEY_PIN_HASH = 'auth.pin.hash';
 const KEY_BIOMETRIC_ENABLED = 'auth.biometric.enabled';
+const KEY_PIN_ATTEMPTS = 'auth.pin.attempts';
+const KEY_PIN_LOCKED_UNTIL = 'auth.pin.lockedUntil';
+
+/**
+ * Umbrales del rate-limiting del PIN (AGENTS.md §4.10 + PENDIENTES VUL-1).
+ *
+ * - `MAX_PIN_ATTEMPTS` intentos fallidos seguidos disparan un lockout.
+ * - Las duraciones crecen progresivamente: 30s, 1m, 5m, 30m. Luego se
+ *   mantiene en 30m (clamp al último valor del arreglo).
+ * - El `attempts` counter NO se resetea al disparar el lockout, solo al
+ *   ingresar el PIN correcto. Esto permite que la fórmula
+ *   `LOCKOUT_DURATIONS_MS[attempts - MAX_PIN_ATTEMPTS]` crezca: el
+ *   primer lockout usa el índice 0 (30s), el segundo el 1 (1m), etc.
+ *   Si se resetease a 0, todos los lockouts serían de 30s.
+ */
+export const MAX_PIN_ATTEMPTS = 5;
+const LOCKOUT_DURATIONS_MS = [30_000, 60_000, 300_000, 1_800_000] as const;
+
+export class PinLockedError extends Error {
+  constructor(public remainingMs: number) {
+    const seconds = Math.max(1, Math.ceil(remainingMs / 1000));
+    super(`Demasiados intentos. Espera ${seconds} segundos.`);
+    this.name = 'PinLockedError';
+  }
+}
+
+export interface PinLockoutState {
+  /** true si el PIN está bloqueado y no se puede intentar. */
+  locked: boolean;
+  /** Milisegundos restantes del lockout actual (0 si no está bloqueado). */
+  remainingMs: number;
+  /** Intentos fallidos consecutivos desde el último PIN correcto. */
+  attempts: number;
+  /** Cuántos intentos más antes de aplicar el próximo lockout. */
+  attemptsRemaining: number;
+}
 
 export type BiometricKind = 'fingerprint' | 'face' | 'iris' | 'unknown';
 
@@ -102,16 +138,85 @@ export const AuthService = {
     const hash = await hashPin(pin, salt);
     await SecureStore.setItemAsync(KEY_PIN_SALT, salt);
     await SecureStore.setItemAsync(KEY_PIN_HASH, hash);
+    // Resetear el rate-limiting al crear un PIN nuevo: un usuario legítimo
+    // que acaba de configurar su PIN no debería arrastrar lockouts previos.
+    await this.resetLockoutState();
+  },
+
+  /**
+   * Lee el estado de rate-limiting desde SecureStore. NO consulta la red ni
+   * toca SQLite (PENDIENTES VUL-1: defensa contra fuerza bruta local).
+   */
+  async getLockoutState(): Promise<PinLockoutState> {
+    const [attemptsStr, lockedUntilStr] = await Promise.all([
+      SecureStore.getItemAsync(KEY_PIN_ATTEMPTS),
+      SecureStore.getItemAsync(KEY_PIN_LOCKED_UNTIL),
+    ]);
+    const attempts = attemptsStr ? parseInt(attemptsStr, 10) : 0;
+    const lockedUntil = lockedUntilStr ? parseInt(lockedUntilStr, 10) : 0;
+    const remainingMs = lockedUntil > 0 ? Math.max(0, lockedUntil - Date.now()) : 0;
+    return {
+      locked: remainingMs > 0,
+      remainingMs,
+      attempts: Number.isFinite(attempts) ? attempts : 0,
+      attemptsRemaining: Math.max(0, MAX_PIN_ATTEMPTS - (Number.isFinite(attempts) ? attempts : 0)),
+    };
+  },
+
+  async resetLockoutState(): Promise<void> {
+    await Promise.all([
+      SecureStore.deleteItemAsync(KEY_PIN_ATTEMPTS),
+      SecureStore.deleteItemAsync(KEY_PIN_LOCKED_UNTIL),
+    ]);
+  },
+
+  /**
+   * Registra un intento fallido: incrementa `attempts` y, si alcanza el
+   * umbral, dispara un lockout con duración progresiva.
+   *
+   * Importante: NO resetea `attempts` al disparar el lockout. Solo se
+   * resetea con un PIN correcto (`verifyPin` con match → `resetLockoutState`)
+   * o con un cambio de PIN (`setPin`). Esto es lo que permite que la
+   * fórmula `LOCKOUT_DURATIONS_MS[attempts - MAX_PIN_ATTEMPTS]` escale
+   * progresivamente: cada lockout consume un índice más del arreglo.
+   */
+  async recordFailedAttempt(): Promise<void> {
+    const current = await this.getLockoutState();
+    const newAttempts = current.attempts + 1;
+    if (newAttempts >= MAX_PIN_ATTEMPTS) {
+      const idx = Math.min(
+        newAttempts - MAX_PIN_ATTEMPTS,
+        LOCKOUT_DURATIONS_MS.length - 1,
+      );
+      const duration = LOCKOUT_DURATIONS_MS[idx]!;
+      const lockedUntil = Date.now() + duration;
+      await SecureStore.setItemAsync(KEY_PIN_LOCKED_UNTIL, String(lockedUntil));
+    }
+    await SecureStore.setItemAsync(KEY_PIN_ATTEMPTS, String(newAttempts));
   },
 
   async verifyPin(pin: string): Promise<boolean> {
+    // Antes de comparar el hash, chequear lockout. Si está bloqueado, no
+    // gastar CPU en hashear ni permitir el intento.
+    const lockoutState = await this.getLockoutState();
+    if (lockoutState.locked) {
+      throw new PinLockedError(lockoutState.remainingMs);
+    }
+
     const [salt, expectedHash] = await Promise.all([
       SecureStore.getItemAsync(KEY_PIN_SALT),
       SecureStore.getItemAsync(KEY_PIN_HASH),
     ]);
     if (!salt || !expectedHash) return false;
     const actualHash = await hashPin(pin, salt);
-    return actualHash === expectedHash;
+    const ok = actualHash === expectedHash;
+    if (ok) {
+      // PIN correcto: limpiar contadores.
+      await this.resetLockoutState();
+    } else {
+      await this.recordFailedAttempt();
+    }
+    return ok;
   },
 
   async changePin(currentPin: string, newPin: string): Promise<void> {
@@ -135,6 +240,8 @@ export const AuthService = {
       SecureStore.deleteItemAsync(KEY_PIN_SALT),
       SecureStore.deleteItemAsync(KEY_PIN_HASH),
       SecureStore.deleteItemAsync(KEY_BIOMETRIC_ENABLED),
+      SecureStore.deleteItemAsync(KEY_PIN_ATTEMPTS),
+      SecureStore.deleteItemAsync(KEY_PIN_LOCKED_UNTIL),
     ]);
   },
 

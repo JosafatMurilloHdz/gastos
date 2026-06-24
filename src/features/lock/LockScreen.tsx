@@ -12,14 +12,26 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PinDots } from './components/PinDots';
 import { PinPad } from './components/PinPad';
 import { useAppLock } from '../../hooks/useAppLock';
-import { PIN_LENGTH, getBiometricLabel } from '../../services/AuthService';
-import { useTheme, spacing, typography } from '../../theme';
+import { PIN_LENGTH, PinLockedError, getBiometricLabel } from '../../services/AuthService';
+import { useTheme, radii, spacing, typography } from '../../theme';
+
+function formatRemaining(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  if (totalSec >= 60) {
+    const min = Math.floor(totalSec / 60);
+    const sec = totalSec % 60;
+    return sec > 0 ? `${min}m ${sec}s` : `${min}m`;
+  }
+  return `${totalSec}s`;
+}
 
 export function LockScreen(): React.JSX.Element {
   const { colors } = useTheme();
   const {
     biometric,
     isBiometricEnabled,
+    lockout,
+    refreshLockout,
     unlockWithPin,
     unlockWithBiometric,
   } = useAppLock();
@@ -27,6 +39,11 @@ export function LockScreen(): React.JSX.Element {
   const [error, setError] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [showPinFallback, setShowPinFallback] = useState(false);
+  // Tick local para que el countdown de `lockout.remainingMs` se re-renderice
+  // cada segundo mientras la app está en foreground. La fuente de verdad es
+  // `lockout.lockedUntil` (en SecureStore); nosotros solo re-disparamos el
+  // cómputo del provider cada 1s.
+  const [, setTick] = useState(0);
   const shake = useRef(new Animated.Value(0)).current;
   const triedBiometricRef = useRef(false);
 
@@ -100,17 +117,49 @@ export function LockScreen(): React.JSX.Element {
 
   useEffect(() => {
     if (pin.length !== PIN_LENGTH || isVerifying) return;
+    // Si el lockout está activo, ignorar el intento y limpiar el input.
+    // El provider ya tiene `lockout.locked === true` y `PinPad` está
+    // deshabilitado; este es un safety net para entradas en vuelo.
+    if (lockout.locked) {
+      setPin('');
+      return;
+    }
     setIsVerifying(true);
     (async () => {
-      const ok = await unlockWithPin(pin);
-      if (!ok) {
-        triggerError();
-      } else {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      try {
+        const ok = await unlockWithPin(pin);
+        if (!ok) {
+          triggerError();
+        } else {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        }
+      } catch (err) {
+        if (err instanceof PinLockedError) {
+          // Trigger error visual + haptics para que el usuario entienda
+          // que el sistema lo bloqueó, no que escribió mal.
+          triggerError();
+        } else {
+          throw err;
+        }
+      } finally {
+        setIsVerifying(false);
       }
-      setIsVerifying(false);
     })();
-  }, [pin, isVerifying, unlockWithPin]);
+  }, [pin, isVerifying, unlockWithPin, lockout.locked]);
+
+  // Ticker del countdown: cada 1s refresca el provider para que el
+  // `lockout.remainingMs` baje, y al llegar a 0 desbloquea el input.
+  useEffect(() => {
+    if (!lockout.locked) return;
+    const id = setInterval(() => {
+      // Si ya expiró, refrescar el provider (cambia a `locked: false`).
+      if (lockout.remainingMs <= 1000) {
+        void refreshLockout();
+      }
+      setTick((t) => t + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [lockout.locked, lockout.remainingMs, refreshLockout]);
 
   function triggerError() {
     setError(true);
@@ -164,7 +213,18 @@ export function LockScreen(): React.JSX.Element {
           <Text style={[s.brandSubtitle, { color: colors.textSecondary }]}>App bloqueada</Text>
         </View>
 
-        {showPinEntry ? (
+        {lockout.locked ? (
+          <View style={s.lockoutWrap}>
+            <View style={[s.lockoutBadge, { backgroundColor: colors.danger }]}>
+              <Text style={[s.lockoutBadgeText, { color: colors.chipActiveText }]}>
+                Bloqueado
+              </Text>
+            </View>
+            <Text style={[s.lockoutText, { color: colors.textPrimary }]}>
+              Demasiados intentos. Espera {formatRemaining(lockout.remainingMs)} para volver a intentarlo.
+            </Text>
+          </View>
+        ) : showPinEntry ? (
           <Animated.View
             style={[
               s.dotsWrap,
@@ -173,7 +233,11 @@ export function LockScreen(): React.JSX.Element {
           >
             <PinDots length={PIN_LENGTH} filled={pin.length} error={error} />
             <Text style={[s.errorText, { color: colors.textSecondary }]}>
-              {error ? 'PIN incorrecto' : 'Ingresa tu PIN'}
+              {error
+                ? 'PIN incorrecto'
+                : lockout.attempts > 0
+                  ? `PIN incorrecto. ${lockout.attemptsRemaining} intento${lockout.attemptsRemaining === 1 ? '' : 's'} antes del bloqueo.`
+                  : 'Ingresa tu PIN'}
             </Text>
           </Animated.View>
         ) : (
@@ -191,7 +255,7 @@ export function LockScreen(): React.JSX.Element {
             onBiometric={handleBiometric}
             biometricLabel={getBiometricLabel(biometric.kind)}
             showBiometric={showBiometricButton}
-            disabled={isVerifying || !showPinEntry}
+            disabled={isVerifying || !showPinEntry || lockout.locked}
           />
         </View>
 
@@ -261,5 +325,26 @@ const s = StyleSheet.create({
   switchHint: {
     ...typography.caption,
     textAlign: 'center',
+  },
+  lockoutWrap: {
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
+  lockoutBadge: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
+  },
+  lockoutBadgeText: {
+    ...typography.caption,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  lockoutText: {
+    ...typography.body,
+    textAlign: 'center',
+    fontWeight: '600',
   },
 });

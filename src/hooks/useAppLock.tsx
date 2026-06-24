@@ -8,7 +8,14 @@ import React, {
   useState,
 } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
-import { AuthService, PIN_LENGTH, type BiometricCapability } from '../services/AuthService';
+import {
+  AuthService,
+  MAX_PIN_ATTEMPTS,
+  PIN_LENGTH,
+  PinLockedError,
+  type BiometricCapability,
+  type PinLockoutState,
+} from '../services/AuthService';
 
 export type LockStatus = 'loading' | 'noPin' | 'locked' | 'unlocked';
 
@@ -16,6 +23,8 @@ interface AppLockContextValue {
   status: LockStatus;
   biometric: BiometricCapability;
   isBiometricEnabled: boolean;
+  lockout: PinLockoutState;
+  refreshLockout: () => Promise<void>;
   completeSetup: (pin: string, enableBiometric: boolean) => Promise<void>;
   unlockWithPin: (pin: string) => Promise<boolean>;
   unlockWithBiometric: () => Promise<boolean>;
@@ -25,6 +34,13 @@ interface AppLockContextValue {
 }
 
 const AppLockContext = createContext<AppLockContextValue | null>(null);
+
+const INITIAL_LOCKOUT: PinLockoutState = {
+  locked: false,
+  remainingMs: 0,
+  attempts: 0,
+  attemptsRemaining: MAX_PIN_ATTEMPTS,
+};
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -37,16 +53,24 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
     kind: 'unknown',
   });
   const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
+  const [lockout, setLockout] = useState<PinLockoutState>(INITIAL_LOCKOUT);
   const appState = useRef<AppStateStatus>(AppState.currentState);
 
+  const refreshLockout = useCallback(async () => {
+    const next = await AuthService.getLockoutState();
+    setLockout(next);
+  }, []);
+
   const initialize = useCallback(async () => {
-    const [capability, hasPin, biometricFlag] = await Promise.all([
+    const [capability, hasPin, biometricFlag, lockoutState] = await Promise.all([
       AuthService.getBiometricCapability(),
       AuthService.hasPin(),
       AuthService.isBiometricEnabled(),
+      AuthService.getLockoutState(),
     ]);
     setBiometric(capability);
     setIsBiometricEnabled(biometricFlag);
+    setLockout(lockoutState);
     if (!hasPin) {
       setStatus('noPin');
     } else {
@@ -66,9 +90,14 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       if (next === 'background' || next === 'inactive') {
         setStatus((current) => (current === 'unlocked' ? 'locked' : current));
       }
+      // Al volver a foreground, refrescar el lockout: el tiempo restante
+      // puede haber cambiado mientras la app estaba en background.
+      if (next === 'active') {
+        void refreshLockout();
+      }
     });
     return () => subscription.remove();
-  }, []);
+  }, [refreshLockout]);
 
   const completeSetup = useCallback(
     async (pin: string, enableBiometric: boolean) => {
@@ -80,28 +109,42 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
         await AuthService.setBiometricEnabled(false);
         setIsBiometricEnabled(false);
       }
+      await refreshLockout();
       setStatus('unlocked');
     },
-    [biometric.available],
+    [biometric.available, refreshLockout],
   );
 
   const unlockWithPin = useCallback(async (pin: string): Promise<boolean> => {
     if (pin.length !== PIN_LENGTH) return false;
-    const ok = await AuthService.verifyPin(pin);
-    if (ok) {
-      setStatus('unlocked');
+    try {
+      const ok = await AuthService.verifyPin(pin);
+      // Refrescar el lockout (cambió si fue éxito o fallo).
+      await refreshLockout();
+      if (ok) {
+        setStatus('unlocked');
+      }
+      return ok;
+    } catch (err) {
+      // PinLockedError: propagamos estado de lockout al provider.
+      if (err instanceof PinLockedError) {
+        await refreshLockout();
+      }
+      throw err;
     }
-    return ok;
-  }, []);
+  }, [refreshLockout]);
 
   const unlockWithBiometric = useCallback(async (): Promise<boolean> => {
     if (!biometric.available) return false;
     const ok = await AuthService.authenticateWithBiometric('Desbloquear Gastos');
     if (ok) {
       setStatus('unlocked');
+      // PIN correcto implícito: limpiar contadores.
+      await AuthService.resetLockoutState();
+      await refreshLockout();
     }
     return ok;
-  }, [biometric.available]);
+  }, [biometric.available, refreshLockout]);
 
   const setBiometricEnabledAction = useCallback(
     async (enabled: boolean) => {
@@ -117,13 +160,15 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
   const changePinAction = useCallback(
     async (currentPin: string, newPin: string) => {
       await AuthService.changePin(currentPin, newPin);
+      await refreshLockout();
     },
-    [],
+    [refreshLockout],
   );
 
   const disableLockAction = useCallback(async (currentPin: string) => {
     await AuthService.disableWithPin(currentPin);
     setIsBiometricEnabled(false);
+    setLockout(INITIAL_LOCKOUT);
     setStatus('unlocked');
   }, []);
 
@@ -132,6 +177,8 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       status,
       biometric,
       isBiometricEnabled,
+      lockout,
+      refreshLockout,
       completeSetup,
       unlockWithPin,
       unlockWithBiometric,
@@ -143,6 +190,8 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       status,
       biometric,
       isBiometricEnabled,
+      lockout,
+      refreshLockout,
       completeSetup,
       unlockWithPin,
       unlockWithBiometric,
