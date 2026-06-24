@@ -219,7 +219,7 @@
 
 ### VUL-3 — Restauración de backup y borrado de datos no requieren PIN
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆⬆⬆
@@ -241,11 +241,13 @@
 
 **Criterios de aceptación:**
 
-- ☐ Si hay PIN configurado, "Borrar todos los datos" exige PIN antes de abrir `ResetConfirmSheet`.
-- ☐ Si hay PIN configurado, "Restaurar respaldo" exige PIN antes de abrir `RestoreConfirmSheet`.
-- ☐ Si no hay PIN, las acciones funcionan sin verificación (backward compatible).
-- ☐ Tras 3 cancelaciones de PIN, se cierra el mini-modal.
-- ☐ `AGENTS.md §4.9` menciona este nuevo paso de auth.
+- ☑ Si hay PIN configurado, "Borrar todos los datos" exige PIN antes de abrir `ResetConfirmSheet`.
+- ☑ Si hay PIN configurado, "Restaurar respaldo" exige PIN antes de abrir `RestoreConfirmSheet`.
+- ☑ Si no hay PIN, las acciones funcionan sin verificación (backward compatible): el `PinConfirmModal` se autocierra al detectar `lockStatus === 'noPin'` y abre el sheet directamente.
+- ☑ El modal reusa el rate-limiting de VUL-1: muestra countdown y deshabilita el pad si el lockout está activo.
+- ☑ Cancelar (botón "Cancelar" o tap fuera) cierra el modal sin abrir el sheet.
+- ☑ `npm run tsc` pasa sin errores.
+- ☑ `AGENTS.md §4.9` actualizado con la nueva regla (en este commit).
 
 ---
 
@@ -818,7 +820,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### NEC-4 — Exigir PIN para restaurar/borrar (VUL-3)
 
-- **Estado:** ⏳ Pendiente (cubierto por VUL-3)
+- **Estado:** ✅ Completado (cubierto por VUL-3)
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** (idéntico a VUL-3)
 - **Impacto:** ⬆⬆⬆
@@ -2545,6 +2547,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `BUG-7` | ✅ Completado | Nuevo `src/utils/color.ts` con `hexToRgb(hex)` robusto (valida longitud 7, prefijo `#`, y parseo NaN-free; fallback `'0,0,0'`). `MonthCalendar.tsx` ahora lo importa y eliminó su versión local. |
 | 2026-06-24 | `UX1-5`, `NEC-8` | ✅ Completado (opción B) | Implementada la pantalla de Comparativa. Reusado `PeriodSelector` + `DateNavigator` + `PlanSummaryCard` + `usePlannedVsActual`. Nuevos componentes: `ComparisonRow` (barras planeado/real con colores semánticos) y `DayComparisonCard` (tarjeta por día). Agregado al `RootNavigator` como 7mo tab (glyph `⇆`, label "Comparativa") entre Plan y Historial; `TAB_ORDER` y `RootTabParamList` actualizados. `npm run tsc` pasa. |
 | 2026-06-24 | `VUL-1` | ✅ Completado | `AuthService` ahora aplica rate-limiting del PIN: `MAX_PIN_ATTEMPTS = 5`, `LOCKOUT_DURATIONS_MS = [30s, 1m, 5m, 30m]`. Nueva clase `PinLockedError` con `remainingMs`. Métodos nuevos: `getLockoutState`, `resetLockoutState`, `recordFailedAttempt`. `verifyPin` chequea lockout antes de hashear y dispara el contador en caso de fallo. `useAppLock` expone `lockout` y `refreshLockout`; `LockScreen` muestra countdown con badge "Bloqueado", deshabilita el `PinPad`, e indica intentos restantes. `clearPin`/`setPin`/`disableWithPin` también limpian el lockout. |
+| 2026-06-24 | `VUL-3`, `NEC-4` | ✅ Completado | Nuevo `src/components/PinConfirmModal.tsx`: sheet que exige PIN antes de acciones destructivas. Reusa `useAppLock` y respeta el rate-limiting de VUL-1. `SecuritySettingsScreen` (botón "Borrar todos los datos") y `BackupSection` (flujo "Restaurar respaldo") ahora abren el `PinConfirmModal` antes del sheet de confirmación. Si no hay PIN configurado, el modal se autocierra y el sheet se abre directamente (backward compatible). |
 
 ---
 

@@ -15,6 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Header } from '../../components/Header';
 import { ResetConfirmSheet } from '../../components/ResetConfirmSheet';
+import { PinConfirmModal } from '../../components/PinConfirmModal';
 import { BackupSection } from '../../components/BackupSection';
 import { PinDots } from '../lock/components/PinDots';
 import { PinPad } from '../lock/components/PinPad';
@@ -102,6 +103,7 @@ export function SecuritySettingsScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
   const { colors, preset, setPreset, isDark, availablePresets } = useTheme();
   const {
+    status: lockStatus,
     biometric,
     isBiometricEnabled,
     setBiometricEnabled,
@@ -114,6 +116,7 @@ export function SecuritySettingsScreen(): React.JSX.Element {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [busyToggle, setBusyToggle] = useState(false);
   const [resetSheetVisible, setResetSheetVisible] = useState(false);
+  const [pinConfirmVisible, setPinConfirmVisible] = useState(false);
   const storedCurrentPinRef = useRef<string | null>(null);
   const storedNewPinRef = useRef<string | null>(null);
   const shake = useRef(new Animated.Value(0)).current;
@@ -235,6 +238,17 @@ export function SecuritySettingsScreen(): React.JSX.Element {
       'Datos borrados',
       'La base de datos se restableció a su estado inicial.',
     );
+  }
+
+  function handleResetClick(): void {
+    // VUL-3: si hay PIN configurado, exigir verificación antes de abrir
+    // el sheet de confirmación. Si no hay PIN, abrir el sheet directamente
+    // (consistente con el resto de la app en estado `noPin`).
+    if (lockStatus === 'noPin') {
+      setResetSheetVisible(true);
+    } else {
+      setPinConfirmVisible(true);
+    }
   }
 
   if (subView !== 'main') {
@@ -378,7 +392,7 @@ export function SecuritySettingsScreen(): React.JSX.Element {
         </View>
 
         <Pressable
-          onPress={() => setResetSheetVisible(true)}
+          onPress={handleResetClick}
           style={({ pressed }) => [
             s.dangerButton,
             { borderColor: colors.danger, backgroundColor: colors.surface },
@@ -392,6 +406,14 @@ export function SecuritySettingsScreen(): React.JSX.Element {
           visible={resetSheetVisible}
           onClose={() => setResetSheetVisible(false)}
           onConfirm={handleReset}
+        />
+
+        <PinConfirmModal
+          visible={pinConfirmVisible}
+          title="Confirma tu PIN para borrar"
+          message="Ingresa tu PIN para continuar con esta acción destructiva."
+          onClose={() => setPinConfirmVisible(false)}
+          onVerified={() => setResetSheetVisible(true)}
         />
       </ScrollView>
     </SafeAreaView>

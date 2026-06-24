@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
 import { useBackup } from '../hooks/useBackup';
+import { useAppLock } from '../hooks/useAppLock';
 import { RestoreConfirmSheet } from './RestoreConfirmSheet';
+import { PinConfirmModal } from './PinConfirmModal';
 import { BackupService } from '../services/BackupService';
 import type { BackupSummary } from '../types/backup';
 
 export function BackupSection(): React.JSX.Element {
   const { colors } = useTheme();
+  const { status: lockStatus } = useAppLock();
   const {
     isExporting,
     isImporting,
@@ -17,6 +20,7 @@ export function BackupSection(): React.JSX.Element {
     clearError,
   } = useBackup();
   const [restoreVisible, setRestoreVisible] = useState(false);
+  const [pinConfirmVisible, setPinConfirmVisible] = useState(false);
   const [pendingSummary, setPendingSummary] = useState<BackupSummary | null>(null);
 
   const isBusy = isExporting || isImporting;
@@ -62,7 +66,13 @@ export function BackupSection(): React.JSX.Element {
         },
       };
       setPendingSummary(summary);
-      setRestoreVisible(true);
+      // VUL-3: si hay PIN, exigir verificación antes de abrir el sheet.
+      // Si no hay PIN, abrir el sheet directamente.
+      if (lockStatus === 'noPin') {
+        setRestoreVisible(true);
+      } else {
+        setPinConfirmVisible(true);
+      }
     } catch (err) {
       Alert.alert(
         'Archivo no válido',
@@ -156,6 +166,14 @@ export function BackupSection(): React.JSX.Element {
         pendingSummary={pendingSummary}
         onClose={() => setRestoreVisible(false)}
         onConfirm={handleConfirmRestore}
+      />
+
+      <PinConfirmModal
+        visible={pinConfirmVisible}
+        title="Confirma tu PIN para restaurar"
+        message="Ingresa tu PIN para continuar con esta acción destructiva."
+        onClose={() => setPinConfirmVisible(false)}
+        onVerified={() => setRestoreVisible(true)}
       />
     </View>
   );
