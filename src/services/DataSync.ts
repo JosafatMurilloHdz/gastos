@@ -2,7 +2,7 @@
  * DataSync — bus de invalidación global para los hooks de datos.
  *
  * Solución al bug de及时发现: hasta hoy, los hooks (`useAccounts`,
- * `useTodayExpenses`, `useMovements`, `useMovementsByRange`, `useCatalog`,
+ * `useTodayExpenses`, `useMovementsByRange`, `useCatalog`,
  * `usePlannedVsActual`) solo refrescaban con `useFocusEffect` al cambiar
  * de tab — por eso, un depósito en `Cuentas` no se veía en `Historial`
  * hasta que el usuario visitara esa pestaña.

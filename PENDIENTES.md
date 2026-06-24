@@ -825,7 +825,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### NEC-5 — Eliminar código muerto
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 10 min
 - **Impacto:** ⬆
@@ -846,8 +846,8 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ `npm run tsc` pasa sin imports rotos.
-- ☐ `grep -r "useMovements" src/` retorna 0 resultados.
+- ☑ `npm run tsc` pasa sin imports rotos.
+- ☑ `grep -r "useMovements" src/` retorna 0 resultados.
 
 ---
 
@@ -2533,6 +2533,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `NEC-11`, `NEC-12`, `NEC-13`, `NEC-14` | ➕ Plan A + C agregado | Respaldo en la nube sin romper offline-first. Carpeta local + recordatorio. |
 | 2026-06-24 | `MEJ-16`, `MEJ-17` | ➕ Documentación y E2E del Plan A + C | README "Respaldo automático en la nube" + test de `maestro`. |
 | 2026-06-24 | `D-1` | ➕ Plan D marcado como ⏸ Pausado | Plan de referencia de Google Drive nativo; descartado en favor de A + C por romper la garantía offline-first. |
+| 2026-06-24 | `NEC-5` | ✅ Completado | Borrado `src/hooks/useMovements.ts` (dead code) y limpiada referencia en comentario de `DataSync.ts`. |
 
 ---
 
