@@ -361,6 +361,34 @@ cd android
 adb install -r app\build\outputs\apk\release\app-release.apk
 ```
 
+### Prebuild automático (idempotente)
+
+El script `prebuild:android` **no es** un wrapper tonto. Detecta automáticamente si `package.json` o `app.json` cambiaron desde la última ejecución:
+
+- **Si no cambiaron nada** (solo editaste `.tsx`/`.ts`) → el script imprime "Prebuild al día" y termina en ~50 ms. No borra ni regenera nada.
+- **Si cambiaron** (agregaste una dep, tocaste un icono, etc.) → ejecuta `expo prebuild --platform android --clean` y guarda un fingerprint del estado actual.
+
+**Resultado práctico:**
+
+```bash
+# Editas .tsx en Cursor → corres:
+npm run prebuild:android
+#   → "✓ Prebuild al día (sin cambios en package.json ni app.json)."
+
+# Eso significa que puedes ir directo a compilar:
+cd android
+.\gradlew assembleRelease
+
+# O en un solo paso (el más cómodo):
+npm run build:android
+#   → ejecuta prebuild (skip si no hay cambios) + assembleRelease
+#   → APK queda en android/app/build/outputs/apk/release/app-release.apk
+```
+
+**El fingerprint** se guarda en `.prebuild-fingerprint` (en la raíz del proyecto, no se commitea, está en `.gitignore`). Si alguna vez sospechas que la carpeta `android/` está desincronizada, corre `npm run prebuild:android:force` para forzar una regeneración desde cero.
+
+**¿Por qué esto es útil?** Antes tenías que recordar manualmente: "¿cambié `app.json` o agregué una dep? si sí, correr prebuild primero". Ahora puedes correr `npm run build:android` a ciegas — si no hay cambios, no pasa nada; si los hay, se regenera automáticamente.
+
 ### Problemas comunes
 
 | Síntoma                                                         | Causa probable                                  | Solución                                                                                                                             |
@@ -730,15 +758,17 @@ Las dependencias entre capas son estrictas: `features → hooks → services →
 
 ## Scripts
 
-| Comando                    | Descripción                                                               |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `npm start`                | Inicia Metro (servidor de desarrollo, para usar con Expo Go o dev client) |
-| `npm run android`          | Compila y arranca en emulador Android local                               |
-| `npm run ios`              | Compila y arranca en simulador iOS local (requiere macOS)                 |
-| `npm run web`              | Arranca en navegador (no funcional, `expo-sqlite` no soporta web)         |
-| `npm run tsc`              | Verifica tipos sin emitir (TypeScript strict)                             |
-| `npm run apk`              | Genera un APK sideload con EAS Build (perfil `preview`, en la nube)       |
-| `npm run prebuild:android` | Genera la carpeta `android/` para build local con Android Studio          |
+| Comando | Descripción |
+|---|---|
+| `npm start` | Inicia Metro (servidor de desarrollo, para usar con Expo Go o dev client) |
+| `npm run android` | Compila y arranca en emulador Android local |
+| `npm run ios` | Compila y arranca en simulador iOS local (requiere macOS) |
+| `npm run web` | Arranca en navegador (no funcional, `expo-sqlite` no soporta web) |
+| `npm run tsc` | Verifica tipos sin emitir (TypeScript strict) |
+| `npm run apk` | Genera un APK sideload con EAS Build (perfil `preview`, en la nube) |
+| `npm run prebuild:android` | Genera/regenera `android/` (idempotente: solo corre si cambió `package.json` o `app.json`) |
+| `npm run prebuild:android:force` | Igual al anterior pero ignora el fingerprint y siempre corre con `--clean` |
+| `npm run build:android` | Pipeline completo: prebuild idempotente + `assembleRelease`. Es el comando del 99% del tiempo |
 
 ---
 

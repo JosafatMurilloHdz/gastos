@@ -531,7 +531,7 @@ Antes de hacer commit / cerrar PR / dar por terminado un prompt, recorrer mental
 - [ ] **¿Cambié las reglas de negocio (validaciones, mensajes, topes)?** → actualizar AGENTS.md §4.9 + README "Reglas de negocio".
 - [ ] **¿Cambié el flujo de instalación / build / APK?** → actualizar README "Generar el archivo .apk" + sección "Compatibilidad" si aplica.
 - [ ] **¿Cambié el `package` en `app.json` o el `slug`?** → actualizar README "Actualizar la app sin perder los datos" (advierte al usuario que cambiar el package borra datos).
-- [ ] **¿Cambié una dependencia nativa o `app.json` (plugins, package, iconos)?** → recordar que quien compile local debe correr `npm run prebuild:android` y que `android/` NO se commitea. Si agregué un nuevo script de build, actualizar AGENTS.md §8.5.
+- [ ] **¿Cambié una dependencia nativa o `app.json` (plugins, package, iconos)?** → recordar que quien compile local debe correr `npm run prebuild:android` y que `android/` NO se commitea. El script detecta cambios automáticamente (ver §8.6) — no se requiere acción manual extra, solo usar `npm run build:android`. Si agregué un nuevo script de build, actualizar AGENTS.md §8.5.
 - [ ] **¿Cambié permisos del sistema que la app solicita?** → actualizar README "Compatibilidad con Android" (sección "Permisos solicitados").
 - [ ] **¿Agregué un nuevo script en `package.json`?** → actualizar README "Scripts".
 - [ ] **¿Cambié la confirmación destructiva (palabra mágica)?** → actualizar README donde aparezca esa palabra (ej. `BORRAR`, `RESTAURAR`) + AGENTS.md si lo nombra.
@@ -580,6 +580,53 @@ Ambos producen un APK funcionalmente idéntico e instalable en el mismo disposit
 
 > Si modificas código nativo a mano (raro, solo para debugging profundo), esos cambios **no deben** entrar al repo vía `prebuild --clean`. La convención es: prebuild regenera desde `app.json` + deps, nunca commitees la carpeta `android/`.
 
+### 8.6 Prebuild automático e idempotente
+
+El script `prebuild:android` **no es** un wrapper tonto que siempre corre `expo prebuild --clean`. Es un script inteligente (`scripts/prebuild-if-needed.js`) que:
+
+1. Calcula un **fingerprint** (hash SHA-256) de:
+   - `package.json` → solo `dependencies` y `devDependencies` (los cambios a `scripts` no requieren prebuild)
+   - `app.json` → todo el archivo (cualquier cambio afecta la config nativa)
+2. Compara ese fingerprint con el último guardado en `.prebuild-fingerprint` (en la raíz del proyecto, gitignored).
+3. **Si son iguales**: imprime "Prebuild al día" y termina en ~50 ms. No borra ni regenera nada.
+4. **Si son distintos** (o no hay fingerprint previo): corre `expo prebuild --platform android --clean` y guarda el nuevo fingerprint.
+
+**Resultado práctico para el flujo diario:**
+
+```bash
+# Editas .tsx/.ts en Cursor → corres build:
+npm run build:android
+#   → prebuild verifica: "nada cambió, skip" (~50 ms)
+#   → Gradle compila el APK (1-3 min)
+#   → Listo, APK en android/app/build/outputs/apk/release/app-release.apk
+
+# Editas app.json (cambias icono, agregas plugin, etc.) → corres build:
+npm run build:android
+#   → prebuild detecta cambio, regenera android/ desde app.json
+#   → Gradle compila el APK (5-10 min, primera vez)
+#   → Listo
+
+# Haces npm install expo-secure-store → corres build:
+npm run build:android
+#   → prebuild detecta nueva dep, regenera android/
+#   → Gradle compila el APK
+#   → Listo
+```
+
+**Scripts disponibles:**
+
+| Script | Qué hace |
+|---|---|
+| `npm run prebuild:android` | Verifica fingerprint, corre prebuild solo si hay cambios |
+| `npm run prebuild:android:force` | Ignora fingerprint, fuerza prebuild con `--clean` (útil si sospechas que el `android/` está desincronizado) |
+| `npm run build:android` | Pipeline completo: prebuild idempotente + `assembleRelease`. Es lo que usarás el 99% del tiempo |
+
+**Archivo de fingerprint:** `.prebuild-fingerprint` (en la raíz del proyecto, gitignored). Si lo borras manualmente, el próximo `prebuild:android` re-corre desde cero.
+
+**¿Por qué solo `dependencies` y no todo `package.json`?** Los cambios a `scripts`, `name`, `version` u otros campos no afectan la generación nativa. Hashear solo las deps evita falsos positivos (re-prebuilds innecesarios).
+
+**Limitación conocida:** si modificas manualmente archivos dentro de `android/` y luego corres `prebuild:android` con cambios en `package.json`/`app.json`, el prebuild borra tus cambios manuales (porque usa `--clean`). Solución: haz commit de los cambios nativos primero, o usa `expo prebuild --platform android` (sin `--clean`) directamente.
+
 ### 8.4 Firmado del APK
 
 - **EAS Build** (perfil `preview`): EAS genera un keystore automáticamente y firma el APK con él. Apto para sideload. Apto para Play Store si después migras a un keystore propio.
@@ -589,13 +636,15 @@ Ambos producen un APK funcionalmente idéntico e instalable en el mismo disposit
 
 ### 8.5 Scripts de npm del build
 
-| Script                     | Qué hace                                               |
-| -------------------------- | ------------------------------------------------------ |
-| `npm start`                | Metro (desarrollo con Expo Go)                         |
-| `npm run android`          | Compila y arranca en emulador Android local            |
-| `npm run tsc`              | Verifica tipos                                         |
-| `npm run apk`              | EAS Build en la nube (perfil preview → APK)            |
-| `npm run prebuild:android` | Genera/regenera la carpeta `android/` para build local |
+| Script | Qué hace |
+|---|---|
+| `npm start` | Metro (desarrollo con Expo Go) |
+| `npm run android` | Compila y arranca en emulador Android local |
+| `npm run tsc` | Verifica tipos |
+| `npm run apk` | EAS Build en la nube (perfil preview → APK) |
+| `npm run prebuild:android` | Genera/regenera la carpeta `android/` para build local (**idempotente**: ver §8.6) |
+| `npm run prebuild:android:force` | Fuerza el prebuild con `--clean` ignorando el fingerprint |
+| `npm run build:android` | Pipeline completo: prebuild idempotente + `assembleRelease` (ver §8.6) |
 
 > Toda adición, eliminación o cambio de nombre de un script debe reflejarse en el README "Scripts" (ver §7.4).
 
