@@ -471,7 +471,7 @@
 
 ### BUG-3 — `useTodayExpenses` carga datos que nunca se muestran
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado (opción A)
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 10 min (eliminar) o 1h (mostrar la lista)
 - **Impacto:** ⬆
@@ -496,8 +496,8 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación (opción A):**
 
-- ☐ La query `getByDate(getTodayISO())` ya no se ejecuta al entrar a Inicio.
-- ☐ El registro de gastos sigue funcionando correctamente.
+- ☑ La query `getByDate(getTodayISO())` ya no se ejecuta al entrar a Inicio.
+- ☑ El registro de gastos sigue funcionando correctamente (`useAccounts` se sigue refrescando manualmente; otros hooks como `useTodayExpenses` en otros componentes reciben `DataSync`).
 
 **Criterios de aceptación (opción B):**
 
@@ -2537,6 +2537,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `NEC-5` | ✅ Completado | Borrado `src/hooks/useMovements.ts` (dead code) y limpiada referencia en comentario de `DataSync.ts`. |
 | 2026-06-24 | `BUG-4`, `NEC-6` | ✅ Completado | `useRecurringPlans` ahora se suscribe a `DataSync` como los demás hooks de datos. |
 | 2026-06-24 | `BUG-2`, `NEC-2` | ✅ Completado | `ExpenseService.addExpense` ahora captura `fecha` una sola vez y devuelve el objeto creado por `RealExpensesRepository.insert` directamente, eliminando la race condition de medianoche. `deposit`/`transfer` revisados, no son vulnerables. |
+| 2026-06-24 | `BUG-3` | ✅ Completado (opción A) | `QuickExpenseScreen` ya no invoca `useTodayExpenses` (cargaba la query SQL del día sin usar el resultado). `useAccounts` se sigue refrescando manualmente tras submit; el resto se actualiza vía `DataSync`. |
 
 ---
 

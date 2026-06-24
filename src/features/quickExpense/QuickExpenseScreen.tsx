@@ -16,7 +16,6 @@ import { useTheme, radii, spacing, typography } from '../../theme';
 import { formatCurrency, parseAmount } from '../../utils/currency';
 import { ACCOUNT_SHORT_LABELS } from '../../constants';
 import { useAccounts } from '../../hooks/useAccounts';
-import { useTodayExpenses } from '../../hooks/useTodayExpenses';
 import { useDoubleBackToExit } from '../../hooks/useDoubleBackToExit';
 import { Header } from '../../components/Header';
 import {
@@ -34,7 +33,6 @@ export function QuickExpenseScreen(): React.JSX.Element {
   useDoubleBackToExit(true);
   const { colors } = useTheme();
   const { accounts, refresh: refreshAccounts } = useAccounts();
-  const { refresh: refreshToday } = useTodayExpenses();
 
   const [stage, setStage] = useState<Stage>('concept');
   const [amountText, setAmountText] = useState('');
@@ -64,7 +62,7 @@ export function QuickExpenseScreen(): React.JSX.Element {
       setAmountText('');
       setConcepto('');
       setStage('concept');
-      await Promise.all([refreshAccounts(), refreshToday()]);
+      await refreshAccounts();
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const message =
