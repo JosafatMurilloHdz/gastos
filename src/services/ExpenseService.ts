@@ -5,7 +5,7 @@ import { RealExpensesRepository } from '../repositories/RealExpensesRepository';
 import { notifyDataChanged } from './DataSync';
 import { generateId } from '../utils/id';
 import { getTodayISO } from '../utils/date';
-import type { AddExpenseInput, RealExpense } from '../types/models';
+import type { AccountType, AddExpenseInput, RealExpense } from '../types/models';
 
 export class InsufficientFundsError extends Error {
   constructor(public cuentaTipo: string, public saldo: number, public monto: number) {
@@ -107,7 +107,7 @@ export const ExpenseService = {
         );
       }
 
-      // Reversión: al insertar se RESTÓ `monto` del saldo, aquí lo
+      // Reversión: al insertar se RESTó `monto` del saldo, aquí lo
       // SUMAMOS de vuelta. Válido para las 4 cuentas, incluida crédito
       // (deuda vuelve a su valor anterior).
       AccountsRepository.updateSaldo(
@@ -122,5 +122,124 @@ export const ExpenseService = {
 
     if (deleted) notifyDataChanged();
     return deleted;
+  },
+
+  /**
+   * Actualiza un gasto existente. Ajusta los saldos de las cuentas
+   * involucradas según los cambios:
+   *
+   * - Si **cambia la cuenta**: se reembolsa el monto en la cuenta vieja
+   *   y se descuenta en la nueva (con la misma regla que `addExpense`:
+   *   `TARJETA_CREDITO` puede quedar negativa, las otras no).
+   * - Si **no cambia la cuenta pero sí el monto**: se aplica el delta
+   *   al saldo (delta = nuevo - viejo; si es positivo descuenta más,
+   *   si es negativo devuelve saldo).
+   * - Si **no cambia ni la cuenta ni el monto**: solo se actualizan los
+   *   otros campos (concepto, fecha, notas) sin tocar saldos.
+   *
+   * Todo dentro de `withTransactionSync` para garantizar atomicidad.
+   *
+   * @returns El gasto actualizado, o `null` si no existía.
+   */
+  async updateExpense(
+    id: string,
+    fields: {
+      monto?: number;
+      concepto?: string;
+      cuentaTipo?: AccountType;
+      fecha?: string;
+      notas?: string | null;
+    },
+  ): Promise<RealExpense | null> {
+    if (fields.monto !== undefined && !(fields.monto > 0)) {
+      throw new Error('El monto debe ser mayor a 0');
+    }
+    if (fields.concepto !== undefined && fields.concepto.trim().length === 0) {
+      throw new Error('El concepto es obligatorio');
+    }
+
+    const db = await getDatabase();
+    let updated: RealExpense | null = null;
+
+    db.withTransactionSync(() => {
+      const existing = RealExpensesRepository.getById(db, id);
+      if (!existing) return;
+
+      const oldCuenta = existing.cuentaTipo;
+      const newCuenta = fields.cuentaTipo ?? oldCuenta;
+      const oldMonto = existing.monto;
+      const newMonto = fields.monto ?? oldMonto;
+      const cuentaChanged = newCuenta !== oldCuenta;
+      const montoChanged = newMonto !== oldMonto;
+
+      if (cuentaChanged) {
+        // Reembolsar la cuenta vieja: sumar el monto viejo.
+        const oldAccount = AccountsRepository.getByType(db, oldCuenta);
+        if (!oldAccount) {
+          throw new Error(`No existe la cuenta ${oldCuenta}`);
+        }
+        AccountsRepository.updateSaldo(
+          db,
+          oldCuenta,
+          oldAccount.saldo + oldMonto,
+        );
+        // Descontar de la cuenta nueva con las mismas reglas que addExpense.
+        const newAccount = AccountsRepository.getByType(db, newCuenta);
+        if (!newAccount) {
+          throw new Error(`No existe la cuenta ${newCuenta}`);
+        }
+        if (
+          newCuenta !== 'TARJETA_CREDITO' &&
+          newAccount.saldo < newMonto
+        ) {
+          throw new InsufficientFundsError(
+            newCuenta,
+            newAccount.saldo,
+            newMonto,
+          );
+        }
+        AccountsRepository.updateSaldo(
+          db,
+          newCuenta,
+          newAccount.saldo - newMonto,
+        );
+      } else if (montoChanged) {
+        // Misma cuenta: aplicar delta.
+        const account = AccountsRepository.getByType(db, oldCuenta);
+        if (!account) {
+          throw new Error(`No existe la cuenta ${oldCuenta}`);
+        }
+        const delta = newMonto - oldMonto;
+        if (
+          oldCuenta !== 'TARJETA_CREDITO' &&
+          account.saldo < newMonto
+        ) {
+          throw new InsufficientFundsError(oldCuenta, account.saldo, newMonto);
+        }
+        AccountsRepository.updateSaldo(
+          db,
+          oldCuenta,
+          account.saldo - delta,
+        );
+      }
+
+      // Si cambia el concepto, mantener conceptoId sincronizado o setear
+      // a null para que `getConceptSuggestions` no apunte a un id viejo.
+      const updateFields: Parameters<typeof RealExpensesRepository.updateById>[2] = {};
+      if (fields.monto !== undefined) updateFields.monto = fields.monto;
+      if (fields.concepto !== undefined) {
+        updateFields.concepto = fields.concepto.trim();
+        updateFields.conceptoId = null;
+      }
+      if (fields.cuentaTipo !== undefined) updateFields.cuentaTipo = fields.cuentaTipo;
+      if (fields.fecha !== undefined) updateFields.fecha = fields.fecha;
+      if (fields.notas !== undefined) updateFields.notas = fields.notas;
+
+      RealExpensesRepository.updateById(db, id, updateFields);
+      updated = RealExpensesRepository.getById(db, id);
+    });
+
+    if (updated) notifyDataChanged();
+    return updated;
   },
 };

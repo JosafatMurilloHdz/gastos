@@ -1,0 +1,482 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Alert,
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useTheme, radii, spacing, typography } from '../theme';
+import { useSheetSpring } from '../hooks/useSheetSpring';
+import { ExpenseService, InsufficientFundsError } from '../services/ExpenseService';
+import { formatCurrency, parseAmount } from '../utils/currency';
+import { formatDateLong, getTodayISO } from '../utils/date';
+import { ACCOUNT_SHORT_LABELS } from '../constants';
+import type { AccountType, RealExpense } from '../types/models';
+import { PaymentMethodToggle } from '../features/quickExpense/components/PaymentMethodToggle';
+import { AmountKeypad } from '../features/quickExpense/components/AmountKeypad';
+import { MonthCalendar } from './MonthCalendar';
+import {
+  getMonthGrid,
+  parseISO,
+  type MonthCell,
+} from '../utils/date';
+
+export interface EditExpenseSheetProps {
+  visible: boolean;
+  expense: RealExpense | null;
+  onClose: () => void;
+  onSaved: (updated: RealExpense) => void;
+}
+
+type DatePickerState = { year: number; month: number; grid: MonthCell[] };
+
+function buildPickerStateForDate(fechaISO: string): DatePickerState {
+  const d = parseISO(fechaISO);
+  return {
+    year: d.getFullYear(),
+    month: d.getMonth(),
+    grid: getMonthGrid(d.getFullYear(), d.getMonth()),
+  };
+}
+
+export function EditExpenseSheet({
+  visible,
+  expense,
+  onClose,
+  onSaved,
+}: EditExpenseSheetProps): React.JSX.Element {
+  const { colors } = useTheme();
+  const { translateY } = useSheetSpring(visible);
+
+  const [concepto, setConcepto] = useState('');
+  const [amountText, setAmountText] = useState('');
+  const [cuentaTipo, setCuentaTipo] = useState<AccountType>('EFECTIVO');
+  const [fecha, setFecha] = useState<string>(getTodayISO());
+  const [notas, setNotas] = useState<string>('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [datePickerState, setDatePickerState] = useState<DatePickerState | null>(null);
+  const [showNotas, setShowNotas] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (visible && expense) {
+      setConcepto(expense.concepto);
+      setAmountText(expense.monto.toFixed(2));
+      setCuentaTipo(expense.cuentaTipo);
+      setFecha(expense.fecha);
+      setNotas(expense.notas ?? '');
+      setShowNotas(Boolean(expense.notas && expense.notas.length > 0));
+      setError(null);
+      setShowDatePicker(false);
+    }
+  }, [visible, expense]);
+
+  function openDatePicker() {
+    setDatePickerState(buildPickerStateForDate(fecha));
+    setShowDatePicker(true);
+  }
+
+  function handlePrevMonth() {
+    setDatePickerState((s) => {
+      if (!s) return s;
+      const d = new Date(s.year, s.month - 1, 1);
+      return {
+        year: d.getFullYear(),
+        month: d.getMonth(),
+        grid: getMonthGrid(d.getFullYear(), d.getMonth()),
+      };
+    });
+  }
+
+  function handleNextMonth() {
+    setDatePickerState((s) => {
+      if (!s) return s;
+      const d = new Date(s.year, s.month + 1, 1);
+      return {
+        year: d.getFullYear(),
+        month: d.getMonth(),
+        grid: getMonthGrid(d.getFullYear(), d.getMonth()),
+      };
+    });
+  }
+
+  function handleSelectDay(dateISO: string) {
+    setFecha(dateISO);
+    setShowDatePicker(false);
+  }
+
+  async function handleSave() {
+    if (!expense) return;
+    const monto = parseAmount(amountText);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      setError('Ingresa un monto mayor a 0');
+      return;
+    }
+    const conceptoTrim = concepto.trim();
+    if (conceptoTrim.length === 0) {
+      setError('El concepto es obligatorio');
+      return;
+    }
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const updated = await ExpenseService.updateExpense(expense.id, {
+        monto,
+        concepto: conceptoTrim,
+        cuentaTipo,
+        fecha,
+        notas: notas.trim().length > 0 ? notas.trim() : null,
+      });
+      if (!updated) {
+        setError('No se encontró el gasto');
+        return;
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      onSaved(updated);
+      onClose();
+    } catch (err) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      const message =
+        err instanceof InsufficientFundsError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'No se pudo guardar el gasto';
+      setError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  if (!expense) {
+    return <View />;
+  }
+
+  const monto = parseAmount(amountText);
+  const canSubmit = monto > 0 && concepto.trim().length > 0 && !isSubmitting;
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <Pressable
+        style={[s.backdrop, { backgroundColor: colors.overlay }]}
+        onPress={onClose}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={s.flex}
+        >
+          <Animated.View style={{ transform: [{ translateY }] }}>
+            <Pressable
+              style={[s.sheet, { backgroundColor: colors.surface }]}
+              onPress={(e) => e.stopPropagation()}
+            >
+              <View style={[s.handle, { backgroundColor: colors.border }]} />
+              <ScrollView
+                contentContainerStyle={s.scroll}
+                keyboardShouldPersistTaps="handled"
+              >
+                <Text style={[s.title, { color: colors.textPrimary }]}>
+                  Editar gasto
+                </Text>
+
+                <Pressable
+                  onPress={openDatePicker}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Cambiar fecha, actualmente ${formatDateLong(fecha)}`}
+                  style={({ pressed }) => [
+                    s.dateChip,
+                    { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                    pressed && s.pressed,
+                  ]}
+                >
+                  <Text style={[s.dateChipText, { color: colors.textPrimary }]}>
+                    {formatDateLong(fecha)}
+                  </Text>
+                  <Text style={[s.dateChipHint, { color: colors.textMuted }]}>
+                    Tocar para cambiar
+                  </Text>
+                </Pressable>
+
+                <View style={s.field}>
+                  <Text style={[s.label, { color: colors.textSecondary }]}>Concepto</Text>
+                  <TextInput
+                    value={concepto}
+                    onChangeText={setConcepto}
+                    placeholder="Concepto"
+                    placeholderTextColor={colors.textMuted}
+                    style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
+                    autoFocus
+                  />
+                </View>
+
+                <View style={s.field}>
+                  <Text style={[s.label, { color: colors.textSecondary }]}>Método de pago</Text>
+                  <PaymentMethodToggle
+                    value={cuentaTipo}
+                    onChange={setCuentaTipo}
+                    disabled={isSubmitting}
+                  />
+                  <Text style={[s.balanceHint, { color: colors.textMuted }]}>
+                    {`Saldo ${ACCOUNT_SHORT_LABELS[cuentaTipo]} actual`}
+                  </Text>
+                </View>
+
+                <View style={s.field}>
+                  <Text style={[s.label, { color: colors.textSecondary }]}>Monto</Text>
+                  <Text style={[s.amountDisplay, { color: colors.textPrimary }]}>
+                    {formatCurrency(monto)}
+                  </Text>
+                  <AmountKeypad value={amountText} onChange={setAmountText} />
+                </View>
+
+                <Pressable
+                  onPress={() => setShowNotas((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showNotas ? 'Ocultar notas' : 'Agregar notas'}
+                  style={({ pressed }) => [s.toggleRow, pressed && s.pressed]}
+                >
+                  <Text style={[s.toggleText, { color: colors.accent }]}>
+                    {showNotas ? '− Ocultar notas' : '+ Agregar notas'}
+                  </Text>
+                </Pressable>
+                {showNotas ? (
+                  <TextInput
+                    value={notas}
+                    onChangeText={setNotas}
+                    placeholder="Notas opcionales"
+                    placeholderTextColor={colors.textMuted}
+                    multiline
+                    style={[
+                      s.notasInput,
+                      { color: colors.textPrimary, backgroundColor: colors.inputBg, borderColor: colors.border },
+                    ]}
+                  />
+                ) : null}
+
+                {error ? (
+                  <Text style={[s.errorText, { color: colors.danger }]}>{error}</Text>
+                ) : null}
+
+                <View style={s.actions}>
+                  <Pressable
+                    onPress={onClose}
+                    disabled={isSubmitting}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancelar"
+                    style={({ pressed }) => [
+                      s.cancelButton,
+                      { backgroundColor: colors.surfaceAlt },
+                      pressed && s.pressed,
+                    ]}
+                  >
+                    <Text style={[s.cancelText, { color: colors.textPrimary }]}>
+                      Cancelar
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => void handleSave()}
+                    disabled={!canSubmit}
+                    accessibilityRole="button"
+                    accessibilityLabel="Guardar cambios"
+                    accessibilityState={{ disabled: !canSubmit }}
+                    style={({ pressed }) => [
+                      s.saveButton,
+                      { backgroundColor: colors.accent },
+                      pressed && s.pressed,
+                      !canSubmit && s.disabled,
+                    ]}
+                  >
+                    <Text style={[s.saveText, { color: colors.chipActiveText }]}>
+                      {isSubmitting ? 'Guardando…' : 'Guardar'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </ScrollView>
+            </Pressable>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </Pressable>
+
+      {showDatePicker && datePickerState ? (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowDatePicker(false)}
+        >
+          <Pressable
+            style={[s.backdrop, { backgroundColor: colors.overlay }]}
+            onPress={() => setShowDatePicker(false)}
+          >
+            <Pressable
+              style={[s.dateSheet, { backgroundColor: colors.surface }]}
+              onPress={(e) => e.stopPropagation()}
+            >
+              <MonthCalendar
+                year={datePickerState.year}
+                month={datePickerState.month}
+                grid={datePickerState.grid}
+                dailyTotals={new Map()}
+                maxTotal={0}
+                selectedDateISO={fecha}
+                onPrevMonth={handlePrevMonth}
+                onNextMonth={handleNextMonth}
+                onSelectDay={handleSelectDay}
+              />
+              <Pressable
+                onPress={() => setShowDatePicker(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar selector de fecha"
+                style={({ pressed }) => [
+                  s.closeButton,
+                  { backgroundColor: colors.surfaceAlt },
+                  pressed && s.pressed,
+                ]}
+              >
+                <Text style={[s.closeText, { color: colors.textPrimary }]}>Cerrar</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      ) : null}
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  flex: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { flex: 1 },
+  sheet: {
+    borderTopLeftRadius: radii.xxl,
+    borderTopRightRadius: radii.xxl,
+    padding: spacing.lg,
+    maxHeight: '95%',
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    marginBottom: spacing.sm,
+  },
+  scroll: {
+    gap: spacing.md,
+    paddingBottom: spacing.lg,
+  },
+  title: {
+    ...typography.title,
+    textAlign: 'center',
+  },
+  dateChip: {
+    padding: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  dateChipText: {
+    ...typography.body,
+    fontWeight: '700',
+    textTransform: 'capitalize',
+  },
+  dateChipHint: {
+    ...typography.caption,
+  },
+  field: {
+    gap: spacing.xs,
+  },
+  label: {
+    ...typography.caption,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    fontWeight: '700',
+  },
+  input: {
+    ...typography.body,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  balanceHint: {
+    ...typography.caption,
+  },
+  amountDisplay: {
+    fontSize: 36,
+    fontWeight: '800',
+    letterSpacing: -1,
+    textAlign: 'center',
+    marginVertical: spacing.sm,
+  },
+  toggleRow: {
+    paddingVertical: spacing.sm,
+  },
+  toggleText: {
+    ...typography.button,
+  },
+  notasInput: {
+    ...typography.body,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 80,
+    textAlignVertical: 'top',
+  },
+  errorText: {
+    ...typography.caption,
+    fontWeight: '600',
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginTop: spacing.sm,
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: spacing.lg,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+  },
+  cancelText: {
+    ...typography.button,
+  },
+  saveButton: {
+    flex: 1,
+    paddingVertical: spacing.lg,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+  },
+  saveText: {
+    ...typography.button,
+  },
+  pressed: { opacity: 0.85 },
+  disabled: { opacity: 0.4 },
+  dateSheet: {
+    margin: spacing.lg,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+  closeButton: {
+    paddingVertical: spacing.md,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+  },
+  closeText: {
+    ...typography.button,
+  },
+});

@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../../../theme';
 import { formatCurrency } from '../../../utils/currency';
 import { ACCOUNT_LABELS } from '../../../constants';
@@ -8,6 +8,13 @@ import type { Movement } from '../../../types/models';
 
 export interface MovementItemProps {
   movement: Movement;
+  /**
+   * Callback al tap. Si la pantalla provee uno, la fila se vuelve
+   * clickable. UX1-3: por ahora sólo los gastos (`EXPENSE`) son
+   * editables; depósitos y transferencias mantienen su comportamiento
+   * de sólo-lectura (la edición de esos se cubre en UX2-3).
+   */
+  onPress?: () => void;
 }
 
 function getTransferConcept(
@@ -20,13 +27,13 @@ function getTransferConcept(
   return `A ${ACCOUNT_LABELS[movement.destinoTipo]}`;
 }
 
-export function MovementItem({ movement }: MovementItemProps): React.JSX.Element {
+export function MovementItem({ movement, onPress }: MovementItemProps): React.JSX.Element {
   const { colors } = useTheme();
   const dayHint = isToday(movement.fecha) ? 'hoy' : movement.fecha;
   const timeStr = formatTime(movement.createdAt);
 
   if (movement.type === 'EXPENSE') {
-    return (
+    const row = (
       <View style={[s.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={[s.iconWrap, { backgroundColor: colors.dangerMuted }]}>
           <Text style={[s.iconText, { color: colors.danger }]}>−</Text>
@@ -43,6 +50,17 @@ export function MovementItem({ movement }: MovementItemProps): React.JSX.Element
           −{formatCurrency(movement.monto)}
         </Text>
       </View>
+    );
+    if (!onPress) return row;
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Editar gasto ${movement.concepto || 'sin concepto'} de ${formatCurrency(movement.monto)}`}
+        style={({ pressed }) => [pressed && s.pressed]}
+      >
+        {row}
+      </Pressable>
     );
   }
 
@@ -105,4 +123,5 @@ const s = StyleSheet.create({
   concept: { ...typography.body },
   time: { ...typography.caption },
   amount: { ...typography.body, fontWeight: '700' },
+  pressed: { opacity: 0.7 },
 });

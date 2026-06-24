@@ -17,6 +17,7 @@ import { SummaryCard } from '../../components/SummaryCard';
 import { BarChart } from '../../components/BarChart';
 import { TopConcepts } from '../../components/TopConcepts';
 import { MonthCalendar } from '../../components/MonthCalendar';
+import { EditExpenseSheet } from '../../components/EditExpenseSheet';
 import { MovementItem } from './components/MovementItem';
 import { DaySummary } from './components/DaySummary';
 import { useMovementsByRange } from '../../hooks/useMovementsByRange';
@@ -39,6 +40,7 @@ import {
   parseISO,
   toDateISO,
 } from '../../utils/date';
+import type { RealExpense } from '../../types/models';
 import type { RootTabParamList } from '../../navigation/types';
 
 type Nav = BottomTabNavigationProp<RootTabParamList, 'Historial'>;
@@ -101,6 +103,12 @@ export function HistoryScreen(): React.JSX.Element {
   }
 
   const [calendarVisible, setCalendarVisible] = useState(false);
+  // UX1-3: gasto actualmente abierto para edición (tap en `MovementItem`).
+  const [editingExpense, setEditingExpense] = useState<RealExpense | null>(null);
+
+  function handleEditExpense(expense: RealExpense) {
+    setEditingExpense(expense);
+  }
 
   const calendarToggle = (
     <Pressable
@@ -341,6 +349,7 @@ export function HistoryScreen(): React.JSX.Element {
                 <MovementItem
                   key={`${m.type}-${m.id}`}
                   movement={m}
+                  onPress={m.type === 'EXPENSE' ? () => handleEditExpense(m) : undefined}
                 />
               ))}
             </View>
@@ -376,6 +385,13 @@ export function HistoryScreen(): React.JSX.Element {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <EditExpenseSheet
+        visible={editingExpense !== null}
+        expense={editingExpense}
+        onClose={() => setEditingExpense(null)}
+        onSaved={() => setEditingExpense(null)}
+      />
     </SafeAreaView>
   );
 }

@@ -100,7 +100,7 @@ export const RealExpensesRepository = {
     return rows.map(toRealExpense);
   },
 
-  getById(db: SQLiteDatabase, id: string): RealExpense | null {
+    getById(db: SQLiteDatabase, id: string): RealExpense | null {
     const row = db.getFirstSync<RealExpenseRow>(
       `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas
        FROM Gastos_Reales
@@ -108,6 +108,62 @@ export const RealExpensesRepository = {
       [id],
     );
     return row ? toRealExpense(row) : null;
+  },
+
+  /**
+   * Actualiza los campos editables de un gasto real por id. NO toca
+   * `Cuentas.saldo` — la capa de servicio (`ExpenseService.updateExpense`)
+   * es responsable de reconciliar los saldos dentro de una transacción.
+   *
+   * ⚠️ NO usar desde `features/` ni `components/`. El ajuste de saldos
+   *    es una regla de negocio (AGENTS.md §4.9) y DEBE ejecutarse dentro
+   *    de la capa de servicios en una transacción que abarque también
+   *    `AccountsRepository.updateSaldo`.
+   */
+  updateById(
+    db: SQLiteDatabase,
+    id: string,
+    fields: {
+      monto?: number;
+      concepto?: string;
+      conceptoId?: string | null;
+      cuentaTipo?: AccountType;
+      fecha?: string;
+      notas?: string | null;
+    },
+  ): void {
+    const setClauses: string[] = [];
+    const params: (string | number | null)[] = [];
+    if (fields.monto !== undefined) {
+      setClauses.push('monto = ?');
+      params.push(fields.monto);
+    }
+    if (fields.concepto !== undefined) {
+      setClauses.push('concepto = ?');
+      params.push(fields.concepto);
+    }
+    if (fields.conceptoId !== undefined) {
+      setClauses.push('concepto_id = ?');
+      params.push(fields.conceptoId);
+    }
+    if (fields.cuentaTipo !== undefined) {
+      setClauses.push('cuenta_tipo = ?');
+      params.push(fields.cuentaTipo);
+    }
+    if (fields.fecha !== undefined) {
+      setClauses.push('fecha = ?');
+      params.push(fields.fecha);
+    }
+    if (fields.notas !== undefined) {
+      setClauses.push('notas = ?');
+      params.push(fields.notas);
+    }
+    if (setClauses.length === 0) return;
+    params.push(id);
+    db.runSync(
+      `UPDATE Gastos_Reales SET ${setClauses.join(', ')} WHERE id = ?`,
+      params,
+    );
   },
 
   /**

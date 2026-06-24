@@ -1442,10 +1442,7 @@ Con muchos movimientos, encontrar uno específico requiere scroll. No hay búsqu
 
 ### MEJ-8 — Editar gastos reales
 
-- **Estado:** ⏳ Pendiente
-- **Prioridad:** 🟠 Media
-- **Esfuerzo:** 1d
-- **Impacto:** ⬆⬆⬆
+- **Estado:** ✅ Completado (cubierto por UX1-3)
 
 **Problema:**  
 No hay UI para editar un gasto ya creado. Solo se puede eliminar y volver a crear. Error de tipear $24 en vez de $240 requiere rehacer todo.
@@ -1868,7 +1865,7 @@ Recomendación: opción B (long-press en backspace), no rompe el layout.
 
 ### UX1-3 — Editar gastos existentes
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 1d
 - **Impacto:** ⬆⬆⬆
@@ -1895,10 +1892,13 @@ Solo se puede eliminar un gasto y volver a crearlo. Tipear mal es frustrante.
 
 **Criterios de aceptación:**
 
-- ☐ Tocar un gasto abre el sheet de edición.
-- ☐ Se puede editar concepto, monto, cuenta, fecha, notas.
-- ☐ Al cambiar la cuenta, los saldos se ajustan correctamente.
-- ☐ Al cambiar el monto, el delta se aplica al saldo de la cuenta correspondiente.
+- ☑ Tocar un gasto (sólo `EXPENSE`) abre el sheet de edición.
+- ☑ Se puede editar concepto, monto, cuenta, fecha (con datepicker) y notas (opcional, colapsable).
+- ☑ Al cambiar la cuenta, los saldos se ajustan correctamente: reembolso del monto en la cuenta vieja + descuento en la nueva (con regla de `TARJETA_CREDITO` permite saldo negativo).
+- ☑ Al cambiar el monto (misma cuenta), se aplica el delta al saldo de esa cuenta.
+- ☑ Si sólo cambian concepto/fecha/notas, los saldos quedan intactos.
+- ☑ `ExpenseService.updateExpense` corre dentro de `withTransactionSync` (atomicidad).
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -2551,6 +2551,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `VUL-3`, `NEC-4` | ✅ Completado | Nuevo `src/components/PinConfirmModal.tsx`: sheet que exige PIN antes de acciones destructivas. Reusa `useAppLock` y respeta el rate-limiting de VUL-1. `SecuritySettingsScreen` (botón "Borrar todos los datos") y `BackupSection` (flujo "Restaurar respaldo") ahora abren el `PinConfirmModal` antes del sheet de confirmación. Si no hay PIN configurado, el modal se autocierra y el sheet se abre directamente (backward compatible). |
 | 2026-06-24 | `VUL-2` | ✅ Completado | Nuevo `src/utils/crypto.ts` con `constantTimeEqual(a, b)`. `AuthService.verifyPin` ahora usa `constantTimeEqual(actualHash, expectedHash)` en lugar de `===`. Defensa en profundidad contra ataques de temporización sobre el hash del PIN. Tests unitarios pendientes hasta MEJ-1 (Vitest). |
 | 2026-06-24 | `BUG-1`, `NEC-1` | ✅ Completado | `HistoryService.getMovementsByRange` ya no trunca a 2000. Refactorizado para usar 3 queries indexadas: `RealExpensesRepository.getByDateRange`, `DepositsRepository.getByDateRange` (nuevo), `TransfersRepository.getByDateRange` (nuevo). Aprovecha los índices `idx_*_fecha` ya existentes. `getMovements(limit)` ahora acepta `limit` opcional (sin default). Vista anual y totales ya no se saturan con >2000 movimientos en el período. |
+| 2026-06-24 | `UX1-3`, `MEJ-8` | ✅ Completado | Implementada la edición de gastos. `RealExpensesRepository.updateById` (transaccional, sólo campos editables), `ExpenseService.updateExpense` (reconcilia saldos: reembolso en cuenta vieja + descuento en nueva, o delta en misma cuenta). Nuevo `src/components/EditExpenseSheet.tsx` con concepto, monto, método de pago, fecha (datepicker via `MonthCalendar`) y notas colapsables. `MovementItem` ahora es clickable sólo para `EXPENSE` (depósitos/transferencias siguen read-only; edición de esos en UX2-3). `HistoryScreen` integra el sheet. |
 
 ---
 
