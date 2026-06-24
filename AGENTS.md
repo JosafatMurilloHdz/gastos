@@ -138,7 +138,9 @@ gastos/
     │   │       └── RecurringPlanForm.tsx
     │   ├── dailyComparison/
     │   │   ├── DailyComparisonScreen.tsx
-    │   │   └── components/ComparisonRow.tsx
+    │   │   └── components/
+    │   │       ├── ComparisonRow.tsx      # Fila visual con barras planeado/real
+    │   │       └── DayComparisonCard.tsx  # Tarjeta por día (envuelve N ComparisonRow)
     │   ├── lock/                      # Overlay de bloqueo (PIN + biometría)
     │   │   ├── LockScreen.tsx
     │   │   ├── LockSetupGate.tsx

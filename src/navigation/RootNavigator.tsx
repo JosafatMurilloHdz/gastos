@@ -20,6 +20,7 @@ import { PlannedExpensesScreen } from '../features/plannedExpenses';
 import { HistoryScreen } from '../features/history';
 import { CatalogScreen } from '../features/catalog';
 import { SecuritySettingsScreen } from '../features/security/SecuritySettingsScreen';
+import { DailyComparisonScreen } from '../features/dailyComparison';
 import { useTheme } from '../theme';
 import type { RootTabParamList } from './types';
 
@@ -34,6 +35,7 @@ const TAB_ORDER: ReadonlyArray<RootTabParamList[keyof RootTabParamList] extends 
   'Cuentas',
   'Catalogo',
   'Plan',
+  'Comparativa',
   'Historial',
   'Ajustes',
 ] as const;
@@ -280,6 +282,16 @@ export function RootNavigator({
             title: 'Plan',
             tabBarIcon: ({ focused }) => (
               <TabIcon glyph="✓" focused={focused} />
+            ),
+          }}
+        />
+        <Tab.Screen
+          name="Comparativa"
+          component={DailyComparisonScreen}
+          options={{
+            title: 'Comparativa',
+            tabBarIcon: ({ focused }) => (
+              <TabIcon glyph="⇆" focused={focused} />
             ),
           }}
         />

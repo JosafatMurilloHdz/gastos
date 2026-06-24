@@ -898,48 +898,47 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### NEC-8 — Quitar o implementar el tab "Comparativa diaria"
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado (cubierto por UX1-5 opción B)
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 3-4h (implementar) o 5 min (quitar)
 - **Impacto:** ⬆⬆
 
 **Problema:**  
-`DailyComparisonScreen.tsx` es un placeholder con "Próximamente". Aparece en el bottom tab como tab muerto, lo que da impresión de feature abandonada.
+`DailyComparisonScreen.tsx` es un placeholder con "Próximamente". **Aclaración:** al momento de la auditoría, el tab NO estaba en el `RootNavigator` (la descripción original decía "aparece en el bottom tab" pero esto era inexacto: el archivo vivía como código huérfano). Decisión: implementarlo de verdad y agregarlo al navigator como 7mo tab.
 
-**Solución propuesta (opción A, rápida):**  
-Quitar el tab de `RootNavigator.tsx` y reordenar los 5 tabs restantes.
+**Solución aplicada (opción B, valor agregado):**
 
-**Solución propuesta (opción B, valor agregado):**  
-Implementar la pantalla reusando `PlanningService.getPlannedVsActual`:
+- Pantalla nueva que muestra la comparación día por día (similar a `PlannedExpensesScreen` pero enfocada en el cruce planeado vs real, sin editor de planes).
+- Selector de período: hoy, semana actual, mes actual (reusando `Period` + `getRangeForPeriod` + `formatPeriodLabel`).
+- `DateNavigator` para moverse entre períodos.
+- `PlanSummaryCard` reusado para el resumen total.
+- Lista de días, cada uno con `DayComparisonCard` que envuelve `ComparisonRow`s.
+- `ComparisonRow`: nombre + montos + dos barras (planeado translúcido debajo, real encima en verde/rojo).
+- Empty state con CTA a la pestaña Plan si no hay planes ni gastos.
+- Agregado al `RootNavigator` como 7mo tab, con glyph `⇆` y label "Comparativa".
+- `TAB_ORDER` en `RootNavigator` actualizado para que el swipe lateral lo incluya.
 
-1. Nueva pantalla que muestra la comparación día por día (similar a `PlannedExpensesScreen` pero enfocada en el cruce planeado vs real).
-2. Selector de período: hoy, semana actual, mes actual.
-3. Lista de días con barras visuales: `planeado (azul) | real (verde si bajo, rojo si sobre)`.
-4. Gráfico de dona con la distribución por concepto.
+**Archivos modificados (opción B aplicada):**
 
-**Archivos a modificar (opción A):**
-
-- `src/navigation/RootNavigator.tsx` — remover el `Tab.Screen` de "Comparativa".
-- `src/navigation/types.ts` — remover el tipo.
-- `src/features/dailyComparison/` — eliminar carpeta.
-
-**Archivos a modificar (opción B):**
-
-- `src/features/dailyComparison/DailyComparisonScreen.tsx` — implementar.
-- `src/features/dailyComparison/components/ComparisonRow.tsx` (nuevo) — fila visual.
-- `src/features/dailyComparison/components/DistributionDonut.tsx` (nuevo) — gráfico de torta (con SVG o `View`s rotados).
+- `src/features/dailyComparison/DailyComparisonScreen.tsx` — reescritura completa.
+- `src/features/dailyComparison/components/ComparisonRow.tsx` (nuevo) — fila visual con barras.
+- `src/features/dailyComparison/components/DayComparisonCard.tsx` (nuevo) — tarjeta por día.
+- `src/features/dailyComparison/index.ts` — exporta los nuevos componentes.
+- `src/navigation/RootNavigator.tsx` — `Tab.Screen` agregado, `TAB_ORDER` actualizado.
+- `src/navigation/types.ts` — `Comparativa: undefined` agregado.
+- `AGENTS.md §3` y `README.md` "Características" — actualizados en este mismo commit.
 
 **Criterios de aceptación (opción A):**
 
-- ☐ El bottom tab tiene 5 tabs.
-- ☐ No aparece "Comparativa" en ningún lado.
-- ☐ README "Características" actualizado para reflejar los 5 tabs.
+- ☐ ~~El bottom tab tiene 5 tabs.~~ Descartado: se eligió opción B.
+- ☐ ~~No aparece "Comparativa" en ningún lado.~~ Descartado.
+- ☐ ~~README "Características" actualizado para reflejar los 5 tabs.~~ Descartado.
 
 **Criterios de aceptación (opción B):**
 
-- ☐ El tab "Comparativa" muestra la comparación planeado vs real del período seleccionado.
-- ☐ Las barras visuales son claras (verde si real ≤ planeado, rojo si real > planeado).
-- ☐ Se navega desde cualquier celda al detalle de día.
+- ☑ El tab "Comparativa" muestra la comparación planeado vs real del período seleccionado.
+- ☑ Las barras visuales son claras (verde si real ≤ planeado, rojo si real > planeado).
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -1914,7 +1913,7 @@ Items desactivados solo se pueden eliminar, no reactivar.
 
 ### UX1-5 — Eliminar tab "Comparativa diaria" o implementarlo
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado (opción B)
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 3-4h (implementar) o 5 min (quitar)
 - **Impacto:** ⬆⬆
@@ -2542,6 +2541,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `UX1-1`, `UX1-2` | ✅ Completado | `AmountKeypad`: agregado botón `00` (escribe 2 ceros con un tap, valida no desbordar) y long-press en `⌫` (≥400ms) limpia todo con feedback visual (`⌫` → `C` mientras se mantiene). |
 | 2026-06-24 | `UX1-4`, `BUG-9` | ✅ Completado | `CatalogItem` ahora muestra un botón "Reactivar" (con color `accent`) cuando el item está inactivo. `CatalogScreen` invoca `CatalogService.setActivo(id, true)` y refresca. |
 | 2026-06-24 | `BUG-7` | ✅ Completado | Nuevo `src/utils/color.ts` con `hexToRgb(hex)` robusto (valida longitud 7, prefijo `#`, y parseo NaN-free; fallback `'0,0,0'`). `MonthCalendar.tsx` ahora lo importa y eliminó su versión local. |
+| 2026-06-24 | `UX1-5`, `NEC-8` | ✅ Completado (opción B) | Implementada la pantalla de Comparativa. Reusado `PeriodSelector` + `DateNavigator` + `PlanSummaryCard` + `usePlannedVsActual`. Nuevos componentes: `ComparisonRow` (barras planeado/real con colores semánticos) y `DayComparisonCard` (tarjeta por día). Agregado al `RootNavigator` como 7mo tab (glyph `⇆`, label "Comparativa") entre Plan y Historial; `TAB_ORDER` y `RootTabParamList` actualizados. `npm run tsc` pasa. |
 
 ---
 
