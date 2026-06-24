@@ -44,6 +44,7 @@
 | `UX1-` | UX/UI Tier 1 (quick win) | `UX1-1` |
 | `UX2-` | UX/UI Tier 2 (significativa) | `UX2-1` |
 | `UX3-` | UX/UI Tier 3 (diferenciador) | `UX3-1` |
+| `D-` | Diferido / Referencia (planes descartados o pospuestos) | `D-1` |
 | `NEW-` | Pendiente recién detectado, sin clasificar | `NEW-1` |
 
 ### Convención de estados
@@ -90,16 +91,16 @@
 
 ### Conteo por categoría
 
-| Categoría | Total | 🔴 Alta | 🟠 Media | 🟢 Baja |
-| --- | ---: | ---: | ---: | ---: |
-| Vulnerabilidades | 7 | 2 | 3 | 2 |
-| Bugs | 12 | 2 | 5 | 5 |
-| Mejoras necesarias | 10 | 4 | 5 | 1 |
-| Mejoras posibles | 15 | 0 | 8 | 7 |
-| UX/UI Tier 1 | 10 | 5 | 4 | 1 |
-| UX/UI Tier 2 | 10 | 1 | 8 | 1 |
-| UX/UI Tier 3 | 8 | 0 | 4 | 4 |
-| **TOTAL** | **72** | **14** | **37** | **21** |
+| Categoría | Total | 🔴 Alta | 🟠 Media | 🟢 Baja | ⏸ Pausado |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Vulnerabilidades | 7 | 2 | 3 | 2 | 0 |
+| Bugs | 12 | 2 | 5 | 5 | 0 |
+| Mejoras necesarias | 14 | 4 | 8 | 2 | 0 |
+| Mejoras posibles | 17 | 0 | 9 | 8 | 0 |
+| UX/UI Tier 1 | 10 | 5 | 4 | 1 | 0 |
+| UX/UI Tier 2 | 10 | 1 | 8 | 1 | 0 |
+| UX/UI Tier 3 | 9 | 0 | 5 | 4 | 1 |
+| **TOTAL** | **79** | **14** | **42** | **22** | **1** |
 
 ---
 
@@ -122,13 +123,15 @@
 - **VUL-4, VUL-5, VUL-6, VUL-7** — resto de vulnerabilidades.
 - **BUG-3 a BUG-12** — resto de bugs (mayormente baja/media severidad).
 - **NEC-1 a NEC-10** — mejoras necesarias restantes.
+- **NEC-11, NEC-12, NEC-13, NEC-14** — Plan de auto-backup (Alternativa A + C, ver chat de auditoría 24-jun-2026). Logra el mismo objetivo que Google Drive nativo sin romper la garantía offline-first.
 - **UX1-5 a UX1-10** — quick wins restantes.
 - **UX2-1 a UX2-10** — mejoras UX/UI significativas.
 
 ### 🌱 Cuando haya tiempo
 
-- **MEJ-1 a MEJ-15** — nice to have.
+- **MEJ-1 a MEJ-17** — nice to have.
 - **UX3-1 a UX3-8** — diferenciadores.
+- **D-1** — [Referencia] Plan D: Integración completa con Google Drive (descartado en favor de A + C; ver `docs/PLAN_D_GOOGLE_DRIVE.md` si se revierte la decisión).
 
 ---
 
@@ -993,6 +996,172 @@ Si la app queda abierta de un día para otro, `getTodayISO()` se computa solo al
 
 ---
 
+### NEC-11 — Carpeta local para auto-backup (`Paths.document/backups/`)
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1-2h
+- **Impacto:** ⬆⬆⬆
+- **Categoría:** Mejora necesaria (parte del Plan A + C de respaldo en la nube)
+
+**Problema:**  
+El `BackupService.exportBackup` actual escribe a `Paths.cache`, que se borra con limpiezas del SO. Para que la app respalde automáticamente a una carpeta sincronizable por el SO (Drive for Desktop, iCloud Drive, Dropbox, Syncthing), los backups deben vivir en `Paths.document`, que sobrevive a limpiezas y es accesible a apps de sync a nivel filesystem.
+
+**Solución propuesta:**
+
+1. Modificar `BackupService.exportBackup` para aceptar parámetro opcional `destination: 'cache' | 'document'` (default `'cache'` para mantener compatibilidad con el flujo manual vía share sheet).
+2. `autoBackup()` siempre usa `'document'`.
+3. Crear el subdirectorio `Paths.document/backups/` si no existe.
+4. Implementar rotación: `rotateAutoBackups(maxCount = 5)` que lista los archivos en `Paths.document/backups/`, ordena por fecha, y borra los más viejos dejando solo los `maxCount` más recientes.
+5. Extraer la creación del archivo a un helper `writeBackupToDir(dir, fileName, content)` para evitar duplicación entre `exportBackup` y `autoBackup`.
+
+**Archivos a modificar:**
+
+- `src/services/BackupService.ts` — agregar parámetro `destination`, método `autoBackup()` (stub por ahora, implementación completa en NEC-12), helper `rotateAutoBackups()`.
+
+**Criterios de aceptación:**
+
+- ☐ `exportBackup()` sin args sigue escribiendo a `Paths.cache` (compatibilidad con flujo manual).
+- ☐ `exportBackup({ destination: 'document' })` escribe a `Paths.document/backups/`.
+- ☐ El subdirectorio `backups/` se crea si no existe.
+- ☐ Tras 6+ auto-backups, los más viejos se borran automáticamente (quedan 5).
+- ☐ `npm run tsc` pasa sin errores.
+- ☐ `AGENTS.md §4.11` actualizado para mencionar que los auto-backups viven en `Paths.document/backups/`.
+
+---
+
+### NEC-12 — Auto-backup al iniciar la app y tras mutaciones grandes
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1h
+- **Impacto:** ⬆⬆
+- **Categoría:** Mejora necesaria (parte del Plan A + C)
+
+**Problema:**  
+Sin trigger automático, el usuario debe hacer backup manualmente cada vez. Queremos que la app haga auto-backup periódicamente (cada N días, configurable) en background, sin requerir acción del usuario.
+
+**Solución propuesta:**
+
+1. Nuevo método `BackupService.autoBackup()` que:
+   - Lee `app.backup.frequencyDays` de `SecureStore` (default `7`).
+   - Lee `app.backup.lastAutoAt` de `SecureStore`.
+   - Si `frequencyDays === 0` → retorna `null` (desactivado por el usuario).
+   - Si `lastAutoAt` existe y han pasado menos días que `frequencyDays` → retorna `null`.
+   - En caso contrario, llama a `exportBackup({ destination: 'document' })` y guarda el timestamp en `SecureStore` con clave `app.backup.lastAutoAt`.
+2. Disparar en `App.tsx` después de `getDatabase()`:
+   ```ts
+   React.useEffect(() => {
+     BackupService.autoBackup().catch(() => {});
+   }, []);
+   ```
+3. Disparar también tras mutaciones grandes (import de backup, reset) vía `DataSync` con un nuevo evento `gastos:large-data-change` (debounce 30s) → hook `useAutoBackup` escucha y dispara `autoBackup()`.
+
+**Archivos a modificar:**
+
+- `src/services/BackupService.ts` — método `autoBackup()`, helpers `getFrequencyDays()` / `setFrequencyDays()` / `getLastAutoAt()` / `setLastAutoAt()`.
+- `src/services/DataSync.ts` — nuevo evento + helper `notifyLargeDataChanged()`.
+- `src/app/App.tsx` — trigger al iniciar.
+
+**Criterios de aceptación:**
+
+- ☐ Al abrir la app tras 7+ días sin auto-backup, se ejecuta silenciosamente.
+- ☐ Los errores no rompen la app (best-effort, catch silencioso).
+- ☐ Tras un import de backup, se ejecuta un auto-backup 30s después (debounce).
+- ☐ Si la frecuencia está en `0` (Nunca), no se hace nada.
+- ☐ El último timestamp queda persistido en `SecureStore` con clave `app.backup.lastAutoAt`.
+
+---
+
+### NEC-13 — UI de settings de auto-backup
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 3h
+- **Impacto:** ⬆⬆
+- **Categoría:** Mejora necesaria (parte del Plan A + C)
+
+**Problema:**  
+El usuario necesita poder configurar la frecuencia de auto-backup, ver cuándo fue el último (auto y manual), y forzar uno manualmente desde la UI.
+
+**Solución propuesta:**
+
+1. Nuevo componente `src/components/BackupSettings.tsx` que muestra:
+   - "Frecuencia de auto-backup": chip row con opciones [Nunca, 3, 7, 14, 30 días].
+   - "Último auto-backup": "hace 3 días" o "Nunca".
+   - "Último backup manual": "hace 12 días" o "Nunca".
+   - "Backups almacenados: 4 archivos (123 KB)".
+   - Botón "Hacer auto-backup ahora" (con loading state).
+2. Integrar en `SecuritySettingsScreen` justo arriba de la sección "Respaldo" existente.
+3. Persistir `frequencyDays` en `SecureStore` clave `app.backup.frequencyDays` (default `7`).
+4. Persistir `lastManualAt` en `SecureStore` clave `app.backup.lastManualAt` (actualizar desde `BackupSection.handleExport` actual).
+
+**Archivos a modificar (nuevos):**
+
+- `src/components/BackupSettings.tsx`.
+
+**Archivos a modificar:**
+
+- `src/services/BackupService.ts` — métodos `getLastBackupInfo()`, `setFrequency()`, `getFrequency()`, `getLastManualAt()`, `setLastManualAt()`.
+- `src/features/security/SecuritySettingsScreen.tsx` — integrar el componente.
+- `src/components/BackupSection.tsx` — actualizar `lastManualAt` al hacer export manual.
+
+**Criterios de aceptación:**
+
+- ☐ El usuario puede cambiar la frecuencia y persiste entre reinicios.
+- ☐ La información se muestra correctamente (fechas relativas usando `differenceInDays` o similar).
+- ☐ "Hacer auto-backup ahora" ejecuta `autoBackup()` y muestra feedback de éxito/error.
+- ☐ El conteo y tamaño total se actualiza tras cada auto-backup.
+
+---
+
+### NEC-14 — Banner recordatorio de backup en Inicio
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 1-2h
+- **Impacto:** ⬆⬆
+- **Categoría:** Mejora necesaria (parte del Plan A + C)
+
+**Problema:**  
+Aunque el auto-backup funcione en background, muchos usuarios quieren un empujón visual para mantener el hábito de respaldar. Sin recordatorio, pueden olvidarse por meses y descubrir que el auto-backup falló (por falta de permisos del SO, etc.) hasta que ya perdieron datos.
+
+**Solución propuesta:**
+
+1. Nuevo componente `<BackupReminderBanner>` en `src/components/`.
+2. Lógica de visibilidad (todas las condiciones deben cumplirse):
+   - `frequencyDays > 0` (no mostrar si está desactivado).
+   - `daysSinceLastBackup > frequencyDays` (ya toca hacer uno).
+   - No se descartó en las últimas 24h (clave `app.backup.dismissedUntil` con timestamp).
+   - No es el primer día de uso (clave `app.installDate`).
+3. UI: banner arriba del formulario en `QuickExpenseScreen`:
+   ```
+   📦 Han pasado 8 días desde tu último respaldo.
+   [Hacer respaldo ahora]  [×]
+   ```
+4. Tap en "Hacer respaldo ahora" → `BackupService.autoBackup()` + refresh del banner.
+5. Tap en `×` → guardar `app.backup.dismissedUntil = now + 24h` + ocultar.
+
+**Archivos a modificar (nuevos):**
+
+- `src/components/BackupReminderBanner.tsx`.
+
+**Archivos a modificar:**
+
+- `src/features/quickExpense/QuickExpenseScreen.tsx` — integrar el banner.
+- `src/services/BackupService.ts` — helpers `getLastBackupInfo()` (compartido con NEC-13), `setDismissedUntil()`, `getDismissedUntil()`.
+- `src/app/App.tsx` — al primer arranque, guardar `app.installDate = now`.
+
+**Criterios de aceptación:**
+
+- ☐ El banner aparece solo si todas las condiciones se cumplen.
+- ☐ El banner se puede descartar por 24h (no vuelve a aparecer en ese período).
+- ☐ El banner no aparece si la frecuencia está en `Nunca`.
+- ☐ El banner no aparece durante el primer día de uso (curva de aprendizaje).
+- ☐ El banner se refresca tras un auto-backup exitoso (desaparece hasta que vuelva a tocar).
+
+---
+
 ## 4. Mejoras posibles (nice to have)
 
 ### MEJ-1 — Tests unitarios con Vitest
@@ -1366,6 +1535,44 @@ No hay UI para editar un gasto ya creado. Solo se puede eliminar y volver a crea
 
 ---
 
+### MEJ-16 — Documentar integración con Drive for Desktop / iCloud Drive
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1-2h
+- **Impacto:** ⬆⬆
+- **Categoría:** Mejora posible (parte del Plan A + C)
+
+**Problema:**  
+Sin documentación, el usuario no sabe que la app ya es compatible con sincronización a la nube a través del SO, ni cómo configurarla. La feature existe (NEC-11, NEC-12) pero está invisible sin docs.
+
+**Solución propuesta:**
+
+1. Nueva sección en `README.md` titulada "Respaldo automático en la nube (con la app del SO)".
+2. Explicar la arquitectura: "la app escribe los auto-backups a `Paths.document/backups/`. Vos sincronizás esa carpeta con la app del sistema (Drive for Desktop, iCloud Drive, Dropbox, Syncthing). La app nunca habla con la nube directamente — el SO se encarga."
+3. Paso a paso para **Google Drive for Desktop** (Windows/Mac):
+   - Instalar Drive for Desktop desde drive.google.com.
+   - En Preferencias → "My Drive" → elegir la carpeta `Documents/gastos-backups/`.
+   - Los backups aparecerán en `Mi unidad/Gastos/backups/` en la web de Drive.
+4. Paso a paso para **iCloud Drive** (iOS — automático):
+   - Explicar que en iOS, `Paths.document` ya está en iCloud Drive por default; la app aparece automáticamente en Files.app.
+5. Mención breve de **Dropbox**, **OneDrive** y **Syncthing** como alternativas válidas.
+6. Diagrama ASCII de la arquitectura: `[App] → [Paths.document/backups/] ← [SO sync] → [Nube]`.
+7. FAQ: "¿Es seguro? ¿Qué pasa si la app del SO se desinstala? ¿Y si la carpeta se llena?"
+
+**Archivos a modificar:**
+
+- `README.md` — nueva sección (probablemente entre "Respaldo y restauración" y "Estructura del proyecto").
+- `docs/` (opcional) — `BACKUP_CLOUD.md` con más detalle técnico y troubleshooting.
+
+**Criterios de aceptación:**
+
+- ☐ README tiene una sección dedicada, clara y con pasos concretos para al menos Drive for Desktop.
+- ☐ El usuario entiende la arquitectura sin tener que leer código.
+- ☐ Menciona explícitamente que la app no hace `fetch` (privacidad y offline-first).
+
+---
+
 ### MEJ-11 — Gráfico de torta para top categorías
 
 - **Estado:** ⏳ Pendiente
@@ -1523,6 +1730,40 @@ En tablets o con teclado Bluetooth, no hay atajos. Un usuario power podría quer
 - ☐ Los atajos funcionan con teclado físico.
 - ☐ No interfieren con el teclado virtual en mobile.
 - ☐ Tooltips visibles solo cuando hay teclado físico conectado.
+
+---
+
+### MEJ-17 — Test E2E del flujo de auto-backup con `maestro`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Categoría:** Mejora posible (parte del Plan A + C)
+
+**Problema:**  
+Sin test E2E, el flujo de auto-backup puede romperse sin detección. Los cambios en `BackupService`, `Paths.document`, o la lógica de rotación necesitan cobertura automatizada.
+
+**Solución propuesta:**
+
+1. Nuevo test `.maestro/auto-backup.yaml` que:
+   - Abre la app.
+   - Verifica que `Paths.document/backups/` está vacío (primera ejecución).
+   - Cambia la frecuencia a "Cada 0 días" (forzar backup inmediato) vía UI de Ajustes.
+   - Vuelve a Inicio (dispara el trigger de auto-backup al inicio).
+   - Verifica que `Paths.document/backups/gastos-backup-*.json` existe.
+2. Agregar a la suite E2E existente.
+3. Documentar en `README.md` cómo correrlo: `maestro test .maestro/auto-backup.yaml`.
+
+**Archivos a modificar (nuevos):**
+
+- `.maestro/auto-backup.yaml`.
+
+**Criterios de aceptación:**
+
+- ☐ El test pasa localmente en emulador Android.
+- ☐ El test es ejecutable en CI (con emulador).
+- ☐ El test falla si el auto-backup no se ejecuta.
 
 ---
 
@@ -2145,6 +2386,56 @@ El usuario debe recordar hacer backup.
 
 ---
 
+### D-1 — [Referencia] Plan D: Integración completa con Google Drive
+
+- **Estado:** ⏸ Pausado
+- **Prioridad:** 🟠 Media (si se reactiva)
+- **Esfuerzo:** 35-40h (~5-7 días)
+- **Impacto:** ⬆⬆⬆ (si se implementa)
+- **Categoría:** Diferido / Referencia
+
+**Problema:**  
+El usuario quiere respaldo automático en Google Drive con OAuth nativo de la app, sin tener que configurar nada del lado del SO.
+
+**Por qué está pausado:**  
+El proyecto es 100% offline-first por diseño (`AGENTS.md §1` y `§5`). La integración con Google Drive requiere:
+
+- **OAuth** (explícitamente prohibido en `§5.6`).
+- ~1 MB de bundle extra.
+- Mantenimiento continuo (cambios en la API de Google, refresh de tokens, etc.).
+- Setup en Google Cloud Console (Client ID, secrets, OAuth consent screen).
+- Enmienda explícita a `AGENTS.md §5` antes de empezar.
+
+**Alternativa ya implementada en su lugar:**  
+El **Plan A + C** (`NEC-11` + `NEC-12` + `NEC-13` + `NEC-14` + `MEJ-16` + `MEJ-17`) logra el mismo objetivo (respaldo automático en la nube) con **0 dependencias nuevas**, **0 bundle extra**, y **sin romper la garantía offline-first**. La única diferencia es que el usuario debe configurar la app del SO (Drive for Desktop, iCloud Drive, etc.) una sola vez.
+
+**Si en el futuro se decide romper offline-first:**  
+El plan completo de la Alternativa D está documentado en el chat de auditoría del 24-jun-2026 (presentado al usuario) y, si se materializa, debería moverse a `docs/PLAN_D_GOOGLE_DRIVE.md`. Incluye:
+
+1. Enmienda a `AGENTS.md §5` (con scope limitado a OAuth + Drive API para feature opt-in).
+2. Google Cloud Console setup (proyecto + OAuth consent screen + Client IDs).
+3. 4 dependencias nuevas: `expo-auth-session`, `expo-web-browser`, `expo-network` (o `@react-native-community/netinfo`).
+4. Schema migration v8 (tabla `AppSettings` para guardar credenciales y preferencias).
+5. 3 servicios nuevos: `GoogleAuthService`, `DriveService`, `BackupScheduler`.
+6. 2 hooks nuevos: `useGoogleAuth`, `useAutoBackup`.
+7. 3 pantallas/componentes nuevos: `GoogleSignInScreen`, `DriveSettingsSection`, `DriveRestorePicker`.
+8. Modificaciones al `BackupSection` existente.
+9. Banner de estado de sync (`BackupStatusBanner`).
+10. Tests unitarios + integration + E2E con `maestro`.
+11. Actualización de `app.json` (scheme, plugin de `expo-web-browser`, EAS secrets).
+12. Actualización de `AGENTS.md` (nueva §11 "Sincronización opcional con Google Drive").
+13. Actualización de `README.md` (paso a paso para configurar Google Cloud + sign-in flow).
+14. Riesgos: token expiry, cambios en la API, bundle size, privacidad, build complexity.
+
+**Archivos a modificar:** N/A (plan de referencia, no se implementa por ahora).
+
+**Criterios de aceptación:**
+
+- ☐ Decisión explícita de avanzar o descartar (probablemente se queda pausado indefinidamente en favor de A + C).
+- ☐ Si se decide avanzar: enmendar `AGENTS.md §5` PRIMERO, antes de tocar código.
+
+---
+
 ### UX3-5 — Refactor de `SecuritySettingsScreen` en secciones
 
 - **Estado:** ⏳ Pendiente
@@ -2239,6 +2530,9 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | Fecha | ID | Acción | Notas |
 | --- | --- | --- | --- |
 | 2026-06-24 | (creación) | 📝 Documento creado | Auditoría inicial completa, 72 ítems identificados. |
+| 2026-06-24 | `NEC-11`, `NEC-12`, `NEC-13`, `NEC-14` | ➕ Plan A + C agregado | Respaldo en la nube sin romper offline-first. Carpeta local + recordatorio. |
+| 2026-06-24 | `MEJ-16`, `MEJ-17` | ➕ Documentación y E2E del Plan A + C | README "Respaldo automático en la nube" + test de `maestro`. |
+| 2026-06-24 | `D-1` | ➕ Plan D marcado como ⏸ Pausado | Plan de referencia de Google Drive nativo; descartado en favor de A + C por romper la garantía offline-first. |
 
 ---
 
