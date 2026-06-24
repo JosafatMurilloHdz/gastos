@@ -15,6 +15,17 @@
  * - El bus dispara todos los callbacks → todos los hooks refrescan en
  *   tiempo real, sin importar qué tab esté visible.
  *
+ * Debouncing (BUG-8):
+ * - `notifyDataChanged` está debounced a `DEBOUNCE_MS` ms: múltiples
+ *   mutaciones seguidas coalescen en una sola notificación, evitando
+ *   jank en dispositivos lentos cuando varios hooks se refrescan a la
+ *   vez (potencial de N queries SQL por mutación).
+ * - `notifyDataChangedNow` salta el debounce y dispara sincrónicamente.
+ *   Reservado para casos donde se necesita refresh inmediato (ej. test
+ *   o reinicio manual).
+ * - 50 ms es imperceptible para el usuario y suficiente para coalescer
+ *   ráfagas típicas (autocomplete, taps rápidos, batch imports).
+ *
  * Implementación: `EventTarget` está disponible en el runtime de React
  * Native (vía Hermes/JSC) y es suficiente para un bus de pub/sub
  * in-memory. No añade dependencias, no toca SQLite y no va a la red —
@@ -22,6 +33,7 @@
  */
 
 const EVENT_NAME = 'gastos:data-changed';
+const DEBOUNCE_MS = 50;
 
 const target =
   typeof EventTarget !== 'undefined'
@@ -32,13 +44,39 @@ const target =
         removeEventListener: () => {},
       };
 
+let scheduled = false;
+let scheduledTimer: ReturnType<typeof setTimeout> | null = null;
+
+function flush(): void {
+  scheduled = false;
+  if (scheduledTimer !== null) {
+    clearTimeout(scheduledTimer);
+    scheduledTimer = null;
+  }
+  target.dispatchEvent(new Event(EVENT_NAME));
+}
+
 /**
  * Dispara una notificación a todos los hooks suscritos para que
  * refresquen su caché. Llamar tras cualquier mutación exitosa que
  * afecte datos persistentes.
+ *
+ * Debounced a `DEBOUNCE_MS` ms: múltiples llamadas dentro de esa ventana
+ * coalescen en un solo `dispatchEvent` (BUG-8).
  */
 export function notifyDataChanged(): void {
-  target.dispatchEvent(new Event(EVENT_NAME));
+  if (scheduled) return;
+  scheduled = true;
+  scheduledTimer = setTimeout(flush, DEBOUNCE_MS);
+}
+
+/**
+ * Variante sincrónica de `notifyDataChanged`. Útil cuando se necesita
+ * que los hooks refresquen inmediatamente (ej. tras una mutación que
+ * rompe la continuidad visual si se difiere).
+ */
+export function notifyDataChangedNow(): void {
+  flush();
 }
 
 /**

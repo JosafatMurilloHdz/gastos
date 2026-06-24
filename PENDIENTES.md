@@ -636,7 +636,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### BUG-8 — `DataSync` dispara N queries SQL por mutación
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆
@@ -667,9 +667,11 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ 10 mutaciones seguidas disparan 1 sola notificación.
-- ☐ Mutaciones individuales (separadas por >50ms) siguen disparando 1 notificación cada una.
-- ☐ No hay regresión en tiempo de respuesta percibido (50ms es imperceptible).
+- ☑ `notifyDataChanged` ahora está debounced a `DEBOUNCE_MS = 50` ms. Múltiples llamadas seguidas coalescen en un solo `dispatchEvent`.
+- ☑ Mutaciones individuales (separadas por >50ms) siguen disparando 1 notificación cada una (el timer se libera y se rearma en la próxima llamada).
+- ☑ Nueva función `notifyDataChangedNow()` salta el debounce y dispara sincrónicamente. Reservada para casos puntuales de refresh inmediato.
+- ☑ No hay regresión en tiempo de respuesta percibido: 50ms es imperceptible para el usuario y suficiente para coalescer ráfagas típicas (autocomplete, taps rápidos).
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -2552,6 +2554,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `VUL-2` | ✅ Completado | Nuevo `src/utils/crypto.ts` con `constantTimeEqual(a, b)`. `AuthService.verifyPin` ahora usa `constantTimeEqual(actualHash, expectedHash)` en lugar de `===`. Defensa en profundidad contra ataques de temporización sobre el hash del PIN. Tests unitarios pendientes hasta MEJ-1 (Vitest). |
 | 2026-06-24 | `BUG-1`, `NEC-1` | ✅ Completado | `HistoryService.getMovementsByRange` ya no trunca a 2000. Refactorizado para usar 3 queries indexadas: `RealExpensesRepository.getByDateRange`, `DepositsRepository.getByDateRange` (nuevo), `TransfersRepository.getByDateRange` (nuevo). Aprovecha los índices `idx_*_fecha` ya existentes. `getMovements(limit)` ahora acepta `limit` opcional (sin default). Vista anual y totales ya no se saturan con >2000 movimientos en el período. |
 | 2026-06-24 | `UX1-3`, `MEJ-8` | ✅ Completado | Implementada la edición de gastos. `RealExpensesRepository.updateById` (transaccional, sólo campos editables), `ExpenseService.updateExpense` (reconcilia saldos: reembolso en cuenta vieja + descuento en nueva, o delta en misma cuenta). Nuevo `src/components/EditExpenseSheet.tsx` con concepto, monto, método de pago, fecha (datepicker via `MonthCalendar`) y notas colapsables. `MovementItem` ahora es clickable sólo para `EXPENSE` (depósitos/transferencias siguen read-only; edición de esos en UX2-3). `HistoryScreen` integra el sheet. |
+| 2026-06-24 | `BUG-8` | ✅ Completado | `DataSync.notifyDataChanged` ahora está debounced a 50ms: múltiples mutaciones seguidas coalescen en un solo `dispatchEvent`. Nueva `notifyDataChangedNow()` para casos que necesitan refresh inmediato. Reduce el jank en dispositivos lentos cuando varios hooks se refrescan a la vez. |
 
 ---
 
