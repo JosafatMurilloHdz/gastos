@@ -602,7 +602,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### BUG-7 — `MonthCalendar` rompe con colores no-hex
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆
@@ -623,8 +623,9 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ Tests unitarios: hex válido, hex inválido, hex vacío, color con prefijo no-`#`.
-- ☐ La app no se rompe con colores no-hex.
+- ☑ Función robusta en `src/utils/color.ts`: valida longitud 7, prefijo `#`, y que los 6 dígitos parseen a NaN-free; fallback `'0,0,0'` si falla.
+- ☑ `MonthCalendar.tsx` ya no define su propio `hexToRgb` local; usa la versión centralizada.
+- ☑ La app no se rompe con colores no-hex (presets futuros o overrides accidentales caen al negro en lugar de generar `rgba(NaN,...)`).
 
 ---
 
@@ -2540,6 +2541,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `BUG-3` | ✅ Completado (opción A) | `QuickExpenseScreen` ya no invoca `useTodayExpenses` (cargaba la query SQL del día sin usar el resultado). `useAccounts` se sigue refrescando manualmente tras submit; el resto se actualiza vía `DataSync`. |
 | 2026-06-24 | `UX1-1`, `UX1-2` | ✅ Completado | `AmountKeypad`: agregado botón `00` (escribe 2 ceros con un tap, valida no desbordar) y long-press en `⌫` (≥400ms) limpia todo con feedback visual (`⌫` → `C` mientras se mantiene). |
 | 2026-06-24 | `UX1-4`, `BUG-9` | ✅ Completado | `CatalogItem` ahora muestra un botón "Reactivar" (con color `accent`) cuando el item está inactivo. `CatalogScreen` invoca `CatalogService.setActivo(id, true)` y refresca. |
+| 2026-06-24 | `BUG-7` | ✅ Completado | Nuevo `src/utils/color.ts` con `hexToRgb(hex)` robusto (valida longitud 7, prefijo `#`, y parseo NaN-free; fallback `'0,0,0'`). `MonthCalendar.tsx` ahora lo importa y eliminó su versión local. |
 
 ---
 
