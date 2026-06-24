@@ -543,7 +543,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### BUG-5 — `BarChart` mensual puede incluir días del mes siguiente
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆
@@ -563,9 +563,10 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ Los días 29-31 aparecen en la última barra del mes.
-- ☐ El número de barras es 5 o 6 (no fijo en 4).
-- ☐ Ningún día del mes se cuenta dos veces ni se pierde.
+- ☑ Los días 29-31 aparecen en la última barra del mes.
+- ☑ El número de barras es variable (4-6) según dónde caigan el día 1 y el último día del mes. Antes era fijo en 4.
+- ☑ Ningún día del mes se cuenta dos veces ni se pierde. Las semanas se anclan al lunes de la semana que contiene el día 1 (`getStartOfWeekISO`) y la última se capa a `range.fin` para no pullar gastos del mes siguiente.
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -2555,6 +2556,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `UX1-3`, `MEJ-8` | ✅ Completado | Implementada la edición de gastos. `RealExpensesRepository.updateById` (transaccional, sólo campos editables), `ExpenseService.updateExpense` (reconcilia saldos: reembolso en cuenta vieja + descuento en nueva, o delta en misma cuenta). Nuevo `src/components/EditExpenseSheet.tsx` con concepto, monto, método de pago, fecha (datepicker via `MonthCalendar`) y notas colapsables. `MovementItem` ahora es clickable sólo para `EXPENSE` (depósitos/transferencias siguen read-only; edición de esos en UX2-3). `HistoryScreen` integra el sheet. |
 | 2026-06-24 | `BUG-8` | ✅ Completado | `DataSync.notifyDataChanged` ahora está debounced a 50ms: múltiples mutaciones seguidas coalescen en un solo `dispatchEvent`. Nueva `notifyDataChangedNow()` para casos que necesitan refresh inmediato. Reduce el jank en dispositivos lentos cuando varios hooks se refrescan a la vez. |
 | 2026-06-24 | `NEC-7`, `UX1-6` | ✅ Completado | `QuickExpenseScreen` ahora muestra un chip con la fecha del gasto (por defecto hoy) que abre un `MonthCalendar` modal al tocar. La fecha se pasa a `ExpenseService.addExpense` y se resetea a hoy tras un submit exitoso. |
+| 2026-06-24 | `BUG-5` | ✅ Completado | `HistoryScreen` (período `month`): las barras del BarChart ahora iteran por semanas reales (lunes a domingo) ancladas al lunes de la semana que contiene el día 1, con la última semana capeada a `range.fin`. El conteo de barras es variable (4-6) en lugar de fijo en 4, y los días 29-31 ya no se pierden. |
 
 ---
 

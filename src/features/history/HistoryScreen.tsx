@@ -28,6 +28,7 @@ import {
   Period,
   getDayShortLabels,
   getMonthShortLabels,
+  getStartOfWeekISO,
   getRangeForPeriod,
   getPreviousRange,
   getTodayISO,
@@ -194,22 +195,34 @@ export function HistoryScreen(): React.JSX.Element {
       return data;
     }
     if (period === 'month') {
+      // BUG-5: iterar por semanas reales (lunes a domingo) ancladas al
+      // primer lunes de la semana que contiene el día 1 del mes. Antes
+      // se usaban 4 bloques fijos de 7 días desde el día 1 → los días
+      // 29-31 caían fuera cuando el mes tenía 30 o 31 días.
+      //
+      // El número de semanas ahora es variable (4-6) según dónde caigan
+      // el día 1 y el último día del mes. La última semana puede tener
+      // menos de 7 días (se capa a `range.fin` para no pullar gastos
+      // del mes siguiente).
       const data = [];
-      for (let i = 0; i < 4; i++) {
-        const weekStart = addDaysISO(range.inicio, i * 7);
-        const weekEnd = addDaysISO(weekStart, 6);
-        if (weekStart > range.fin) break;
+      let cursor = getStartOfWeekISO(range.inicio);
+      let weekIndex = 1;
+      while (cursor <= range.fin) {
+        const naturalWeekEnd = addDaysISO(cursor, 6);
+        const weekEnd = naturalWeekEnd > range.fin ? range.fin : naturalWeekEnd;
         const value = movements
           .filter(
-            (m) => m.type === 'EXPENSE' && m.fecha >= weekStart && m.fecha <= weekEnd,
+            (m) => m.type === 'EXPENSE' && m.fecha >= cursor && m.fecha <= weekEnd,
           )
           .reduce((sum, m) => sum + m.monto, 0);
         const today = getTodayISO();
         data.push({
-          label: `S${i + 1}`,
+          label: `S${weekIndex}`,
           value,
-          highlighted: today >= weekStart && today <= weekEnd,
+          highlighted: today >= cursor && today <= weekEnd,
         });
+        cursor = addDaysISO(cursor, 7);
+        weekIndex++;
       }
       return data;
     }
