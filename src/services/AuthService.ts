@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
+import { constantTimeEqual } from '../utils/crypto';
 
 export const PIN_LENGTH = 6;
 
@@ -209,7 +210,10 @@ export const AuthService = {
     ]);
     if (!salt || !expectedHash) return false;
     const actualHash = await hashPin(pin, salt);
-    const ok = actualHash === expectedHash;
+    // VUL-2: comparación constant-time para evitar ataques de temporización
+    // sobre el hash del PIN. En la práctica el acceso a SecureStore domina
+    // la latencia, pero `constantTimeEqual` es la práctica correcta.
+    const ok = constantTimeEqual(actualHash, expectedHash);
     if (ok) {
       // PIN correcto: limpiar contadores.
       await this.resetLockoutState();

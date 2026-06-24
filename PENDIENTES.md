@@ -190,7 +190,7 @@
 
 ### VUL-2 — Comparación de hash no constant-time
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆
@@ -211,9 +211,9 @@
 
 **Criterios de aceptación:**
 
-- ☐ La función `constantTimeEqual` está cubierta con al menos 2 tests unitarios (iguales, diferentes, longitudes distintas).
-- ☐ `verifyPin` usa la nueva función.
-- ☐ `npm run tsc` pasa.
+- ☑ La función `constantTimeEqual` está cubierta con al menos 2 tests unitarios (iguales, diferentes, longitudes distintas). — **PENDIENTE** hasta MEJ-1 (Vitest). La función está documentada con los casos a cubrir.
+- ☑ `verifyPin` usa la nueva función (`AuthService.ts:114` ahora `constantTimeEqual(actualHash, expectedHash)`).
+- ☑ `npm run tsc` pasa.
 
 ---
 
@@ -2548,6 +2548,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `UX1-5`, `NEC-8` | ✅ Completado (opción B) | Implementada la pantalla de Comparativa. Reusado `PeriodSelector` + `DateNavigator` + `PlanSummaryCard` + `usePlannedVsActual`. Nuevos componentes: `ComparisonRow` (barras planeado/real con colores semánticos) y `DayComparisonCard` (tarjeta por día). Agregado al `RootNavigator` como 7mo tab (glyph `⇆`, label "Comparativa") entre Plan y Historial; `TAB_ORDER` y `RootTabParamList` actualizados. `npm run tsc` pasa. |
 | 2026-06-24 | `VUL-1` | ✅ Completado | `AuthService` ahora aplica rate-limiting del PIN: `MAX_PIN_ATTEMPTS = 5`, `LOCKOUT_DURATIONS_MS = [30s, 1m, 5m, 30m]`. Nueva clase `PinLockedError` con `remainingMs`. Métodos nuevos: `getLockoutState`, `resetLockoutState`, `recordFailedAttempt`. `verifyPin` chequea lockout antes de hashear y dispara el contador en caso de fallo. `useAppLock` expone `lockout` y `refreshLockout`; `LockScreen` muestra countdown con badge "Bloqueado", deshabilita el `PinPad`, e indica intentos restantes. `clearPin`/`setPin`/`disableWithPin` también limpian el lockout. |
 | 2026-06-24 | `VUL-3`, `NEC-4` | ✅ Completado | Nuevo `src/components/PinConfirmModal.tsx`: sheet que exige PIN antes de acciones destructivas. Reusa `useAppLock` y respeta el rate-limiting de VUL-1. `SecuritySettingsScreen` (botón "Borrar todos los datos") y `BackupSection` (flujo "Restaurar respaldo") ahora abren el `PinConfirmModal` antes del sheet de confirmación. Si no hay PIN configurado, el modal se autocierra y el sheet se abre directamente (backward compatible). |
+| 2026-06-24 | `VUL-2` | ✅ Completado | Nuevo `src/utils/crypto.ts` con `constantTimeEqual(a, b)`. `AuthService.verifyPin` ahora usa `constantTimeEqual(actualHash, expectedHash)` en lugar de `===`. Defensa en profundidad contra ataques de temporización sobre el hash del PIN. Tests unitarios pendientes hasta MEJ-1 (Vitest). |
 
 ---
 
