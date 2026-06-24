@@ -988,7 +988,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### NEC-10 — Hacer persistente `useTodayExpenses` a través de medianoche
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆
@@ -996,20 +996,21 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 **Problema:**  
 Si la app queda abierta de un día para otro, `getTodayISO()` se computa solo al montaje del hook. Los gastos del nuevo día no aparecen hasta que se reabra la app.
 
-**Solución propuesta:**
+**Decisión (revisada al cierre de BUG-3 opción A):**  
+`useTodayExpenses` ya no se usa en el codebase desde que `QuickExpenseScreen` lo eliminó (NEC-5 + BUG-3). El bug de medianoche es **inalcanzable** porque no hay consumidores del hook. La acción más limpia es eliminar el hook dead-code en lugar de implementar el listener de `AppState` para código que no se ejecuta.
 
-1. Agregar un listener de `AppState` en el hook que re-evalúe `getTodayISO()` cuando vuelve a `'active'`.
-2. Si cambió, refrescar.
-3. Alternativa: usar un `setInterval` que verifique cada 60 segundos (overkill, preferible la primera opción).
+Si en el futuro algún feature necesita un listado de "gastos de hoy", debe usar `useMovementsByRange(today, today)` (el API moderno) en lugar de revivir el hook eliminado.
 
-**Archivos a modificar:**
+**Archivos modificados:**
 
-- `src/hooks/useTodayExpenses.ts` — agregar listener de AppState.
+- `D` `src/hooks/useTodayExpenses.ts` — eliminado (dead code).
+- `M` `src/services/DataSync.ts` — referencia eliminada del comentario JSDoc.
 
 **Criterios de aceptación:**
 
-- ☐ App abierta cruzando medianoche: al volver a foreground, los gastos del nuevo día aparecen.
-- ☐ No hay queries innecesarias (solo si la fecha cambió).
+- ☑ App abierta cruzando medianoche: el bug ya no es alcanzable (no hay consumidores de `useTodayExpenses`).
+- ☑ No hay queries innecesarias: el hook eliminado no se ejecuta nunca.
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -2566,6 +2567,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `BUG-6` | ✅ Completado | `useAppLock` ahora refresca `biometric.available` e `isBiometricEnabled` cada vez que la app vuelve de background (`AppState === 'active'`). El usuario puede enrolar/desenrolar huellas en el SO sin reiniciar la app. |
 | 2026-06-24 | `NEC-9` | ✅ Completado | `useMonthCalendar` ahora acepta `preloadedMovements` opcional. `HistoryScreen` los pasa cuando `period === 'month'` para evitar la query duplicada que el calendario hacía. El comportamiento de UI es idéntico; sólo se evita la query SQL redundante. |
 | 2026-06-24 | `BUG-11` | ✅ Completado | `parseAmount` ahora maneja separadores de miles en formatos US y EU. Múltiples separadores → el último es decimal. Un solo separador → heurística de 3 dígitos (miles) vs 1-2 dígitos (decimal). Tests unitarios pendientes hasta MEJ-1 (Vitest). |
+| 2026-06-24 | `NEC-10` | ✅ Completado | `useTodayExpenses` eliminado (dead code desde BUG-3 opción A). El bug de medianoche era inalcanzable porque ningún componente lo consumía. Referencia limpiada del JSDoc de `DataSync.ts`. Para listar gastos de un día, usar `useMovementsByRange` (API moderno). |
 
 ---
 
