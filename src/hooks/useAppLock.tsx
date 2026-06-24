@@ -61,6 +61,21 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
     setLockout(next);
   }, []);
 
+  // BUG-6: re-leer la capacidad de biometría y la preferencia del usuario
+  // al volver de background. El usuario puede haber enrolado o desenrolado
+  // una huella en Ajustes del SO mientras la app estaba pausada; sin este
+  // refresh, `biometric.available` quedaba desactualizado hasta el próximo
+  // cold start y la app seguía ofreciendo biometría (o no) de forma
+  // incorrecta.
+  const refreshBiometric = useCallback(async () => {
+    const [capability, biometricFlag] = await Promise.all([
+      AuthService.getBiometricCapability(),
+      AuthService.isBiometricEnabled(),
+    ]);
+    setBiometric(capability);
+    setIsBiometricEnabled(biometricFlag);
+  }, []);
+
   const initialize = useCallback(async () => {
     const [capability, hasPin, biometricFlag, lockoutState] = await Promise.all([
       AuthService.getBiometricCapability(),
@@ -92,12 +107,15 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       }
       // Al volver a foreground, refrescar el lockout: el tiempo restante
       // puede haber cambiado mientras la app estaba en background.
+      // También refrescar biometría (BUG-6): el SO puede haber cambiado
+      // el estado de enrollment de huellas/Face ID.
       if (next === 'active') {
         void refreshLockout();
+        void refreshBiometric();
       }
     });
     return () => subscription.remove();
-  }, [refreshLockout]);
+  }, [refreshLockout, refreshBiometric]);
 
   const completeSetup = useCallback(
     async (pin: string, enableBiometric: boolean) => {

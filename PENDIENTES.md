@@ -572,7 +572,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### BUG-6 — `useAppLock` no re-verifica biometría al volver de background
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆
@@ -601,8 +601,9 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ Si el usuario agrega una huella en Ajustes del SO y vuelve a la app, `biometric.available` se actualiza.
-- ☐ El lock screen pasa a ofrecer biometría sin necesidad de reiniciar la app.
+- ☑ `useAppLock` ahora llama a `refreshBiometric()` (re-lectura de `getBiometricCapability` + `isBiometricEnabled`) cada vez que la app vuelve a `'active'`. Si el usuario agrega/quita una huella en Ajustes del SO, la app lo refleja sin necesidad de cold start.
+- ☑ El lock screen pasa a ofrecer (u ocultar) biometría automáticamente tras el cambio.
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -2557,6 +2558,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `BUG-8` | ✅ Completado | `DataSync.notifyDataChanged` ahora está debounced a 50ms: múltiples mutaciones seguidas coalescen en un solo `dispatchEvent`. Nueva `notifyDataChangedNow()` para casos que necesitan refresh inmediato. Reduce el jank en dispositivos lentos cuando varios hooks se refrescan a la vez. |
 | 2026-06-24 | `NEC-7`, `UX1-6` | ✅ Completado | `QuickExpenseScreen` ahora muestra un chip con la fecha del gasto (por defecto hoy) que abre un `MonthCalendar` modal al tocar. La fecha se pasa a `ExpenseService.addExpense` y se resetea a hoy tras un submit exitoso. |
 | 2026-06-24 | `BUG-5` | ✅ Completado | `HistoryScreen` (período `month`): las barras del BarChart ahora iteran por semanas reales (lunes a domingo) ancladas al lunes de la semana que contiene el día 1, con la última semana capeada a `range.fin`. El conteo de barras es variable (4-6) en lugar de fijo en 4, y los días 29-31 ya no se pierden. |
+| 2026-06-24 | `BUG-6` | ✅ Completado | `useAppLock` ahora refresca `biometric.available` e `isBiometricEnabled` cada vez que la app vuelve de background (`AppState === 'active'`). El usuario puede enrolar/desenrolar huellas en el SO sin reiniciar la app. |
 
 ---
 
