@@ -1772,7 +1772,7 @@ Sin test E2E, el flujo de auto-backup puede romperse sin detección. Los cambios
 
 ### UX1-1 — Botón "00" en AmountKeypad
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆⬆⬆
@@ -1813,15 +1813,15 @@ Tipear $1,000 requiere 4 taps (1, 0, 0, 0). El keypad no tiene tecla "00".
 
 **Criterios de aceptación:**
 
-- ☐ El botón "00" permite tipear $1,000 con 2 taps (1, 00).
-- ☐ No permite múltiples ceros inválidos (ej. "000").
-- ☐ El estilo del botón es claro y no se confunde con "0".
+- ☑ El botón "00" permite tipear $1,000 con 2 taps (1, 00).
+- ☑ No permite múltiples ceros inválidos (ej. "000"): se ignora si el valor actual es "" o "0"; y antes de un decimal solo se agregan ceros si aún caben decimales (≤2).
+- ☑ El estilo del botón es claro (mismo tamaño y estilo que las otras teclas; se diferencia por el label).
 
 ---
 
 ### UX1-2 — Botón "C" (clear) en AmountKeypad
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆⬆
@@ -1855,9 +1855,9 @@ Recomendación: opción B (long-press en backspace), no rompe el layout.
 
 **Criterios de aceptación:**
 
-- ☐ Tap corto en `⌫` borra 1 dígito (comportamiento actual).
-- ☐ Long press (≥400ms) en `⌫` limpia todo el monto.
-- ☐ El feedback visual durante el long press es claro (cambio de glifo o highlight).
+- ☑ Tap corto en `⌫` borra 1 dígito (comportamiento actual).
+- ☑ Long press (≥400ms) en `⌫` limpia todo el monto (onLongPress con `delayLongPress={400}`).
+- ☑ El feedback visual durante el long press es claro: el glifo cambia de `⌫` a `C` mientras el botón está presionado (estado `backspaceHeld` con `onPressIn`/`onPressOut`).
 
 ---
 
@@ -2538,6 +2538,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `BUG-4`, `NEC-6` | ✅ Completado | `useRecurringPlans` ahora se suscribe a `DataSync` como los demás hooks de datos. |
 | 2026-06-24 | `BUG-2`, `NEC-2` | ✅ Completado | `ExpenseService.addExpense` ahora captura `fecha` una sola vez y devuelve el objeto creado por `RealExpensesRepository.insert` directamente, eliminando la race condition de medianoche. `deposit`/`transfer` revisados, no son vulnerables. |
 | 2026-06-24 | `BUG-3` | ✅ Completado (opción A) | `QuickExpenseScreen` ya no invoca `useTodayExpenses` (cargaba la query SQL del día sin usar el resultado). `useAccounts` se sigue refrescando manualmente tras submit; el resto se actualiza vía `DataSync`. |
+| 2026-06-24 | `UX1-1`, `UX1-2` | ✅ Completado | `AmountKeypad`: agregado botón `00` (escribe 2 ceros con un tap, valida no desbordar) y long-press en `⌫` (≥400ms) limpia todo con feedback visual (`⌫` → `C` mientras se mantiene). |
 
 ---
 
