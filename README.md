@@ -38,6 +38,7 @@ App móvil para registrar gastos, gestionar saldos de **efectivo / débito / cr�
 - **Expo LocalAuthentication** para huella / Face ID
 - **Expo Crypto** para `SHA-256` del PIN + `salt` aleatorio
 - **Expo Navigation Bar** para modo inmersivo en Android (oculta la barra de navegación del sistema, aparece con swipe desde abajo)
+- **Expo System UI** para aplicar el esquema claro/oscuro/sistema de Android (requerido por `userInterfaceStyle` en `app.json`)
 - **Expo FileSystem + Sharing + DocumentPicker** para exportar e importar respaldos JSON de la base (todo offline, 0% red)
 - **Zod** para validar los respaldos importados y formularios
 

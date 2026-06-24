@@ -409,6 +409,7 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
    - `expo-local-authentication` — biometría (huella / Face ID)
    - `expo-crypto` — SHA-256 para hashear el PIN + generación de `salt`
    - `expo-navigation-bar` — modo inmersivo en Android (oculta la barra de navegación del sistema, aparece con swipe desde abajo)
+   - `expo-system-ui` — aplicar el esquema claro/oscuro/sistema de Android (requerido por `userInterfaceStyle` en `app.json`).
    - `expo-file-system` — I/O de archivos (nueva API con `File`, `Paths`). Usado por el sistema de respaldo.
    - `expo-sharing` — abre la hoja de compartir del sistema para distribuir el archivo de respaldo. No envía datos a ningún servidor.
    - `expo-document-picker` — selector de archivos del sistema para importar un respaldo. No envía datos a ningún servidor.
