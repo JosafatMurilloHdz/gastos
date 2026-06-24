@@ -8,12 +8,14 @@ export interface CatalogItemProps {
   item: CatalogoConcepto;
   onUpdateMonto: (id: string, nuevoMonto: number) => Promise<void>;
   onDelete: (id: string) => void;
+  onReactivate: (id: string) => Promise<void>;
 }
 
 export function CatalogItem({
   item,
   onUpdateMonto,
   onDelete,
+  onReactivate,
 }: CatalogItemProps): React.JSX.Element {
   const { colors } = useTheme();
   const [isEditing, setIsEditing] = useState(false);
@@ -34,6 +36,8 @@ export function CatalogItem({
       setIsSaving(false);
     }
   }
+
+  const isInactive = item.activo === 0;
 
   return (
     <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }, item.activo === 0 && s.cardInactive]}>
@@ -98,6 +102,16 @@ export function CatalogItem({
           >
             <Text style={[s.actionText, { color: colors.textPrimary }]}>Editar monto</Text>
           </Pressable>
+          {isInactive ? (
+            <Pressable
+              onPress={() => void onReactivate(item.id)}
+              accessibilityRole="button"
+              accessibilityLabel="Reactivar concepto del catálogo"
+              style={({ pressed }) => [s.actionChip, { backgroundColor: colors.accent }, pressed && s.pressed]}
+            >
+              <Text style={[s.actionText, { color: colors.chipActiveText }]}>Reactivar</Text>
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={() => onDelete(item.id)}
             accessibilityRole="button"

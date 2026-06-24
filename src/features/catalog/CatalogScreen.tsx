@@ -88,6 +88,18 @@ export function CatalogScreen(): React.JSX.Element {
     }
   }
 
+  async function handleReactivate(id: string) {
+    try {
+      await CatalogService.setActivo(id, true);
+      await refresh();
+    } catch (err) {
+      Alert.alert(
+        'Error',
+        err instanceof Error ? err.message : 'No se pudo reactivar',
+      );
+    }
+  }
+
   return (
     <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'left', 'right']}>
       <Header
@@ -147,6 +159,7 @@ export function CatalogScreen(): React.JSX.Element {
               item={item}
               onUpdateMonto={handleUpdateMonto}
               onDelete={handleDelete}
+              onReactivate={handleReactivate}
             />
           ))
         )}

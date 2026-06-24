@@ -669,7 +669,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### BUG-9 — Items inactivos del catálogo no se pueden reactivar
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado (cubierto por UX1-4)
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆
@@ -690,9 +690,9 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ Un item inactivo muestra un botón "Reactivar" funcional.
-- ☐ Tras reactivar, el item vuelve al top de la lista (orden alfabético).
-- ☐ El item reactivado vuelve a aparecer en el autocompletado de Quick Expense.
+- ☑ Un item inactivo muestra un botón "Reactivar" funcional (en `CatalogItem`, sólo se renderiza cuando `item.activo === 0`).
+- ☑ Tras reactivar, el item vuelve al top de la lista (orden alfabético, según `getAll` de `CatalogRepository`).
+- ☑ El item reactivado vuelve a aparecer en el autocompletado de Quick Expense (la lista del catálogo se filtra por `activo = 1` allí).
 
 ---
 
@@ -1899,7 +1899,7 @@ Solo se puede eliminar un gasto y volver a crearlo. Tipear mal es frustrante.
 
 ### UX1-4 — Reactivar items inactivos del catálogo
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆⬆
@@ -2539,6 +2539,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `BUG-2`, `NEC-2` | ✅ Completado | `ExpenseService.addExpense` ahora captura `fecha` una sola vez y devuelve el objeto creado por `RealExpensesRepository.insert` directamente, eliminando la race condition de medianoche. `deposit`/`transfer` revisados, no son vulnerables. |
 | 2026-06-24 | `BUG-3` | ✅ Completado (opción A) | `QuickExpenseScreen` ya no invoca `useTodayExpenses` (cargaba la query SQL del día sin usar el resultado). `useAccounts` se sigue refrescando manualmente tras submit; el resto se actualiza vía `DataSync`. |
 | 2026-06-24 | `UX1-1`, `UX1-2` | ✅ Completado | `AmountKeypad`: agregado botón `00` (escribe 2 ceros con un tap, valida no desbordar) y long-press en `⌫` (≥400ms) limpia todo con feedback visual (`⌫` → `C` mientras se mantiene). |
+| 2026-06-24 | `UX1-4`, `BUG-9` | ✅ Completado | `CatalogItem` ahora muestra un botón "Reactivar" (con color `accent`) cuando el item está inactivo. `CatalogScreen` invoca `CatalogService.setActivo(id, true)` y refresca. |
 
 ---
 
