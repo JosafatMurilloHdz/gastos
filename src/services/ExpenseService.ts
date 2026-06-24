@@ -26,9 +26,13 @@ export const ExpenseService = {
       throw new Error('El concepto es obligatorio');
     }
 
-    const db = await getDatabase();
+    // Capturar la fecha una sola vez: evita la race condition de medianoche
+    // que causaba el error falso "No se pudo recuperar el gasto recién creado"
+    // cuando `getTodayISO()` se llamaba dos veces cruzando las 00:00:00.
+    const fecha = input.fecha ?? getTodayISO();
 
-    let resultId = '';
+    const db = await getDatabase();
+    let created: RealExpense | null = null;
 
     db.withTransactionSync(() => {
       const account = AccountsRepository.getByType(db, input.cuentaTipo);
@@ -47,10 +51,11 @@ export const ExpenseService = {
       }
 
       const conceptoId = ConceptsRepository.upsert(db, conceptoTrim);
-      const fecha = input.fecha ?? getTodayISO();
       const id = generateId();
 
-      RealExpensesRepository.insert(db, {
+      // `insert` retorna el objeto creado con `createdAt`. Lo guardamos
+      // directamente y lo devolvemos, sin query post-transacción.
+      created = RealExpensesRepository.insert(db, {
         id,
         monto: input.monto,
         concepto: conceptoTrim,
@@ -65,17 +70,10 @@ export const ExpenseService = {
         input.cuentaTipo,
         account.saldo - input.monto,
       );
-
-      resultId = id;
     });
 
-    const created = RealExpensesRepository.getByDate(
-      db,
-      input.fecha ?? getTodayISO(),
-    ).find((e) => e.id === resultId);
-
     if (!created) {
-      throw new Error('No se pudo recuperar el gasto recién creado');
+      throw new Error('No se pudo registrar el gasto');
     }
     notifyDataChanged();
     return created;

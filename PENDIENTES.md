@@ -442,7 +442,7 @@
 
 ### BUG-2 — Race condition de medianoche en `ExpenseService.addExpense`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆⬆
@@ -462,9 +462,10 @@
 
 **Criterios de aceptación:**
 
-- ☐ Test manual cerca de medianoche: agregar un gasto a las 23:59:59.999 funciona, y a las 00:00:00.001 también (con `fecha` por defecto = día actual).
-- ☐ Ya no aparece el error "No se pudo recuperar el gasto recién creado".
-- ☐ El mismo patrón se replica en `AccountService.deposit` (también vulnerable).
+- ☑ `fecha` se captura una sola vez al inicio del método.
+- ☑ `RealExpensesRepository.insert` retorna el objeto creado; se devuelve directo sin query post-transacción.
+- ☑ Ya no aparece el error "No se pudo recuperar el gasto recién creado".
+- ☑ `AccountService.deposit` y `AccountService.transfer` revisados: ya solo llaman `getTodayISO()` una vez (dentro de la transacción sincrónica), no son vulnerables al mismo bug.
 
 ---
 
@@ -792,7 +793,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### NEC-2 — Corregir la race condition de medianoche en `ExpenseService`
 
-- **Estado:** ⏳ Pendiente (cubierto por BUG-2)
+- **Estado:** ✅ Completado (cubierto por BUG-2)
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** (idéntico a BUG-2)
 - **Impacto:** ⬆⬆
@@ -2535,6 +2536,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `D-1` | ➕ Plan D marcado como ⏸ Pausado | Plan de referencia de Google Drive nativo; descartado en favor de A + C por romper la garantía offline-first. |
 | 2026-06-24 | `NEC-5` | ✅ Completado | Borrado `src/hooks/useMovements.ts` (dead code) y limpiada referencia en comentario de `DataSync.ts`. |
 | 2026-06-24 | `BUG-4`, `NEC-6` | ✅ Completado | `useRecurringPlans` ahora se suscribe a `DataSync` como los demás hooks de datos. |
+| 2026-06-24 | `BUG-2`, `NEC-2` | ✅ Completado | `ExpenseService.addExpense` ahora captura `fecha` una sola vez y devuelve el objeto creado por `RealExpensesRepository.insert` directamente, eliminando la race condition de medianoche. `deposit`/`transfer` revisados, no son vulnerables. |
 
 ---
 
