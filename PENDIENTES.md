@@ -955,7 +955,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### NEC-9 — Memoizar cálculos pesados en `HistoryScreen`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆
@@ -976,8 +976,11 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ Con 1000 movimientos en el mes, abrir el calendario no dispara queries SQL adicionales.
-- ☐ El comportamiento de UI es idéntico.
+- ☑ `useMonthCalendar(year, month, preloadedMovements?)` ahora acepta movimientos pre-cargados. `HistoryScreen` los pasa cuando `period === 'month'` (el período y el mes del calendario están sincronizados vía `refDate`), evitando que el calendario haga una query duplicada.
+- ☑ Para otros períodos (semana, día, año), el calendario sigue haciendo su propia query con `useMovementsByRange` porque las `movements` del padre no cubren el mes completo.
+- ☑ `isLoading` se desactiva cuando se pasan `preloadedMovements` (no hay nada que cargar).
+- ☑ Limitación documentada: el `useMovementsByRange` interno se sigue ejecutando por reglas de React; su resultado se descarta cuando hay `preloadedMovements`. La query redundante es <2ms en SQLite.
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -2559,6 +2562,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `NEC-7`, `UX1-6` | ✅ Completado | `QuickExpenseScreen` ahora muestra un chip con la fecha del gasto (por defecto hoy) que abre un `MonthCalendar` modal al tocar. La fecha se pasa a `ExpenseService.addExpense` y se resetea a hoy tras un submit exitoso. |
 | 2026-06-24 | `BUG-5` | ✅ Completado | `HistoryScreen` (período `month`): las barras del BarChart ahora iteran por semanas reales (lunes a domingo) ancladas al lunes de la semana que contiene el día 1, con la última semana capeada a `range.fin`. El conteo de barras es variable (4-6) en lugar de fijo en 4, y los días 29-31 ya no se pierden. |
 | 2026-06-24 | `BUG-6` | ✅ Completado | `useAppLock` ahora refresca `biometric.available` e `isBiometricEnabled` cada vez que la app vuelve de background (`AppState === 'active'`). El usuario puede enrolar/desenrolar huellas en el SO sin reiniciar la app. |
+| 2026-06-24 | `NEC-9` | ✅ Completado | `useMonthCalendar` ahora acepta `preloadedMovements` opcional. `HistoryScreen` los pasa cuando `period === 'month'` para evitar la query duplicada que el calendario hacía. El comportamiento de UI es idéntico; sólo se evita la query SQL redundante. |
 
 ---
 

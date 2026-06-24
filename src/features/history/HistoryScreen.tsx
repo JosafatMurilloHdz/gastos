@@ -85,11 +85,18 @@ export function HistoryScreen(): React.JSX.Element {
   const calendarRefDate = refDate;
   const calendarYear = parseISO(calendarRefDate).getFullYear();
   const calendarMonth = parseISO(calendarRefDate).getMonth();
+  // NEC-9: cuando el período activo es el mes que muestra el calendario,
+  // los `movements` ya cargados cubren exactamente ese rango. Pasarlos
+  // como `preloadedMovements` evita la query duplicada que el calendario
+  // haría internamente. Para otros períodos (semana, día, año), las
+  // movements NO cubren el mes completo del calendario, así que dejamos
+  // que el calendario haga su propia query.
+  const calendarPreloadedMovements = period === 'month' ? movements : undefined;
   const {
     grid: calendarGrid,
     dailyTotals: calendarDailyTotals,
     maxTotal: calendarMaxTotal,
-  } = useMonthCalendar(calendarYear, calendarMonth);
+  } = useMonthCalendar(calendarYear, calendarMonth, calendarPreloadedMovements);
 
   function handleCalendarPrev() {
     setRefDate((d) => addMonthsISO(d, -1));
