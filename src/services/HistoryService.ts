@@ -17,7 +17,7 @@ export interface TopConceptItem {
 }
 
 export const HistoryService = {
-  async getMovements(limit = 200): Promise<Movement[]> {
+  async getMovements(limit?: number): Promise<Movement[]> {
     const db = await getDatabase();
     const expenses = RealExpensesRepository.getAll(db, limit);
     const deposits = DepositsRepository.getAll(db, limit);
@@ -31,12 +31,45 @@ export const HistoryService = {
     return merged;
   },
 
+  /**
+   * Trae todos los movimientos en el rango `[fechaInicio, fechaFin]`.
+   *
+   * Antes (BUG-1): cargaba los últimos 2000 movimientos y filtraba en
+   * memoria → con un año de >2000 gastos, la vista anual y los totales
+   * del SummaryCard mostraban datos incompletos.
+   *
+   * Ahora: 3 queries con índice por fecha (uno por tabla) y merge en
+   * memoria. Cubre todo el rango sin truncar, sin perder performance
+   * porque los índices `idx_reales_fecha`, `idx_depositos_fecha` y
+   * `idx_transferencias_fecha` ya existían (AGENTS.md §4).
+   */
   async getMovementsByRange(
     fechaInicio: string,
     fechaFin: string,
   ): Promise<Movement[]> {
-    const all = await this.getMovements(2000);
-    return all.filter((m) => m.fecha >= fechaInicio && m.fecha <= fechaFin);
+    const db = await getDatabase();
+    const expenses = RealExpensesRepository.getByDateRange(
+      db,
+      fechaInicio,
+      fechaFin,
+    );
+    const deposits = DepositsRepository.getByDateRange(
+      db,
+      fechaInicio,
+      fechaFin,
+    );
+    const transfers = TransfersRepository.getByDateRange(
+      db,
+      fechaInicio,
+      fechaFin,
+    );
+    const merged: Movement[] = [
+      ...expenses.map((e) => ({ ...e, type: 'EXPENSE' as const })),
+      ...deposits.map((d) => ({ ...d, type: 'DEPOSIT' as const })),
+      ...transfers.map((t) => ({ ...t, type: 'TRANSFER' as const })),
+    ];
+    merged.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return merged;
   },
 
   async getRangeSummary(

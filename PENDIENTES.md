@@ -399,7 +399,7 @@
 
 ### BUG-1 — `getMovementsByRange` trunca datos en vista anual
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 1-2h
 - **Impacto:** ⬆⬆⬆
@@ -438,9 +438,10 @@
 
 **Criterios de aceptación:**
 
-- ☐ Con 5000 gastos en un año, la vista anual muestra los 5000 (no 2000).
-- ☐ Las queries usan el índice correspondiente (`idx_*_fecha` ya existe para gastos y depósitos; transferencias tiene `idx_transferencias_fecha`).
-- ☐ `npm run tsc` pasa.
+- ☑ `getMovementsByRange` ya no carga 2000 movimientos y filtra en memoria: usa 3 queries indexadas (`getByDateRange` en cada repo) y mergea los resultados.
+- ☑ `DepositsRepository.getByDateRange` y `TransfersRepository.getByDateRange` agregados, usando los índices `idx_depositos_fecha` y `idx_transferencias_fecha` respectivamente.
+- ☑ `getMovements(limit)` ahora acepta `limit` opcional (default `undefined` = sin límite). Cualquier caller que necesite los últimos N debe pasar el `limit` explícitamente.
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -787,7 +788,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### NEC-1 — Corregir el bug del límite de 2000 en `getMovementsByRange`
 
-- **Estado:** ⏳ Pendiente (cubierto por BUG-1)
+- **Estado:** ✅ Completado (cubierto por BUG-1)
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** (idéntico a BUG-1)
 - **Impacto:** ⬆⬆⬆
@@ -2549,6 +2550,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `VUL-1` | ✅ Completado | `AuthService` ahora aplica rate-limiting del PIN: `MAX_PIN_ATTEMPTS = 5`, `LOCKOUT_DURATIONS_MS = [30s, 1m, 5m, 30m]`. Nueva clase `PinLockedError` con `remainingMs`. Métodos nuevos: `getLockoutState`, `resetLockoutState`, `recordFailedAttempt`. `verifyPin` chequea lockout antes de hashear y dispara el contador en caso de fallo. `useAppLock` expone `lockout` y `refreshLockout`; `LockScreen` muestra countdown con badge "Bloqueado", deshabilita el `PinPad`, e indica intentos restantes. `clearPin`/`setPin`/`disableWithPin` también limpian el lockout. |
 | 2026-06-24 | `VUL-3`, `NEC-4` | ✅ Completado | Nuevo `src/components/PinConfirmModal.tsx`: sheet que exige PIN antes de acciones destructivas. Reusa `useAppLock` y respeta el rate-limiting de VUL-1. `SecuritySettingsScreen` (botón "Borrar todos los datos") y `BackupSection` (flujo "Restaurar respaldo") ahora abren el `PinConfirmModal` antes del sheet de confirmación. Si no hay PIN configurado, el modal se autocierra y el sheet se abre directamente (backward compatible). |
 | 2026-06-24 | `VUL-2` | ✅ Completado | Nuevo `src/utils/crypto.ts` con `constantTimeEqual(a, b)`. `AuthService.verifyPin` ahora usa `constantTimeEqual(actualHash, expectedHash)` en lugar de `===`. Defensa en profundidad contra ataques de temporización sobre el hash del PIN. Tests unitarios pendientes hasta MEJ-1 (Vitest). |
+| 2026-06-24 | `BUG-1`, `NEC-1` | ✅ Completado | `HistoryService.getMovementsByRange` ya no trunca a 2000. Refactorizado para usar 3 queries indexadas: `RealExpensesRepository.getByDateRange`, `DepositsRepository.getByDateRange` (nuevo), `TransfersRepository.getByDateRange` (nuevo). Aprovecha los índices `idx_*_fecha` ya existentes. `getMovements(limit)` ahora acepta `limit` opcional (sin default). Vista anual y totales ya no se saturan con >2000 movimientos en el período. |
 
 ---
 

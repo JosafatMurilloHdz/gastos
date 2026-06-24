@@ -55,4 +55,25 @@ export const TransfersRepository = {
     );
     return rows.map(toTransfer);
   },
+
+  /**
+   * Trae todas las transferencias cuya `fecha` está en el rango inclusivo
+   * `[fechaInicio, fechaFin]`, ordenadas ascendente por fecha. Usa el
+   * índice `idx_transferencias_fecha`. Reemplaza el filtrado en memoria
+   * de `HistoryService.getMovementsByRange` que truncaba a 2000 registros.
+   */
+  getByDateRange(
+    db: SQLiteDatabase,
+    fechaInicio: string,
+    fechaFin: string,
+  ): Transfer[] {
+    const rows = db.getAllSync<TransferRow>(
+      `SELECT id, origen_tipo, destino_tipo, monto, fecha, created_at, concepto
+       FROM Transferencias
+       WHERE fecha >= ? AND fecha <= ?
+       ORDER BY fecha ASC, created_at ASC`,
+      [fechaInicio, fechaFin],
+    );
+    return rows.map(toTransfer);
+  },
 };

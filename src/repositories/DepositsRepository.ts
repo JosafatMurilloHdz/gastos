@@ -45,4 +45,25 @@ export const DepositsRepository = {
     );
     return rows.map(toDeposit);
   },
+
+  /**
+   * Trae todos los depósitos cuya `fecha` está en el rango inclusivo
+   * `[fechaInicio, fechaFin]`, ordenados ascendente por fecha. Usa el
+   * índice `idx_depositos_fecha`. Reemplaza el filtrado en memoria de
+   * `HistoryService.getMovementsByRange` que truncaba a 2000 registros.
+   */
+  getByDateRange(
+    db: SQLiteDatabase,
+    fechaInicio: string,
+    fechaFin: string,
+  ): Deposit[] {
+    const rows = db.getAllSync<DepositRow>(
+      `SELECT id, cuenta_tipo, monto, fecha, created_at, concepto
+       FROM Depositos
+       WHERE fecha >= ? AND fecha <= ?
+       ORDER BY fecha ASC, created_at ASC`,
+      [fechaInicio, fechaFin],
+    );
+    return rows.map(toDeposit);
+  },
 };
