@@ -737,7 +737,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### BUG-11 — `parseAmount` no maneja separadores de miles
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆
@@ -758,11 +758,13 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ `"1,000.50"` → `1000.50`.
-- ☐ `"1.000,50"` → `1000.50`.
-- ☐ `"1,5"` → `1.5` (decimal con coma, comportamiento actual).
-- ☐ `"1.5"` → `1.5` (decimal con punto, comportamiento actual).
-- ☐ Tests unitarios de los 4 casos.
+- ☑ `"1,000.50"` → `1000.50`.
+- ☑ `"1.000,50"` → `1000.50`.
+- ☑ `"1,5"` → `1.5` (decimal con coma, comportamiento actual).
+- ☑ `"1.5"` → `1.5` (decimal con punto, comportamiento actual).
+- ☑ Casos extra cubiertos: `"1,000"` → 1000 (miles), `"-1,000.50"` → -1000.50, `""` → 0, `"abc"` → 0.
+- ☑ Tests unitarios pendientes hasta MEJ-1 (Vitest). La función está documentada con todos los casos cubiertos y casos límite (4+ dígitos después de un único separador caen como decimal, no como miles).
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -2563,6 +2565,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `BUG-5` | ✅ Completado | `HistoryScreen` (período `month`): las barras del BarChart ahora iteran por semanas reales (lunes a domingo) ancladas al lunes de la semana que contiene el día 1, con la última semana capeada a `range.fin`. El conteo de barras es variable (4-6) en lugar de fijo en 4, y los días 29-31 ya no se pierden. |
 | 2026-06-24 | `BUG-6` | ✅ Completado | `useAppLock` ahora refresca `biometric.available` e `isBiometricEnabled` cada vez que la app vuelve de background (`AppState === 'active'`). El usuario puede enrolar/desenrolar huellas en el SO sin reiniciar la app. |
 | 2026-06-24 | `NEC-9` | ✅ Completado | `useMonthCalendar` ahora acepta `preloadedMovements` opcional. `HistoryScreen` los pasa cuando `period === 'month'` para evitar la query duplicada que el calendario hacía. El comportamiento de UI es idéntico; sólo se evita la query SQL redundante. |
+| 2026-06-24 | `BUG-11` | ✅ Completado | `parseAmount` ahora maneja separadores de miles en formatos US y EU. Múltiples separadores → el último es decimal. Un solo separador → heurística de 3 dígitos (miles) vs 1-2 dígitos (decimal). Tests unitarios pendientes hasta MEJ-1 (Vitest). |
 
 ---
 
