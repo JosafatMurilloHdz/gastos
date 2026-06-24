@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { PlanningService } from '../services/PlanningService';
+import { subscribeDataChanged } from '../services/DataSync';
 import type { PlanRecurrente } from '../types/models';
 
 export function useRecurringPlans(): {
@@ -31,6 +32,9 @@ export function useRecurringPlans(): {
       void refresh();
     }, [refresh]),
   );
+
+  // Invalidación global: cuando cualquier servicio muta datos, refresca.
+  useEffect(() => subscribeDataChanged(() => void refresh()), [refresh]);
 
   return { plans, isLoading, refresh };
 }

@@ -509,7 +509,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### BUG-4 — `useRecurringPlans` no se suscribe a `DataSync`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 5 min
 - **Impacto:** ⬆
@@ -530,8 +530,8 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 **Criterios de aceptación:**
 
-- ☐ El hook se actualiza automáticamente ante cualquier notificación de `DataSync`.
-- ☐ Comportamiento idéntico al de `useAccounts`, `useMovements`, etc.
+- ☑ El hook se actualiza automáticamente ante cualquier notificación de `DataSync`.
+- ☑ Comportamiento idéntico al de `useAccounts`, `useMovements`, etc.
 
 ---
 
@@ -853,7 +853,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### NEC-6 — Suscribir `useRecurringPlans` a `DataSync`
 
-- **Estado:** ⏳ Pendiente (cubierto por BUG-4)
+- **Estado:** ✅ Completado (cubierto por BUG-4)
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** (idéntico a BUG-4)
 - **Impacto:** ⬆
@@ -2534,6 +2534,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `MEJ-16`, `MEJ-17` | ➕ Documentación y E2E del Plan A + C | README "Respaldo automático en la nube" + test de `maestro`. |
 | 2026-06-24 | `D-1` | ➕ Plan D marcado como ⏸ Pausado | Plan de referencia de Google Drive nativo; descartado en favor de A + C por romper la garantía offline-first. |
 | 2026-06-24 | `NEC-5` | ✅ Completado | Borrado `src/hooks/useMovements.ts` (dead code) y limpiada referencia en comentario de `DataSync.ts`. |
+| 2026-06-24 | `BUG-4`, `NEC-6` | ✅ Completado | `useRecurringPlans` ahora se suscribe a `DataSync` como los demás hooks de datos. |
 
 ---
 
