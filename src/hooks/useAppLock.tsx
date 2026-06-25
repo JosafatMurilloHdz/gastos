@@ -102,7 +102,16 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       const wasActive = appState.current === 'active';
       appState.current = next;
       if (!wasActive) return;
-      if (next === 'background' || next === 'inactive') {
+      // IMPORTANTE: solo bloquear en 'background' (la app fue enviada al
+      // fondo por el SO: el usuario cambió de app, bloqueó el celular, etc.).
+      // NO bloquear en 'inactive': ese estado es transitorio y se dispara
+      // por overlays del sistema que NO implican que la app dejó de ser el
+      // foco del usuario (file picker, share sheet, central de notificaciones,
+      // llamada entrante, etc.). Si bloqueamos en 'inactive', cada export
+      // o import de respaldo obliga al usuario a re-autenticarse con
+      // Face ID + PIN, generando un ciclo confuso y rompiendo flujos
+      // críticos (ver §4.10 del spec).
+      if (next === 'background') {
         setStatus((current) => (current === 'unlocked' ? 'locked' : current));
       }
       // Al volver a foreground, refrescar el lockout: el tiempo restante

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { BackupService } from '../services/BackupService';
-import type { BackupSummary } from '../types/backup';
+import type { BackupPayload, BackupSummary } from '../types/backup';
 
 export interface UseBackupResult {
   isExporting: boolean;
@@ -9,7 +9,14 @@ export interface UseBackupResult {
   lastExport: { fileName: string; summary: BackupSummary } | null;
   lastRestore: { summary: BackupSummary } | null;
   exportBackup: () => Promise<{ fileName: string; summary: BackupSummary } | null>;
-  pickAndRestore: () => Promise<{ summary: BackupSummary } | null>;
+  /**
+   * Restaura un respaldo a partir de un `BackupPayload` ya validado.
+   * La UI es responsable de haber llamado antes a `BackupService.pickBackupFile`
+   * y de haber mostrado al usuario el resumen y la palabra mágica. Esta
+   * función NO vuelve a abrir el file picker: eso es lo que provocaba el
+   * ciclo de Face ID + file picker + RESTAURAR (ver §4.11 del spec).
+   */
+  restoreFromPayload: (payload: BackupPayload) => Promise<{ summary: BackupSummary } | null>;
   clearError: () => void;
 }
 
@@ -44,14 +51,14 @@ export function useBackup(): UseBackupResult {
     }
   }, []);
 
-  const pickAndRestore = useCallback(async () => {
+  const restoreFromPayload = useCallback(async (payload: BackupPayload) => {
     if (busyRef.current.exporting || busyRef.current.importing) return null;
     setIsImporting(true);
     setError(null);
     try {
-      const result = await BackupService.pickAndRestore();
-      if (result) setLastRestore(result);
-      return result;
+      const summary = await BackupService.restoreBackup(payload);
+      setLastRestore({ summary });
+      return { summary };
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo restaurar el respaldo');
       return null;
@@ -69,7 +76,7 @@ export function useBackup(): UseBackupResult {
     lastExport,
     lastRestore,
     exportBackup,
-    pickAndRestore,
+    restoreFromPayload,
     clearError,
   };
 }

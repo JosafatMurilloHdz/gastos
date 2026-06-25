@@ -6,7 +6,7 @@ import { useAppLock } from '../hooks/useAppLock';
 import { RestoreConfirmSheet } from './RestoreConfirmSheet';
 import { PinConfirmModal } from './PinConfirmModal';
 import { BackupService } from '../services/BackupService';
-import type { BackupSummary } from '../types/backup';
+import type { BackupPayload, BackupSummary } from '../types/backup';
 
 export function BackupSection(): React.JSX.Element {
   const { colors } = useTheme();
@@ -16,12 +16,16 @@ export function BackupSection(): React.JSX.Element {
     isImporting,
     error,
     exportBackup,
-    pickAndRestore,
+    restoreFromPayload,
     clearError,
   } = useBackup();
   const [restoreVisible, setRestoreVisible] = useState(false);
   const [pinConfirmVisible, setPinConfirmVisible] = useState(false);
   const [pendingSummary, setPendingSummary] = useState<BackupSummary | null>(null);
+  // Payload ya validado por `pickBackupFile` en `handlePickRestore`.
+  // Se conserva en estado para NO volver a abrir el file picker en la
+  // confirmación (BUG-RESTORE-1: el ciclo Face ID + file picker + RESTAURAR).
+  const [pendingPayload, setPendingPayload] = useState<BackupPayload | null>(null);
 
   const isBusy = isExporting || isImporting;
 
@@ -36,36 +40,40 @@ export function BackupSection(): React.JSX.Element {
     }
   }
 
+  function buildSummary(payload: BackupPayload): BackupSummary {
+    return {
+      schemaVersion: payload.schemaVersion,
+      appVersion: payload.appVersion,
+      exportedAt: payload.exportedAt,
+      totalRows:
+        payload.tables.cuentas.length +
+        payload.tables.conceptos.length +
+        payload.tables.gastosReales.length +
+        payload.tables.gastosPrevistos.length +
+        payload.tables.depositos.length +
+        payload.tables.transferencias.length +
+        payload.tables.catalogoConceptos.length +
+        payload.tables.planesRecurrentes.length,
+      counts: {
+        cuentas: payload.tables.cuentas.length,
+        conceptos: payload.tables.conceptos.length,
+        gastosReales: payload.tables.gastosReales.length,
+        gastosPrevistos: payload.tables.gastosPrevistos.length,
+        depositos: payload.tables.depositos.length,
+        transferencias: payload.tables.transferencias.length,
+        catalogoConceptos: payload.tables.catalogoConceptos.length,
+        planesRecurrentes: payload.tables.planesRecurrentes.length,
+      },
+    };
+  }
+
   async function handlePickRestore() {
     if (isBusy) return;
     try {
       const payload = await BackupService.pickBackupFile();
       if (!payload) return;
-      const summary: BackupSummary = {
-        schemaVersion: payload.schemaVersion,
-        appVersion: payload.appVersion,
-        exportedAt: payload.exportedAt,
-        totalRows:
-          payload.tables.cuentas.length +
-          payload.tables.conceptos.length +
-          payload.tables.gastosReales.length +
-          payload.tables.gastosPrevistos.length +
-          payload.tables.depositos.length +
-          payload.tables.transferencias.length +
-          payload.tables.catalogoConceptos.length +
-          payload.tables.planesRecurrentes.length,
-        counts: {
-          cuentas: payload.tables.cuentas.length,
-          conceptos: payload.tables.conceptos.length,
-          gastosReales: payload.tables.gastosReales.length,
-          gastosPrevistos: payload.tables.gastosPrevistos.length,
-          depositos: payload.tables.depositos.length,
-          transferencias: payload.tables.transferencias.length,
-          catalogoConceptos: payload.tables.catalogoConceptos.length,
-          planesRecurrentes: payload.tables.planesRecurrentes.length,
-        },
-      };
-      setPendingSummary(summary);
+      setPendingSummary(buildSummary(payload));
+      setPendingPayload(payload);
       // VUL-3: si hay PIN, exigir verificación antes de abrir el sheet.
       // Si no hay PIN, abrir el sheet directamente.
       if (lockStatus === 'noPin') {
@@ -81,10 +89,23 @@ export function BackupSection(): React.JSX.Element {
     }
   }
 
+  function handleCloseRestoreSheet() {
+    setRestoreVisible(false);
+    // El payload sigue siendo válido en caso de que el usuario reabra el sheet,
+    // pero al confirmar exitosamente se limpia para forzar un pick fresco.
+  }
+
   async function handleConfirmRestore() {
     if (isBusy) return;
-    const result = await pickAndRestore();
+    if (!pendingPayload) return;
+    const payload = pendingPayload;
+    const result = await restoreFromPayload(payload);
     if (result) {
+      // Consumir el payload: si el usuario quiere restaurar de nuevo, debe
+      // volver a pickear el archivo (evita re-restaurar el mismo archivo
+      // dos veces por accidente).
+      setPendingPayload(null);
+      setPendingSummary(null);
       Alert.alert(
         'Restauración completa',
         `Se restauraron ${result.summary.totalRows} registros del respaldo.`,
@@ -164,7 +185,7 @@ export function BackupSection(): React.JSX.Element {
       <RestoreConfirmSheet
         visible={restoreVisible}
         pendingSummary={pendingSummary}
-        onClose={() => setRestoreVisible(false)}
+        onClose={handleCloseRestoreSheet}
         onConfirm={handleConfirmRestore}
       />
 

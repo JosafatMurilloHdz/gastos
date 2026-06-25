@@ -9,9 +9,9 @@ import {
 } from 'react-native';
 import {
   NavigationContainer,
+  type NavigationContainerRefWithCurrent,
   type Theme,
-  useNavigation,
-  useNavigationState,
+  useNavigationContainerRef,
 } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { QuickExpenseScreen } from '../features/quickExpense';
@@ -64,6 +64,13 @@ function TabIcon({ glyph, focused }: TabIconProps): React.JSX.Element {
 interface SwipeContainerProps {
   /** Cuando false (app bloqueada, loading) el gesto queda deshabilitado. */
   swipeEnabled: boolean;
+  /**
+   * Ref al NavigationContainer. Necesario para leer la ruta activa sin
+   * depender de `useNavigationState`, que exige estar DENTRO de un navigator.
+   * SwipeContainer queda como hermano del Tab.Navigator (no hijo), por lo
+   * que no puede usar hooks de estado de navegación.
+   */
+  navigationRef: NavigationContainerRefWithCurrent<Record<string, object | undefined>>;
   children: React.ReactNode;
 }
 
@@ -76,37 +83,20 @@ interface SwipeContainerProps {
  *   horizontal y supera un umbral mínimo de desplazamiento/velocidad.
  * - No interfiere con scroll vertical interno de las pantallas: el gesto
  *   horizontal nativo no captura movimientos verticales.
- * - Identifica el index del tab actual leyendo la `key` del route activo.
+ * - Identifica el index del tab actual leyendo la `key` del route activo
+ *   a través del `NavigationContainerRef` (no `useNavigationState`, porque
+ *   este componente queda fuera del Tab.Navigator).
  *
  * Sensibilidad ajustable: SWIPE_THRESHOLD (dx mínimo) y SWIPE_VX (velocidad).
  */
 const SWIPE_THRESHOLD = 50; // dx mínimo (px) para considerar swipe decisivo
 const SWIPE_VX = 0.4; // velocidad mínima en pagina/sec (aprox)
 
-function SwipeContainer({ swipeEnabled, children }: SwipeContainerProps): React.JSX.Element {
-  const navigation = useNavigation();
-
-  // Nombre del route activo de toda la jerarquía: la inner bottom tab
-  // siempre es el más profundo, que es justamente el tab visible.
-  const currentRouteName = useNavigationState(
-    (state) => {
-      if (!state) return undefined;
-      let s = state;
-      while (s && typeof s.index === 'number' && s.routes[s.index]?.state) {
-        s = s.routes[s.index].state as typeof s;
-      }
-      return s && typeof s.index === 'number'
-        ? (s.routes[s.index]?.name as (typeof TAB_ORDER)[number] | undefined)
-        : undefined;
-    },
-  );
-
-  // Refs estables para no reconstruir el PanResolver a cada cambio de ruta.
-  const currentRef = useRef(currentRouteName);
-  currentRef.current = currentRouteName;
-  const navigateRef = useRef(navigation.navigate);
-  navigateRef.current = navigation.navigate;
-
+function SwipeContainer({
+  swipeEnabled,
+  navigationRef,
+  children,
+}: SwipeContainerProps): React.JSX.Element {
   // Offset para el mini feedback visual tipo rebote al cambiar de tab.
   const offset = useRef(new Animated.Value(0)).current;
 
@@ -146,14 +136,15 @@ function SwipeContainer({ swipeEnabled, children }: SwipeContainerProps): React.
           // dx positivo → swipe hacia derecha → tab anterior.
           // dx negativo → swipe hacia izquierda → tab siguiente.
           const dir = dx > 0 ? -1 : 1;
-          const currentName = currentRef.current;
+          const currentName = navigationRef.current?.getCurrentRoute()
+            ?.name as (typeof TAB_ORDER)[number] | undefined;
           const currentIndex = currentName
             ? TAB_ORDER.indexOf(currentName)
             : -1;
           if (currentIndex < 0) return;
           const nextIndex = currentIndex + dir;
           if (nextIndex < 0 || nextIndex >= TAB_ORDER.length) return;
-          navigateRef.current(TAB_ORDER[nextIndex] as never);
+          navigationRef.current?.navigate(TAB_ORDER[nextIndex] as never);
         },
       }),
     [swipeEnabled, offset],
@@ -197,6 +188,7 @@ export function RootNavigator({
   swipeEnabled = true,
 }: RootNavigatorProps): React.JSX.Element {
   const { colors, isDark } = useTheme();
+  const navigationRef = useNavigationContainerRef<Record<string, object | undefined>>();
 
   const navTheme: Theme = {
     dark: isDark,
@@ -217,8 +209,8 @@ export function RootNavigator({
   };
 
   return (
-    <NavigationContainer theme={navTheme}>
-      <SwipeContainer swipeEnabled={swipeEnabled}>
+    <NavigationContainer ref={navigationRef} theme={navTheme}>
+      <SwipeContainer swipeEnabled={swipeEnabled} navigationRef={navigationRef}>
         <Tab.Navigator
           initialRouteName="Inicio"
         screenOptions={{
