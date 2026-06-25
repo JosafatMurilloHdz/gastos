@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
+import * as LegacyFileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import { z } from 'zod';
@@ -196,8 +197,12 @@ export const BackupService = {
       throw new Error('No se pudo acceder al archivo seleccionado');
     }
 
-    const file = new File(asset.uri);
-    const text = await file.text();
+    // La nueva API `new File(uri).text()` falla con "Missing 'READ' permission"
+    // cuando el URI proviene del document picker en Android, porque no usa
+    // el `ContentResolver` para abrir content:// URIs / SAF. Usamos la API
+    // legacy (`expo-file-system/legacy`) que sí los maneja vía SAF nativo.
+    // (BUG-RESTORE-2)
+    const text = await LegacyFileSystem.readAsStringAsync(asset.uri);
 
     let parsed: unknown;
     try {
