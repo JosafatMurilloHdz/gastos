@@ -2,15 +2,12 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
 import { useBackup } from '../hooks/useBackup';
-import { useAppLock } from '../hooks/useAppLock';
 import { RestoreConfirmSheet } from './RestoreConfirmSheet';
-import { PinConfirmModal } from './PinConfirmModal';
 import { BackupService } from '../services/BackupService';
 import type { BackupPayload, BackupSummary } from '../types/backup';
 
 export function BackupSection(): React.JSX.Element {
   const { colors } = useTheme();
-  const { status: lockStatus } = useAppLock();
   const {
     isExporting,
     isImporting,
@@ -20,11 +17,10 @@ export function BackupSection(): React.JSX.Element {
     clearError,
   } = useBackup();
   const [restoreVisible, setRestoreVisible] = useState(false);
-  const [pinConfirmVisible, setPinConfirmVisible] = useState(false);
   const [pendingSummary, setPendingSummary] = useState<BackupSummary | null>(null);
   // Payload ya validado por `pickBackupFile` en `handlePickRestore`.
   // Se conserva en estado para NO volver a abrir el file picker en la
-  // confirmación (BUG-RESTORE-1: el ciclo Face ID + file picker + RESTAURAR).
+  // confirmación (BUG-RESTORE-1: el ciclo file picker + RESTAURAR).
   const [pendingPayload, setPendingPayload] = useState<BackupPayload | null>(null);
 
   const isBusy = isExporting || isImporting;
@@ -74,13 +70,10 @@ export function BackupSection(): React.JSX.Element {
       if (!payload) return;
       setPendingSummary(buildSummary(payload));
       setPendingPayload(payload);
-      // VUL-3: si hay PIN, exigir verificación antes de abrir el sheet.
-      // Si no hay PIN, abrir el sheet directamente.
-      if (lockStatus === 'noPin') {
-        setRestoreVisible(true);
-      } else {
-        setPinConfirmVisible(true);
-      }
+      // Flujo simplificado: tras pickear el archivo, abrimos directamente
+      // el sheet de vista previa. Sin PIN, sin palabra mágica. El sheet
+      // muestra el resumen y dos botones (Aceptar / Cancelar).
+      setRestoreVisible(true);
     } catch (err) {
       Alert.alert(
         'Archivo no válido',
@@ -187,14 +180,6 @@ export function BackupSection(): React.JSX.Element {
         pendingSummary={pendingSummary}
         onClose={handleCloseRestoreSheet}
         onConfirm={handleConfirmRestore}
-      />
-
-      <PinConfirmModal
-        visible={pinConfirmVisible}
-        title="Confirma tu PIN para restaurar"
-        message="Ingresa tu PIN para continuar con esta acción destructiva."
-        onClose={() => setPinConfirmVisible(false)}
-        onVerified={() => setRestoreVisible(true)}
       />
     </View>
   );

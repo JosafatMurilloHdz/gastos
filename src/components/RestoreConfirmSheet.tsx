@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   Animated,
@@ -9,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
@@ -23,8 +22,6 @@ export interface RestoreConfirmSheetProps {
   onConfirm: () => Promise<void>;
 }
 
-const REQUIRED_TEXT = 'RESTAURAR';
-
 export function RestoreConfirmSheet({
   visible,
   pendingSummary,
@@ -32,18 +29,11 @@ export function RestoreConfirmSheet({
   onConfirm,
 }: RestoreConfirmSheetProps): React.JSX.Element {
   const { colors } = useTheme();
-  const [confirmText, setConfirmText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { translateY } = useSheetSpring(visible);
 
-  useEffect(() => {
-    if (visible) setConfirmText('');
-  }, [visible]);
-
-  const isConfirmed = confirmText.trim().toUpperCase() === REQUIRED_TEXT;
-
   async function handleConfirm() {
-    if (!isConfirmed) return;
+    if (isLoading) return;
     setIsLoading(true);
     try {
       await onConfirm();
@@ -106,22 +96,9 @@ export function RestoreConfirmSheet({
 
             <ScrollView style={s.scrollHint} contentContainerStyle={s.scrollHintContent}>
               <Text style={[s.prompt, { color: colors.textPrimary }]}>
-                Para confirmar, escribe{' '}
-                <Text style={[s.required, { color: colors.danger }]}>{REQUIRED_TEXT}</Text>:
+                ¿Deseas continuar con la restauración?
               </Text>
             </ScrollView>
-
-            <TextInput
-              value={confirmText}
-              onChangeText={setConfirmText}
-              placeholder={REQUIRED_TEXT}
-              placeholderTextColor={colors.textMuted}
-              style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
-              autoFocus
-              autoCapitalize="characters"
-              autoCorrect={false}
-              editable={!isLoading}
-            />
 
             <View style={s.actions}>
               <Pressable
@@ -136,16 +113,16 @@ export function RestoreConfirmSheet({
               </Pressable>
               <Pressable
                 onPress={() => void handleConfirm()}
-                disabled={!isConfirmed || isLoading}
+                disabled={isLoading}
                 style={({ pressed }) => [
                   s.confirmButton,
                   { backgroundColor: colors.danger },
                   pressed && s.pressed,
-                  (!isConfirmed || isLoading) && s.disabled,
+                  isLoading && s.disabled,
                 ]}
               >
                 <Text style={[s.confirmText, { color: '#FFFFFF' }]}>
-                  {isLoading ? 'Restaurando…' : 'Restaurar'}
+                  {isLoading ? 'Restaurando…' : 'Aceptar'}
                 </Text>
               </Pressable>
             </View>
@@ -241,15 +218,6 @@ const s = StyleSheet.create({
   },
   prompt: {
     ...typography.body,
-  },
-  required: {
-    fontWeight: '700',
-  },
-  input: {
-    ...typography.body,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
   },
   actions: {
     flexDirection: 'row',

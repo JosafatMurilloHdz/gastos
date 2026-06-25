@@ -71,7 +71,7 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
 - **Navegación por deslizamiento** (swipe lateral entre pestañas): con un gesto horizontal del dedo — de izquierda a derecha o viceversa — el usuario se traslada entre las 7 pestañas principales sin tocar la barra inferior (Inicio → Cuentas → Catálogo → Plan → Comparativa → Historial → Ajustes). Implementado con `PanResponder` nativo de React Native, sin librerías externas. El gesto se desactiva automáticamente cuando la app está bloqueada.
 - **Reset con doble verificación**: opción "Borrar datos" en Ajustes que exige escribir literalmente `BORRAR` en un modal antes de ejecutarse. Trunca todas las tablas operativas y re-siembra las 4 cuentas con saldo $0.00 dentro de una sola transacción (`withTransactionSync`).
 - **Bloqueo de la app con PIN y biometría** (tab "Ajustes"): la app exige autenticación al abrir y cada vez que pasa a `background`. Al primer uso se crea un PIN de 6 dígitos (hasheado con `SHA-256` + `salt` en `expo-secure-store`, nunca en SQLite). Si el dispositivo lo permite, se ofrece activar biometría (huella / Face ID) como método principal, con el PIN como fallback. El bloqueo se renderiza como **overlay absoluto** sobre el navigator para preservar el estado de navegación (scroll, tab, formulario a medio llenar). Cambiar o desactivar el PIN requiere re-ingresar el PIN actual.
-- **Respaldo y restauración** (tab "Ajustes" → sección "Respaldo"): exporta toda la base a un archivo JSON (8 tablas operativas) mediante la hoja de compartir del sistema — el usuario decide dónde guardarlo (Drive, correo, USB). Para restaurar, selecciona un archivo JSON del dispositivo y la app reemplaza los datos actuales dentro de una transacción atómica (todo-o-nada) tras confirmar escribiendo `RESTAURAR`. El JSON se valida con `zod` y un sistema de versiones impide importar respaldos de esquemas futuros o demasiado antiguos. Cero red: la app nunca sube ni descarga nada.
+- **Respaldo y restauración** (tab "Ajustes" → sección "Respaldo"): exporta toda la base a un archivo JSON (8 tablas operativas) mediante la hoja de compartir del sistema — el usuario decide dónde guardarlo (Drive, correo, USB). Para restaurar, selecciona un archivo JSON del dispositivo, revisas la vista previa con los conteos por tabla y pulsas **Aceptar** para reemplazar los datos actuales dentro de una transacción atómica (todo-o-nada). El JSON se valida con `zod` y un sistema de versiones impide importar respaldos de esquemas futuros o demasiado antiguos. Cero red: la app nunca sube ni descarga nada.
 
 ---
 
@@ -696,16 +696,13 @@ El archivo está formateado con indentación de 2 espacios, así que es legible 
 4. Pulsa **"Restaurar respaldo"**.
 5. Se abre el **selector de archivos** del sistema. Navega hasta el `.json` y selecciónalo.
 6. La app **valida el archivo** con `zod`:
-   - Si tiene la forma correcta → muestra un **resumen** con los conteos por tabla (ej. "Cuentas: 4, Gastos: 152, Depósitos: 23, …").
+   - Si tiene la forma correcta → muestra un **resumen** con los conteos por tabla (ej. "Cuentas: 4, Gastos: 152, Depósitos: 23, …") y dos botones: **Aceptar** y **Cancelar**.
    - Si el archivo es inválido → muestra un error en español indicando el problema (ej. "El respaldo no es válido (gastosReales.0.monto: expected number)").
-7. Escribe literalmente **RESTAURAR** en el campo de confirmación.
-8. Pulsa **Restaurar**.
-9. Espera unos segundos. La app reemplaza todos los datos actuales **atómicamente**: o se restauran las 8 tablas completas, o no se cambia nada (rollback ante cualquier error).
-10. Aparece una alerta con el total de filas restauradas. Listo.
+7. Pulsa **Aceptar** para confirmar.
+8. Espera unos segundos. La app reemplaza todos los datos actuales **atómicamente**: o se restauran las 8 tablas completas, o no se cambia nada (rollback ante cualquier error).
+9. Aparece una alerta con el total de filas restauradas. Listo.
 
-### ¿Restaurar borra los datos actuales?
-
-**Sí**. La restauración **reemplaza** los datos actuales por los del archivo. Es una operación destructiva (por eso la doble confirmación con `RESTAURAR`). Si quieres conservar los datos actuales antes de restaurar, primero expórtalos como respaldo.
+> La restauración es destructiva y reemplaza los datos actuales por los del archivo. La única confirmación es el sheet con vista previa + botón Aceptar. **Si quieres conservar los datos actuales antes de restaurar, primero expórtalos como respaldo.**
 
 ### ¿Es seguro abrir el archivo JSON?
 
@@ -717,7 +714,7 @@ Sí. Es un archivo de texto plano con tus datos serializados. Puedes inspecciona
 2. **En el teléfono nuevo**: descarga el `.json` de Drive.
 3. **Instala la app** en el nuevo (mismo proceso que ya conoces: descarga el APK, instala).
 4. Abre la app, ve a Ajustes → Respaldo → Restaurar respaldo → selecciona el `.json`.
-5. Confirma con `RESTAURAR`.
+5. Revisa la vista previa y pulsa **Aceptar**.
 6. Listo. Todos tus gastos, depósitos, transferencias, catálogo y planes están en el teléfono nuevo.
 7. **Crea un nuevo PIN** en el teléfono nuevo (Ajustes → crea PIN).
 
