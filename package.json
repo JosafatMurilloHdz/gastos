@@ -11,7 +11,8 @@
     "apk": "eas build --profile preview --platform android --non-interactive",
     "prebuild:android": "node scripts/prebuild-if-needed.js",
     "prebuild:android:force": "node scripts/prebuild-if-needed.js --force",
-    "build:android": "node scripts/build-android.js"
+    "build:android": "node scripts/build-android.js",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@react-navigation/bottom-tabs": "^7.18.3",
@@ -40,6 +41,7 @@
     "@types/react": "~19.2.17",
     "@types/uuid": "^10.0.0",
     "babel-preset-expo": "^56.0.15",
+    "patch-package": "^8.0.1",
     "typescript": "~6.0.3"
   },
   "private": true

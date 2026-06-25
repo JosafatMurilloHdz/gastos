@@ -41,6 +41,7 @@ App móvil para registrar gastos, gestionar saldos de **efectivo / débito / cr�
 - **Expo System UI** para aplicar el esquema claro/oscuro/sistema de Android (requerido por `userInterfaceStyle` en `app.json`)
 - **Expo FileSystem + Sharing + DocumentPicker** para exportar e importar respaldos JSON de la base (todo offline, 0% red)
 - **Zod** para validar los respaldos importados y formularios
+- **patch-package** (dev) reaplica automáticamente parches sobre `node_modules` tras cada `npm install` (ver `patches/` y `AGENTS.md §8.7`)
 
 Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube.
 
@@ -214,6 +215,8 @@ Esta es la opción para **compilar el APK en tu propia PC** con Android Studio, 
 | **Android NDK**      | Versión 27.x. SDK Manager → SDK Tools → marca "NDK (Side by side)" → Apply.                                                     |
 | **Espacio en disco** | ~10 GB libres para SDK + NDK + Gradle cache + build outputs                                                                     |
 | **RAM recomendada**  | 8 GB mínimo, 16 GB ideal                                                                                                        |
+
+> **Importante:** la build local usa el wrapper de Gradle **9.3.1** (descargado automáticamente). Si tu `JAVA_HOME` apunta a un JDK distinto del 17/21, el build puede fallar — dejá que Android Studio maneje el JDK interno. Si ejecutás `gradlew` desde una terminal externa, exportá `JAVA_HOME` apuntando al JDK de Android Studio o creá `android/local.properties` con la línea `sdk.dir=<ruta_al_SDK>` para que el SDK sea encontrado.
 
 > **Tip de instalación**: durante el primer inicio de Android Studio, el wizard te preguntará qué paquetes SDK instalar. Acepta el preset "Standard" — incluye todo lo necesario para Expo SDK 56.
 
@@ -770,6 +773,7 @@ Las dependencias entre capas son estrictas: `features → hooks → services →
 | `npm run prebuild:android` | Genera/regenera `android/` (idempotente: solo corre si cambió `package.json` o `app.json`) |
 | `npm run prebuild:android:force` | Igual al anterior pero ignora el fingerprint y siempre corre con `--clean` |
 | `npm run build:android` | Pipeline completo: prebuild idempotente + `assembleRelease`. Es el comando del 99% del tiempo |
+| `postinstall` (auto) | Reaplica los parches de `patches/` con `patch-package` después de cada `npm install` (no se invoca manualmente) |
 
 ---
 

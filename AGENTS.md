@@ -419,6 +419,9 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
    - `@react-navigation/native`, `@react-navigation/native-stack` (o `bottom-tabs`)
    - `uuid` (con `react-native-get-random-values` como polyfill) o generador propio
    - `zod` (validación de formularios y de respaldos importados)
+6. **Dependencias de desarrollo permitidas** (no se incluyen en el bundle):
+   - `patch-package` — aplicación de parches sobre `node_modules` versionados en `patches/`. Se ejecuta automáticamente vía `postinstall` después de `npm install`. Ver §8.7.
+7. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
 6. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
 7. **Migraciones** versionadas en `database/migrations.ts` con `PRAGMA user_version`; nunca `DROP TABLE` en producción.
 8. **Tipado estricto.** `tsconfig.json` con `"strict": true`. Prohibido `any` salvo en bordes justificados y comentados.
@@ -649,6 +652,41 @@ npm run build:android
 | `npm run build:android` | Pipeline completo: prebuild idempotente + `assembleRelease` (ver §8.6) |
 
 > Toda adición, eliminación o cambio de nombre de un script debe reflejarse en el README "Scripts" (ver §7.4).
+
+### 8.7 Parches sobre `node_modules` (patch-package)
+
+Algunos paquetes upstream — como `@react-native/gradle-plugin` en SDK 56 / RN 0.85.3 — declaran plugins en su `settings.gradle.kts` que son incompatibles con el Gradle que usa el wrapper del proyecto. El caso actual:
+
+- **Problema**: `@react-native/gradle-plugin/settings.gradle.kts` aplica `org.gradle.toolchains.foojay-resolver-convention:0.5.0`, que referencia estáticamente `org.gradle.jvm.toolchain.JvmVendorSpec.IBM_SEMERU`. Esa constante fue **removida** en Gradle 9.x (el wrapper usa 9.3.1, ver §8.1), por lo que el composite build aborta con `NoSuchFieldError: ... IBM_SEMERU`.
+- **Solución**: bumpear Foojay a `1.0.0` (cuyo changelog dice textualmente *"Removed direct references to deprecated JvmVendorSpec.IBM_SEMERU, to prepare for Gradle 9 compatibility"*) vía un patch versionado.
+- **Mecanismo**: `patch-package` + `postinstall`. Cada `npm install` reaplica automáticamente el patch.
+
+**Archivos involucrados:**
+
+- `patches/@react-native+gradle-plugin+0.85.3.patch` — el diff en sí (debe commitearse).
+- `package.json`:
+  - `devDependencies.patch-package` (única dep nueva).
+  - `scripts.postinstall = "patch-package"` (se ejecuta tras `npm install`).
+- `node_modules/@react-native/gradle-plugin/settings.gradle.kts` — modificado en disco por el patch (no commitear, se regenera).
+
+**Flujo de trabajo:**
+
+```bash
+# Tras clonar / npm install: el postinstall reaplica los patches automáticamente.
+git clone … && cd gastos && npm install   # patch-package se ejecuta solo
+
+# Si modificás node_modules a mano y querés crear un nuevo patch:
+$EDITOR node_modules/algun-paquete/archivo.ts
+npx patch-package algun-paquete   # genera patches/algun-paquete+version.patch
+git add patches/                  # commitear el patch
+```
+
+**Reglas:**
+
+- Todo patch debe estar commiteado en `patches/`.
+- El nombre del patch (`<pkg>+<version>.patch`) **debe** matchear la versión exacta de la dep; si bumpeás la versión, regeneralo con `npx patch-package <pkg> --force` y commiteá el nuevo archivo (borrando el viejo).
+- Si un patch queda obsoleto (la upstream lo arregla), eliminá el archivo `.patch` y la entrada sigue sin aplicarse.
+- Los patches son **específicos del ecosistema offline**: nunca agregar parches que requieran red, telemetría, o servicios externos.
 
 ---
 
