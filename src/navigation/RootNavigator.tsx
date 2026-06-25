@@ -79,18 +79,31 @@ interface SwipeContainerProps {
  * horizontales del usuario y dispara `navigation.navigate` al tab vecino.
  *
  * - Usa solo RN nativo (`PanResponder` + `Animated`): **sin dependencias nativas nuevas**, cumpliendo AGENTS.md §5.
- * - Sólo dispara el cambio de tab si el movimiento es predominantemente
- *   horizontal y supera un umbral mínimo de desplazamiento/velocidad.
- * - No interfiere con scroll vertical interno de las pantallas: el gesto
- *   horizontal nativo no captura movimientos verticales.
+ * - Sólo dispara el cambio de tab si el movimiento es **claramente** horizontal:
+ *   el usuario debe mover al menos `MOVE_CLAIM_DX` px con una dominancia
+ *   horizontal de `MOVE_CLAIM_RATIO`x sobre el eje vertical.
+ * - **No roba el touch inicial**: `onStartShouldSetPanResponder` devuelve
+ *   `false` para que el `ScrollView` de cada pantalla tome el gesto desde
+ *   el primer frame. El `PanResponder` sólo reclama el gesto durante un
+ *   `onMove`, nunca al inicio. Esto evita que un swipe vertical se
+ *   interrumpa apenas el dedo se mueve un par de pixels.
  * - Identifica el index del tab actual leyendo la `key` del route activo
  *   a través del `NavigationContainerRef` (no `useNavigationState`, porque
  *   este componente queda fuera del Tab.Navigator).
  *
- * Sensibilidad ajustable: SWIPE_THRESHOLD (dx mínimo) y SWIPE_VX (velocidad).
+ * Sensibilidad ajustable (umbrales deliberadamente altos para no
+ * interferir con scrolls verticales accidentales):
+ * - `MOVE_CLAIM_DX`: px mínimos para que el PanResponder reclame el gesto
+ *   del ScrollView durante un `onMove` (40 px es claramente intencional).
+ * - `MOVE_CLAIM_RATIO`: |dx| debe ser al menos Nx mayor que |dy| (3x ⇒
+ *   el usuario claramente está swipando horizontal, no scrolleando).
+ * - `SWIPE_THRESHOLD`: dx mínimo al soltar para confirmar el cambio (100 px).
+ * - `SWIPE_VX`: velocidad mínima en páginas/sec (0.8 ≈ swipe decidido).
  */
-const SWIPE_THRESHOLD = 50; // dx mínimo (px) para considerar swipe decisivo
-const SWIPE_VX = 0.4; // velocidad mínima en pagina/sec (aprox)
+const MOVE_CLAIM_DX = 40; // px de movimiento horizontal para reclamar el gesto
+const MOVE_CLAIM_RATIO = 3; // |dx| debe ser Nx mayor que |dy|
+const SWIPE_THRESHOLD = 100; // dx mínimo (px) al soltar para cambiar de tab
+const SWIPE_VX = 0.8; // velocidad mínima en paginas/sec (aprox)
 
 function SwipeContainer({
   swipeEnabled,
@@ -103,13 +116,20 @@ function SwipeContainer({
   const responder = useMemo<PanResponderInstance>(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => swipeEnabled,
+        // CRÍTICO: devolver `false` aquí para que el ScrollView hijo tome
+        // el touch desde el primer frame. Si devolviéramos `true`, el
+        // PanResponder reclamaría el gesto antes de que el usuario haya
+        // movido el dedo, interrumpiendo cualquier scroll vertical con
+        // un mínimo movimiento accidental.
+        onStartShouldSetPanResponder: () => false,
         onMoveShouldSetPanResponder: (_evt, gestureState) => {
           if (!swipeEnabled) return false;
-          // Sólo si el gesto es predominantemente horizontal.
+          // Sólo reclamar el gesto si el usuario está claramente
+          // swipando horizontal. Requiere un movimiento horizontal
+          // significativo y dominante sobre el vertical.
           return (
-            Math.abs(gestureState.dx) > 12 &&
-            Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 1.6
+            Math.abs(gestureState.dx) > MOVE_CLAIM_DX &&
+            Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * MOVE_CLAIM_RATIO
           );
         },
         onPanResponderMove: (_evt, g) => {
