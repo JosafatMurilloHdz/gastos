@@ -218,6 +218,8 @@ Esta es la opción para **compilar el APK en tu propia PC** con Android Studio, 
 
 > **Importante:** la build local usa el wrapper de Gradle **9.3.1** (descargado automáticamente). Si tu `JAVA_HOME` apunta a un JDK distinto del 17/21, el build puede fallar — dejá que Android Studio maneje el JDK interno. Si ejecutás `gradlew` desde una terminal externa, exportá `JAVA_HOME` apuntando al JDK de Android Studio o creá `android/local.properties` con la línea `sdk.dir=<ruta_al_SDK>` para que el SDK sea encontrado.
 
+> **Importante:** la build local usa el wrapper de Gradle **9.3.1** (descargado automáticamente). Si tu `JAVA_HOME` apunta a un JDK distinto del 17/21, el build puede fallar — dejá que Android Studio maneje el JDK interno. Si ejecutás `gradlew` desde una terminal externa, exportá `JAVA_HOME` apuntando al JDK de Android Studio o creá `android/local.properties` con la línea `sdk.dir=<ruta_al_SDK>` para que el SDK sea encontrado.
+
 > **Tip de instalación**: durante el primer inicio de Android Studio, el wizard te preguntará qué paquetes SDK instalar. Acepta el preset "Standard" — incluye todo lo necesario para Expo SDK 56.
 
 ### Paso 1 — Generar el proyecto nativo con `expo prebuild`

@@ -44,6 +44,59 @@ function runPrebuild() {
     cwd: PROJECT_ROOT,
     stdio: 'inherit',
   });
+  patchGradleProperties();
+  ensureLocalProperties();
+}
+
+const GRADLE_PROPERTIES_PATH = path.join(PROJECT_ROOT, 'android', 'gradle.properties');
+const GRADLE_JVM_ARGS_LINE =
+  'org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8';
+const GRADLE_JVM_ARGS_REGEX = /^org\.gradle\.jvmargs=.*$/m;
+
+function patchGradleProperties() {
+  if (!fs.existsSync(GRADLE_PROPERTIES_PATH)) {
+    console.warn(
+      `⚠ No se encontró ${GRADLE_PROPERTIES_PATH}; se omite el ajuste de memoria de Gradle.`,
+    );
+    return;
+  }
+  const original = fs.readFileSync(GRADLE_PROPERTIES_PATH, 'utf8');
+  const next = GRADLE_JVM_ARGS_REGEX.test(original)
+    ? original.replace(GRADLE_JVM_ARGS_REGEX, GRADLE_JVM_ARGS_LINE)
+    : `${original.replace(/\s*$/, '')}\n${GRADLE_JVM_ARGS_LINE}\n`;
+  if (next === original) {
+    console.log('✓ gradle.properties: memoria Gradle ya configurada (-Xmx4096m / MaxMetaspaceSize=1024m).');
+    return;
+  }
+  fs.writeFileSync(GRADLE_PROPERTIES_PATH, next, 'utf8');
+  console.log('✓ gradle.properties: bumped org.gradle.jvmargs a -Xmx4096m / MaxMetaspaceSize=1024m.');
+}
+
+const LOCAL_PROPERTIES_PATH = path.join(PROJECT_ROOT, 'android', 'local.properties');
+
+function ensureLocalProperties() {
+  if (fs.existsSync(LOCAL_PROPERTIES_PATH)) return;
+  const sdkFromEnv = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+  if (sdkFromEnv) {
+    fs.writeFileSync(LOCAL_PROPERTIES_PATH, `sdk.dir=${sdkFromEnv.replace(/\\/g, '\\\\')}\n`, 'utf8');
+    console.log(`✓ local.properties: creado con sdk.dir=${sdkFromEnv} (tomado de ANDROID_HOME).`);
+    return;
+  }
+  const candidates = [
+    path.join(process.env.USERPROFILE || '', 'AppData', 'Local', 'Android', 'Sdk'),
+    'C:\\Android\\Sdk',
+    'D:\\Android\\Sdk',
+  ];
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) {
+      fs.writeFileSync(LOCAL_PROPERTIES_PATH, `sdk.dir=${candidate.replace(/\\/g, '\\\\')}\n`, 'utf8');
+      console.log(`✓ local.properties: creado con sdk.dir=${candidate} (detectado).`);
+      return;
+    }
+  }
+  console.warn(
+    '⚠ No se detectó Android SDK. Definí ANDROID_HOME o creá android/local.properties con sdk.dir=<ruta>.',
+  );
 }
 
 function main() {

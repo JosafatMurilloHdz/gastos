@@ -632,6 +632,11 @@ npm run build:android
 
 **Limitación conocida:** si modificas manualmente archivos dentro de `android/` y luego corres `prebuild:android` con cambios en `package.json`/`app.json`, el prebuild borra tus cambios manuales (porque usa `--clean`). Solución: haz commit de los cambios nativos primero, o usa `expo prebuild --platform android` (sin `--clean`) directamente.
 
+**Patches post-prebuild (`patchGradleProperties` + `ensureLocalProperties`):** además de invocar `expo prebuild`, el script aplica dos correcciones que `expo prebuild` no permite fijar desde `app.json` y que necesitamos para que el build de release no falle en el primer intento:
+
+1. **`patchGradleProperties`**: reescribe `org.gradle.jvmargs` en `android/gradle.properties` a `-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8`. El default de Expo (`-Xmx2048m -XX:MaxMetaspaceSize=512m`) lanza `OutOfMemoryError: Metaspace` en `:app:lintVitalAnalyzeRelease` con AGP 8.x + SDK 56 / RN 0.85 + `newArchEnabled=true`. Si la línea ya está, no toca nada (idempotente).
+2. **`ensureLocalProperties`**: crea `android/local.properties` con `sdk.dir=...` si no existe. Prioriza `ANDROID_HOME` / `ANDROID_SDK_ROOT`; si no están, busca en `%USERPROFILE%\AppData\Local\Android\Sdk`, `C:\Android\Sdk`, `D:\Android\Sdk`; si tampoco encuentra nada, advierte en consola. Sin esto, Gradle aborta con `SDK location not found` en cada `--clean` (el archivo se borra junto con `android/`).
+
 ### 8.4 Firmado del APK
 
 - **EAS Build** (perfil `preview`): EAS genera un keystore automáticamente y firma el APK con él. Apto para sideload. Apto para Play Store si después migras a un keystore propio.
