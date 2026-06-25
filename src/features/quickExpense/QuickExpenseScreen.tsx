@@ -123,14 +123,14 @@ export function QuickExpenseScreen(): React.JSX.Element {
         cuentaTipo,
         fecha,
       });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setAmountText('');
       setConcepto('');
       setStage('concept');
       setFecha(getTodayISO());
       await refreshAccounts();
     } catch (err) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       const message =
         err instanceof InsufficientFundsError
           ? err.message

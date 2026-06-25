@@ -29,12 +29,12 @@ export function useRecurringPlans(): {
 
   useFocusEffect(
     useCallback(() => {
-      void refresh();
+      refresh().catch(() => {});
     }, [refresh]),
   );
 
   // Invalidación global: cuando cualquier servicio muta datos, refresca.
-  useEffect(() => subscribeDataChanged(() => void refresh()), [refresh]);
+  useEffect(() => subscribeDataChanged(() => { refresh().catch(() => {}); }), [refresh]);
 
   return { plans, isLoading, refresh };
 }

@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Concept } from '../types/models';
 import { toTimestampISO } from '../utils/date';
+import { generateId } from '../utils/id';
 
 type ConceptRow = {
   id: string;
@@ -59,8 +60,10 @@ export const ConceptsRepository = {
       return existing.id;
     }
 
-    const id =
-      Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    // Usar `generateId()` (UUID v4) en lugar de `Date.now()+Math.random()`:
+    // este último viola AGENTS.md §4 y puede colisionar en batch inserts
+    // (varios `upsert` en la misma transacción/milisegundo).
+    const id = generateId();
     db.runSync(
       'INSERT INTO Conceptos (id, nombre, uso_count, last_used_at) VALUES (?, ?, 1, ?)',
       [id, normalized, now],

@@ -53,12 +53,12 @@ export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.E
     setIsSaving(true);
     try {
       await AccountService.deposit(account.tipo, monto, concepto.trim() || null);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setAmount('');
       setConcepto('');
       await onSaved();
     } catch (err) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       Alert.alert('Error', err instanceof Error ? err.message : 'No se pudo registrar el movimiento');
     } finally {
       setIsSaving(false);
@@ -68,7 +68,7 @@ export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.E
   async function handleTransfer(monto: number) {
     if (!sheetDestino) return;
     await AccountService.transfer({ origenTipo: account.tipo, destinoTipo: sheetDestino, monto });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     await onSaved();
   }
 
