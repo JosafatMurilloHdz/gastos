@@ -34,6 +34,12 @@ export interface EditExpenseSheetProps {
   expense: RealExpense | null;
   onClose: () => void;
   onSaved: (updated: RealExpense) => void;
+  /**
+   * Callback invocado tras eliminar el gasto. Se llama DESPUÉS de cerrar
+   * el sheet y de ejecutar la transacción inversa en `ExpenseService.deleteExpense`
+   * (que devuelve el monto a la cuenta original).
+   */
+  onDeleted?: (deleted: RealExpense) => void;
 }
 
 type DatePickerState = { year: number; month: number; grid: MonthCell[] };
@@ -52,6 +58,7 @@ export function EditExpenseSheet({
   expense,
   onClose,
   onSaved,
+  onDeleted,
 }: EditExpenseSheetProps): React.JSX.Element {
   const { colors } = useTheme();
   const { translateY } = useSheetSpring(visible);
@@ -65,6 +72,7 @@ export function EditExpenseSheet({
   const [datePickerState, setDatePickerState] = useState<DatePickerState | null>(null);
   const [showNotas, setShowNotas] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -77,6 +85,7 @@ export function EditExpenseSheet({
       setShowNotas(Boolean(expense.notas && expense.notas.length > 0));
       setError(null);
       setShowDatePicker(false);
+      setIsDeleting(false);
     }
   }, [visible, expense]);
 
@@ -154,6 +163,50 @@ export function EditExpenseSheet({
       setError(message);
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  function handleDeletePress() {
+    if (!expense) return;
+    if (isDeleting) return;
+    // Confirmación nativa: el Alert bloquea el JS thread mientras está
+    // visible, evitando dobles taps o un delete accidental. Mostramos el
+    // monto y la cuenta para que el usuario confirme con contexto.
+    Alert.alert(
+      'Eliminar gasto',
+      `Se eliminará "${expense.concepto}" por ${formatCurrency(expense.monto)} y se devolverá el monto a ${ACCOUNT_SHORT_LABELS[expense.cuentaTipo]}. Esta acción no se puede deshacer.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: () => void handleDeleteConfirm(),
+        },
+      ],
+    );
+  }
+
+  async function handleDeleteConfirm() {
+    if (!expense) return;
+    setIsDeleting(true);
+    setError(null);
+    try {
+      const deleted = await ExpenseService.deleteExpense(expense.id);
+      if (!deleted) {
+        setError('No se encontró el gasto');
+        setIsDeleting(false);
+        return;
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      // Avisar al padre ANTES de cerrar, para que la UI se refresque
+      // (la lista de movimientos se invalida vía `notifyDataChanged` que
+      // `ExpenseService.deleteExpense` ya disparó internamente).
+      onDeleted?.(deleted);
+      onClose();
+    } catch (err) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      setError(err instanceof Error ? err.message : 'No se pudo eliminar el gasto');
+      setIsDeleting(false);
     }
   }
 
@@ -274,7 +327,7 @@ export function EditExpenseSheet({
                 <View style={s.actions}>
                   <Pressable
                     onPress={onClose}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isDeleting}
                     accessibilityRole="button"
                     accessibilityLabel="Cancelar"
                     style={({ pressed }) => [
@@ -289,21 +342,44 @@ export function EditExpenseSheet({
                   </Pressable>
                   <Pressable
                     onPress={() => void handleSave()}
-                    disabled={!canSubmit}
+                    disabled={!canSubmit || isDeleting}
                     accessibilityRole="button"
                     accessibilityLabel="Guardar cambios"
-                    accessibilityState={{ disabled: !canSubmit }}
+                    accessibilityState={{ disabled: !canSubmit || isDeleting }}
                     style={({ pressed }) => [
                       s.saveButton,
                       { backgroundColor: colors.accent },
                       pressed && s.pressed,
-                      !canSubmit && s.disabled,
+                      (!canSubmit || isDeleting) && s.disabled,
                     ]}
                   >
                     <Text style={[s.saveText, { color: colors.chipActiveText }]}>
                       {isSubmitting ? 'Guardando…' : 'Guardar'}
                     </Text>
                   </Pressable>
+                </View>
+
+                <View style={s.dangerZone}>
+                  <Pressable
+                    onPress={handleDeletePress}
+                    disabled={isSubmitting || isDeleting}
+                    accessibilityRole="button"
+                    accessibilityLabel="Eliminar gasto"
+                    accessibilityHint="Elimina este gasto y devuelve el monto a la cuenta original"
+                    style={({ pressed }) => [
+                      s.deleteButton,
+                      { borderColor: colors.danger },
+                      pressed && s.pressed,
+                      (isSubmitting || isDeleting) && s.disabled,
+                    ]}
+                  >
+                    <Text style={[s.deleteText, { color: colors.danger }]}>
+                      Eliminar gasto
+                    </Text>
+                  </Pressable>
+                  <Text style={[s.deleteHint, { color: colors.textMuted }]}>
+                    Se devolverán {formatCurrency(expense.monto)} a {ACCOUNT_SHORT_LABELS[expense.cuentaTipo]}
+                  </Text>
                 </View>
               </ScrollView>
             </Pressable>
@@ -462,6 +538,28 @@ const s = StyleSheet.create({
   },
   saveText: {
     ...typography.button,
+  },
+  dangerZone: {
+    marginTop: spacing.lg,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(0,0,0,0.1)',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  deleteButton: {
+    width: '100%',
+    paddingVertical: spacing.md,
+    borderRadius: radii.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+  },
+  deleteText: {
+    ...typography.button,
+  },
+  deleteHint: {
+    ...typography.caption,
+    textAlign: 'center',
   },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },

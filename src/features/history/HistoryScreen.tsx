@@ -411,6 +411,7 @@ export function HistoryScreen(): React.JSX.Element {
         expense={editingExpense}
         onClose={() => setEditingExpense(null)}
         onSaved={() => setEditingExpense(null)}
+        onDeleted={() => setEditingExpense(null)}
       />
     </SafeAreaView>
   );
