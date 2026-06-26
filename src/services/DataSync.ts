@@ -15,45 +15,40 @@
  * - El bus dispara todos los callbacks → todos los hooks refrescan en
  *   tiempo real, sin importar qué tab esté visible.
  *
- * Debouncing (BUG-8):
- * - `notifyDataChanged` está debounced a `DEBOUNCE_MS` ms: múltiples
- *   mutaciones seguidas coalescen en una sola notificación, evitando
- *   jank en dispositivos lentos cuando varios hooks se refrescan a la
- *   vez (potencial de N queries SQL por mutación).
+ * Debouncing (BUG-8 + BUG-13):
+ * - `notifyDataChanged`Scheduled` evita múltiples flushes en el mismo
+ *   tick del microtask queue. Múltiples llamadas coalesen en un solo
+ *   `flush`.
  * - `notifyDataChangedNow` salta el debounce y dispara sincrónicamente.
  *   Reservado para casos donde se necesita refresh inmediato (ej. test
  *   o reinicio manual).
- * - 50 ms es imperceptible para el usuario y suficiente para coalescer
- *   ráfagas típicas (autocomplete, taps rápidos, batch imports).
  *
- * Implementación: `EventTarget` está disponible en el runtime de React
- * Native (vía Hermes/JSC) y es suficiente para un bus de pub/sub
- * in-memory. No añade dependencias, no toca SQLite y no va a la red —
- * cumple AGENTS.md §5.
+ * Implementación (BUG-13): antes usaba `EventTarget` + `new Event()` +
+ * `setTimeout` (macrotask). El binding JSI de expo-sqlite en RN 0.85 con
+ * `newArchEnabled: true` crashea el proceso cuando un hook hace
+ * `db.getAllSync(...)` desde un callback de `setTimeout` post-COMMIT.
+ * Reemplazado por un `Set` de callbacks puro JS + scheduling por
+ * microtask (`Promise.resolve().then`), que es el mismo contexto que el
+ * `await refreshAccounts()` explícito en los handlers de UI — que sí
+ * funciona. El try/catch por callback evita que un error aislado rompa
+ * a los demás suscriptores.
  */
 
-const EVENT_NAME = 'gastos:data-changed';
-const DEBOUNCE_MS = 50;
-
-const target =
-  typeof EventTarget !== 'undefined'
-    ? new EventTarget()
-    : {
-        dispatchEvent: () => true,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      };
+const listeners = new Set<() => void>();
 
 let scheduled = false;
-let scheduledTimer: ReturnType<typeof setTimeout> | null = null;
 
 function flush(): void {
   scheduled = false;
-  if (scheduledTimer !== null) {
-    clearTimeout(scheduledTimer);
-    scheduledTimer = null;
+  // Snapshot del set: un callback podría desuscribirse durante el loop.
+  const snapshot = Array.from(listeners);
+  for (const cb of snapshot) {
+    try {
+      cb();
+    } catch {
+      // Un error aislado no debe romper a los demás suscriptores.
+    }
   }
-  target.dispatchEvent(new Event(EVENT_NAME));
 }
 
 /**
@@ -61,13 +56,18 @@ function flush(): void {
  * refresquen su caché. Llamar tras cualquier mutación exitosa que
  * afecte datos persistentes.
  *
- * Debounced a `DEBOUNCE_MS` ms: múltiples llamadas dentro de esa ventana
- * coalescen en un solo `dispatchEvent` (BUG-8).
+ * Debounce: `scheduled` evita múltiples flushes en el mismo tick del
+ * microtask queue. Múltiples llamadas coalesen en un solo `flush`.
  */
 export function notifyDataChanged(): void {
   if (scheduled) return;
   scheduled = true;
-  scheduledTimer = setTimeout(flush, DEBOUNCE_MS);
+  // BUG-13: usar microtask en vez de setTimeout (macrotask). El binding
+  // JSI de expo-sqlite crashea el proceso cuando getAllSync se llama
+  // desde un callback de setTimeout post-COMMIT. Microtask (que es el
+  // mismo contexto que `await refreshAccounts()` explícito en los
+  // handlers de UI) no dispara el assert nativo.
+  Promise.resolve().then(flush);
 }
 
 /**
@@ -86,7 +86,8 @@ export function notifyDataChangedNow(): void {
  * @returns función de desuscripción (para cleanup).
  */
 export function subscribeDataChanged(cb: () => void): () => void {
-  const listener = () => cb();
-  target.addEventListener(EVENT_NAME, listener as EventListener);
-  return () => target.removeEventListener(EVENT_NAME, listener as EventListener);
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+  };
 }
