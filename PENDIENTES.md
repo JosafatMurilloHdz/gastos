@@ -2573,6 +2573,1985 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 ---
 
+## 9. Auditoría 26-jun-2026 — Hallazgos adicionales (70 ítems)
+
+> **Origen:** Auditoría completa del proyecto realizada el 26 de junio de 2026,
+> cruzando 3 exploraciones paralelas (seguridad, lógica de negocio, arquitectura)
+> + validación directa en código fuente. **Todos los hallazgos son NUEVOS** — no
+> estaban previamente documentados.
+>
+> **Convención:** esta sección usa los IDs `VUL-N`, `BUG-N`, `NEC-N`, `MEJ-N`,
+> `UX1/2/3-N` que continúan la numeración de las secciones 1-7 (no se mezclan
+> en la misma sección para mantener la auditoría fechada como una unidad).
+>
+> **Referencias cruzadas:** los archivos:línea exactos están en el reporte de
+> auditoría original; este documento captura la esencia accionable.
+
+### 9.0 Resumen
+
+| Categoría | Total | 🔴 Alta | 🟠 Media | 🟢 Baja |
+| --- | ---: | ---: | ---: | ---: |
+| VUL-008 a VUL-035 (Vulnerabilidades) | 28 | 7 | 15 | 6 |
+| BUG-014 a BUG-028 (Bugs) | 15 | 4 | 8 | 3 |
+| NEC-015 a NEC-020 (Arquitectura) | 6 | 1 | 4 | 1 |
+| MEJ-018 a MEJ-029 (Refactor/DRY) | 12 | 0 | 4 | 8 |
+| UX1-011 a UX1-013 (UX quick wins) | 3 | 0 | 2 | 1 |
+| UX2-011 a UX2-014 (UX significativas) | 4 | 0 | 2 | 2 |
+| UX3-009 a UX3-013 (UX diferenciadoras) | 5 | 0 | 1 | 4 |
+| **TOTAL** | **70** | **12** | **35** | **23** |
+
+---
+
+### 9.1 Vulnerabilidades de seguridad (VUL-008 a VUL-035)
+
+#### VUL-008 — SHA-256 sin KDF: PIN vulnerable a fuerza bruta offline
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 4-6h
+- **Impacto:** ⬆⬆⬆
+- **Archivo:** `src/services/AuthService.ts:64-69`
+
+**Problema:** El hash del PIN es `SHA-256(salt + ":" + pin)`. SHA-256 es un hash de propósito general (~10⁹/s en GPU). Un PIN de 6 dígitos (10⁶ combinaciones) se recupera en milisegundos si el salt+hash son extraíbles (root, Keystore comprometido).
+
+**Solución:** Migrar a PBKDF2 con 600k iteraciones (OWASP 2023). Requiere `react-native-quick-crypto` o implementación JS pura. Validar que el hash tarda >100ms localmente (defensa contra timing).
+
+**Criterios de aceptación:**
+- ☐ `hashPin` usa PBKDF2 (SHA-256, 600k iter) en vez de SHA-256 simple.
+- ☐ El hash tarda >100ms en hardware medio.
+- ☐ Backward compat: si hay un hash legacy, permitir re-autenticación con el método viejo y migración silenciosa al nuevo en el siguiente cambio de PIN.
+- ☐ `npm run tsc` pasa.
+
+---
+
+#### VUL-009 — JSON de respaldo sin firma/HMAC: backup falsificable
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 4h
+- **Impacto:** ⬆⬆⬆
+- **Archivo:** `src/services/BackupService.ts:146-172` (export) + `:188-223` (import)
+
+**Problema:** El JSON se serializa tal cual. Sin HMAC, un atacante con acceso al archivo puede modificar saldos/gastos y "restaurar" sin detección.
+
+**Solución:** Firmar el payload con HMAC-SHA256 derivado del hash del PIN. La firma cubre TODO el payload (incluyendo `appVersion`). En import, validar la firma antes de aceptar.
+
+**Criterios de aceptación:**
+- ☐ `BackupPayload` incluye campo `signature: string`.
+- ☐ En export: `signature = HMAC-SHA256(payload-serializado, hmacKey)`. `hmacKey` derivado vía PBKDF2 de `auth.pin.hash` con salt fijo `"backup-signer-v1"`.
+- ☐ En import: si la firma no coincide, rechazar con error claro.
+- ☐ `CURRENT_BACKUP_VERSION` se incrementa a 2.
+- ☐ Backward compat: archivos v1 (sin firma) se siguen aceptando pero con warning.
+
+---
+
+#### VUL-010 — `appVersion: '1.0.0'` hardcodeado en el backup
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/BackupService.ts:152`
+
+**Problema:** `appVersion` es literal. Cuando la app se actualice a 1.1.0, los respaldos seguirán diciendo 1.0.0. Metadatos engañosos.
+
+**Solución:** `import Constants from 'expo-constants'; ... appVersion: Constants.expoConfig?.version ?? '0.0.0'`.
+
+**Criterios de aceptación:**
+- ☐ `appVersion` se lee de `expo-constants`.
+- ☐ `RestoreConfirmSheet` muestra la versión real.
+
+---
+
+#### VUL-011 — PIN ref persiste tras background → session fixation
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆⬆⬆
+- **Archivo:** `src/features/security/SecuritySettingsScreen.tsx:120-131`
+
+**Problema:** `storedCurrentPinRef` y `storedNewPinRef` no se limpian en `AppState` listener. Si la app pasa a background durante el flujo "Cambiar PIN", los refs sobreviven al lock y permiten completar el cambio sin re-tipear el PIN actual.
+
+**Solución:** Agregar `AppState` listener que limpie los refs en `'background'|'inactive'`. Alternativa más estricta: re-prompt del PIN actual en el paso 3 (confirmación).
+
+**Criterios de aceptación:**
+- ☐ En `SecuritySettingsScreen`, `useEffect` con `AppState.addEventListener('change', ...)` limpia `storedCurrentPinRef` y `storedNewPinRef` al pasar a background/inactive.
+- ☐ Si el usuario vuelve del background, los refs están vacíos y debe re-tipear.
+
+---
+
+#### VUL-012 — `android:allowBackup` habilitado por defecto: ADB extrae DB
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 20 min
+- **Impacto:** ⬆⬆⬆
+- **Archivo:** `app.json:13-22` (falta `expo-build-properties`)
+
+**Problema:** Sin `expo-build-properties`, el `AndroidManifest.xml` generado tiene `allowBackup="true"`. Con `adb backup`, un atacante extrae la DB completa (incluyendo PIN hash).
+
+**Solución:** Agregar plugin `expo-build-properties` con `android.allowBackup = false`.
+
+**Criterios de aceptación:**
+- ☐ `app.json` incluye `"expo-build-properties"` con `android.allowBackup: false`.
+- ☐ Tras `npm run prebuild:android`, el `AndroidManifest.xml` tiene `android:allowBackup="false"`.
+- ☐ `adb backup` falla o produce archivo vacío.
+
+---
+
+#### VUL-013 — Sin ProGuard/R8: código Kotlin legible
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `app.json` (sin config de ofuscación)
+
+**Problema:** Con `newArchEnabled: true`, R8/ProGuard debería ofuscar el código nativo. Sin config, los nombres `AuthService`, `verifyPin`, etc. son legibles en el APK.
+
+**Solución:** `expo-build-properties` con `android.enableProguardRule: true` y verificar que `metro.config.js` tiene `minifierConfig.keep_classnames: false` para release.
+
+**Criterios de aceptación:**
+- ☐ `apktool d app-release.apk` muestra nombres ofuscados (`a`, `b`, `c`) en lugar de `AuthService`.
+
+---
+
+#### VUL-014 — PINs trivialmente débiles permitidos ("111111", "123456")
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 1h
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/services/AuthService.ts:134-145`
+
+**Problema:** `setPin` solo valida `length === 6 && /^\d+$/.test(pin)`. Permite "111111", "123456", "654321" etc. Combinado con VUL-008, los ~1000 PINs más comunes se prueban en milisegundos.
+
+**Solución:** Agregar `isTrivialPin(pin)` que rechace: PINs en deny-list de los 100 más comunes, todos los dígitos iguales, secuencias ascendentes/descendentes.
+
+**Criterios de aceptación:**
+- ☐ `setPin('111111')` lanza error "PIN demasiado débil".
+- ☐ `setPin('123456')` lanza error.
+- ☐ `setPin('987654')` lanza error.
+- ☐ `setPin('135790')` se acepta.
+- ☐ Tests unitarios pendientes hasta MEJ-1.
+
+---
+
+#### VUL-015 — `Cuentas.saldo` sin CHECK + sin rango en zod → `NaN`/`Infinity` aceptados
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 1h
+- **Impacto:** ⬆⬆
+- **Archivos:** `src/database/migrations.ts:13-19` + `src/services/BackupService.ts:22`
+
+**Problema:** (a) `saldo` sin CHECK constraint. SQLite permite `NaN`/`Infinity`/±1e15. (b) El zod del backup acepta `saldo: z.number().finite()` pero sin cota inferior/superior. (c) Combinado con VUL-009, un backup manipulado puede inyectar saldos arbitrarios.
+
+**Solución:** (a) Nueva migración v7 con `CHECK (saldo >= -1e9 AND saldo <= 1e9)`. (b) Zod: `z.number().finite().min(-1e9).max(1e9)` + `.refine(...)` que valida que `saldo < 0` solo permitido en `TARJETA_CREDITO`.
+
+**Criterios de aceptación:**
+- ☐ Migración v7 aplicada.
+- ☐ Insertar `INSERT INTO Cuentas (..., saldo) VALUES (..., 1e15)` falla con error claro.
+- ☐ Restaurar backup con `saldo: -1e15` para `EFECTIVO` se rechaza con error en español.
+
+---
+
+#### VUL-016 — Biometric success resetea lockout → bypass rate-limit
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/hooks/useAppLock.tsx:170-172`
+
+**Problema:** Tras 5 PINs incorrectos, biometría exitosa → `resetLockoutState()`. Un atacante con huella del dueño bypasea el rate-limit.
+
+**Solución:** No resetear lockout en `unlockWithBiometric`. El lockout se limpia solo con PIN correcto.
+
+**Criterios de aceptación:**
+- ☐ `unlockWithBiometric` no llama `resetLockoutState`.
+- ☐ Tras 5 PINs fallidos + biometría exitosa, el siguiente intento de PIN sigue sujeto al lockout previo (no se "olvidó").
+
+---
+
+#### VUL-017 — Strings en backup sin `.max()` → DoS por JSON de 100MB
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/services/BackupService.ts:28-93`
+
+**Problema:** Schemas zod sin `.max()` en strings (`concepto`, `nombre`, `notas`). Un JSON con `concepto: 'A'.repeat(50_000_000)` parsea, valida, y se inserta; cualquier render posterior crashea por OOM.
+
+**Solución:** Añadir `.max(200)` a `concepto`/`nombre`, `.max(500)` a `notas`, `.max(100)` a `categoria`, `.max(200)` a `motivo`/etc.
+
+**Criterios de aceptación:**
+- ☐ Restaurar backup con `concepto: 'X'.repeat(100000)` se rechaza con error claro.
+- ☐ Los límites están documentados en AGENTS.md §4.
+
+---
+
+#### VUL-018 — Lockout vulnerable a ataque de clock-skew
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1h
+- **Impacto:** ⬆
+- **Archivo:** `src/services/AuthService.ts:184-197`
+
+**Problema:** `lockedUntil = Date.now() + duration`. `Date.now()` es modificable por el usuario (Ajustes del SO o root + `adb shell date`). Tras 5 PINs fallidos, cambiar la hora del sistema a +1 año desactiva el lockout.
+
+**Solución:** Calcular `attempts` en base a timestamps monotónicos o derivar el lockout del contador sin reloj (ej. `attempts === 6 → 30s, 7 → 60s...` chequeado al inicio de cada intento sin escribir `lockedUntil`).
+
+**Criterios de aceptación:**
+- ☐ Cambiar la hora del sistema no bypasea el lockout.
+
+---
+
+#### VUL-019 — `useImmersiveMode` puede dejar barra del sistema invisible
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivo:** `src/hooks/useImmersiveMode.ts:16-25`
+
+**Problema:** Si la llamada `setVisibilityAsync('visible')` del cleanup falla, la barra queda oculta permanentemente. El usuario no puede acceder a navegación del sistema sin reiniciar.
+
+**Solución:** Cleanup robusto: doble intento con delay + opción en `SecuritySettingsScreen` para desactivar el modo inmersivo.
+
+**Criterios de aceptación:**
+- ☐ Tras swipe, barra visible ≥1s antes de re-ocultar.
+- ☐ Si primer cleanup falla, segundo con delay lo recupera.
+- ☐ Toggle en SecuritySettingsScreen para desactivar.
+
+---
+
+#### VUL-020 — `RestoreConfirmSheet` no exige PIN ni palabra mágica
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/components/RestoreConfirmSheet.tsx:35-49`
+
+**Problema:** Tras VUL-3 (simplificación), restaurar un backup solo requiere pick + tap "Aceptar". No hay re-verificación.
+
+**Solución:** Re-evaluar decisión: volver a exigir palabra mágica `"RESTAURAR"` antes de aceptar (sin PIN completo, para no romper la simplicidad prometida). O bien, proteger con `PinConfirmModal` solo si hay PIN configurado (reusar el flujo de VUL-3).
+
+**Criterios de aceptación:**
+- ☐ Decisión explícita (palabra mágica vs. PIN). Documentar en AGENTS.md §4.11.
+
+---
+
+#### VUL-021 — Sin root/jailbreak detection
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 2h
+- **Impacto:** ⬆
+- **Archivo:** toda la app (no existe)
+
+**Problema:** La app no detecta entorno comprometido. En root, todas las protecciones de SecureStore y SQLite son bypaseables.
+
+**Solución:** Usar `expo-root-detection` o custom check (`/system/xbin/su`). No bloquear la app, sí mostrar warning en Ajustes y aplicar rate-limit más estricto.
+
+**Criterios de aceptación:**
+- ☐ App en dispositivo rooteado muestra warning en SecuritySettingsScreen.
+- ☐ Si se detecta root, el rate-limit del PIN se duplica (más conservador).
+
+---
+
+#### VUL-022 — Archivo de backup queda en cache tras share: leak en disco
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/BackupService.ts:163-186`
+
+**Problema:** Tras `Sharing.shareAsync(uri)`, el archivo no se borra. En un dispositivo con acceso temporal, `/data/data/com.gastos.app/cache/` queda legible.
+
+**Solución:** `try { ... } finally { try { new File(uri).delete() } catch {} }` en `shareBackup`. Idem para `pickBackupFile` con `copyToCacheDirectory: true`.
+
+**Criterios de aceptación:**
+- ☐ Tras share/restore, el cache no contiene `gastos-backup-*.json`.
+
+---
+
+#### VUL-023 — `pickBackupFile` sin límite de tamaño → DoS por JSON gigante
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/services/BackupService.ts:188-205`
+
+**Problema:** `DocumentPicker.getDocumentAsync` permite cualquier tamaño. Un JSON de 500MB congela la app.
+
+**Solución:** Verificar `asset.size` antes de leer. Rechazar si > 50 MB con error claro.
+
+**Criterios de aceptación:**
+- ☐ Archivo > 50 MB se rechaza con "El archivo es demasiado grande (X MB > 50 MB)".
+
+---
+
+#### VUL-024 — `triedBiometricRef` se resetea en cada foreground → re-prompt no intencionado
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/features/lock/LockScreen.tsx:73-78, 103-106`
+
+**Problema:** El ref se resetea en cada cambio a `'active'`, lo que dispara biometría automáticamente al volver de notificaciones. Vector de ataque bajo coerción.
+
+**Solución:** Solo resetear cuando el usuario interactúa explícitamente (tap en el botón biométrico), no en `AppState`.
+
+**Criterios de aceptación:**
+- ☐ App en lock → swipe a notificaciones → return → no dispara biometría automáticamente.
+
+---
+
+#### VUL-025 — `recordFailedAttempt` no es atómico → race entre verificaciones
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1h
+- **Impacto:** ⬆
+- **Archivo:** `src/services/AuthService.ts:184-197`
+
+**Problema:** `getLockoutState` → `setItemAsync` no es atómico. Dos `verifyPin` concurrentes pueden leer el mismo `attempts` y escribir el mismo valor incrementado. En RN con un único JS thread el riesgo es bajo, pero la lógica sería más robusta en una tabla SQLite atómica.
+
+**Solución:** Mover el counter a una tabla `auth_state` con `UPDATE ... SET attempts = attempts + 1` atómico.
+
+**Criterios de aceptación:**
+- ☐ `auth_state.attempts` se actualiza atómicamente vía SQL.
+- ☐ 10 `verifyPin('000000')` concurrentes terminan con `attempts === 10`.
+
+---
+
+#### VUL-026 — `PRAGMA secure_delete` no activado: datos "borrados" recuperables
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/database/connection.ts:14-22`
+
+**Problema:** SQLite marca filas borradas como libres sin sobrescribir. En root, los datos "borrados" (incluso después de reset) son recuperables con `strings gastos.db`.
+
+**Solución:** `db.execSync('PRAGMA secure_delete = ON;')` después de abrir la DB.
+
+**Criterios de aceptación:**
+- ☐ DB abierta con `secure_delete = ON`.
+- ☐ Reset + `strings gastos.db | grep <monto>` retorna vacío.
+
+---
+
+#### VUL-027 — `constantTimeEqual` hace rama por longitud → canal lateral
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 10 min
+- **Impacto:** ⬆
+- **Archivo:** `src/utils/crypto.ts:23-24`
+
+**Problema:** `if (a.length !== b.length) return false` introduce rama de tiempo variable. Aunque hoy ambos operandos son SHA-256 hex de 64 chars, esto es una invariante no verificada. Si un futuro caller pasa longitudes distintas, se introduce un canal lateral.
+
+**Solución:** Mantener el early return pero añadir `if (__DEV__ && a.length !== 64) throw new Error('constantTimeEqual: se esperaba hash SHA-256 de 64 chars')`.
+
+**Criterios de aceptación:**
+- ☐ En dev, longitudes != 64 lanzan error.
+- ☐ En producción, comportamiento idéntico.
+
+---
+
+#### VUL-028 — `EditExpenseSheet.handleDeletePress` no requiere re-auth
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivo:** `src/components/EditExpenseSheet.tsx:169-187`
+
+**Problema:** Eliminar un gasto solo requiere app desbloqueada + tap. Un usuario con acceso temporal puede borrar CUALQUIER gasto sin re-verificación.
+
+**Solución:** Requerir `PinConfirmModal` para gastos > cierto umbral (ej. > 10% del saldo total de la cuenta) o para todos los gastos (decisión de UX).
+
+**Criterios de aceptación:**
+- ☐ Decisión documentada (PIN para todos / solo para grandes).
+- ☐ Si se implementa, el modal se abre antes de `Alert.alert` de confirmación.
+
+---
+
+#### VUL-029 — Cambio de PIN no invalida enrollment biométrico
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/hooks/useAppLock.tsx:187-193`
+
+**Problema:** Al cambiar PIN, `auth.biometric.enabled` no se modifica. Si el dueño sospechó compromiso biométrico, el cambio de PIN no mitiga la amenaza.
+
+**Solución:** En el flujo de cambio de PIN, ofrecer toggle "Invalidar biometría actual" (default: mantener).
+
+**Criterios de aceptación:**
+- ☐ En el sheet de cambio de PIN, hay un Switch opcional "Invalidar biometría".
+- ☐ Si está activo, se limpia `auth.biometric.enabled` y el próximo `useAppLock` lo refleja.
+
+---
+
+#### VUL-030 — `useAppLock` traga errores reales de hardware biométrico
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/AuthService.ts:252-265`
+
+**Problema:** `try { ... } catch { return false; }` traga cualquier error. Si el hardware falla (no es user-cancel), el usuario no sabe por qué biometría no funciona.
+
+**Solución:** Distinguir entre `error === 'user_cancel' | 'user_fallback' | 'system_cancel'` (normal → return false) y otros (log + exponer al provider).
+
+**Criterios de aceptación:**
+- ☐ En el provider, distinguir `biometricError: string | null` vs. `biometricUnavailable: boolean`.
+
+---
+
+#### VUL-031 — Permiso `USE_FINGERPRINT` deprecated en API 28+
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 2 min
+- **Impacto:** ⬆
+- **Archivo:** `app.json:18-21`
+
+**Problema:** `USE_FINGERPRINT` está deprecated desde Android 9. Manifiesto queda con 2 entries redundantes.
+
+**Solución:** Eliminar `USE_FINGERPRINT` del array de permisos. Dejar solo `USE_BIOMETRIC`.
+
+**Criterios de aceptación:**
+- ☐ `app.json` solo tiene `"USE_BIOMETRIC"`.
+
+---
+
+#### VUL-032 — Modals cerrables tocando fuera durante carga: race en restore
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivos:** `src/components/RestoreConfirmSheet.tsx:57-67`, `ConfirmDeleteModal.tsx:74-78`
+
+**Problema:** El backdrop Pressable se mantiene habilitado durante `isLoading`. Usuario puede cerrar el sheet mientras la operación de restore está en curso.
+
+**Solución:** `disabled={isLoading}` en el backdrop, o reemplazar el Pressable por un `<View>` durante la carga.
+
+**Criterios de aceptación:**
+- ☐ Durante restore, tap fuera del sheet no lo cierra.
+
+---
+
+#### VUL-033 — `ResetService.resetAllData` no limpia SecureStore
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 10 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/ResetService.ts:6-25`
+
+**Problema:** Reset borra las 8 tablas SQL pero NO limpia PIN, flag biométrico, ni lockout state. Si el usuario quiere "empezar de cero", el PIN sobrevive.
+
+**Solución:** Ofrecer dos opciones en `ResetConfirmSheet`: "Borrar datos" (actual) y "Borrar todo (incluye PIN y biometría)". La segunda llama `AuthService.clearPin()` después de borrar SQL.
+
+**Criterios de aceptación:**
+- ☐ Opción "Borrar todo (incluye PIN)" en el sheet.
+- ☐ Confirmación adicional para esta opción (palabra mágica "BORRAR TODO").
+
+---
+
+#### VUL-034 — `concepto`/`nombre` sin normalización case-insensitive en catálogo
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivo:** `src/repositories/CatalogRepository.ts` (insert/update)
+
+**Problema:** `Conceptos.nombre` se normaliza a lowercase, pero `Catalogo_Conceptos.nombre` no. Un usuario crea "Café" y luego "café" → 2 entries.
+
+**Solución:** Normalizar en el service de catálogo al insertar/actualizar (reusar el helper de `ConceptsRepository`).
+
+**Criterios de aceptación:**
+- ☐ Crear "Café" y luego "CAFÉ" en catálogo lanza error "Ya existe".
+
+---
+
+#### VUL-035 — Mensajes de error de zod exponen estructura interna del backup
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/BackupService.ts:215-220`
+
+**Problema:** `El respaldo no es válido (${path}: ${reason})` expone el schema al usuario. Reduce security through obscurity del formato.
+
+**Solución:** Mostrar mensaje genérico al usuario; loggear el detalle solo en dev (`if (__DEV__) console.warn(...)`).
+
+**Criterios de aceptación:**
+- ☐ Usuario ve "El archivo no es válido. Verificá que sea un respaldo de Gastos." sin detalles del schema.
+- ☐ En dev, el detalle se loggea en consola.
+
+---
+
+### 9.2 Bugs de lógica (BUG-014 a BUG-028)
+
+#### BUG-014 — `addExpense`/`updateExpense` no validan `Number.isFinite` → `Infinity` se guarda
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆⬆⬆
+- **Archivos:** `src/services/ExpenseService.ts:21, 156`
+
+**Problema:** `if (!(input.monto > 0))` deja pasar `Infinity > 0 === true`. Un monto `Infinity` se guarda, saldo se vuelve `-Infinity`, totales `NaN`.
+
+**Solución:** Cambiar a `if (!Number.isFinite(input.monto) || input.monto <= 0) throw new Error('El monto debe ser mayor a 0')`.
+
+**Criterios de aceptación:**
+- ☐ `addExpense({ monto: Infinity, ... })` lanza error.
+- ☐ `addExpense({ monto: NaN, ... })` lanza error.
+- ☐ `addExpense({ monto: -1, ... })` lanza error (comportamiento actual).
+- ☐ `addExpense({ monto: 0, ... })` lanza error.
+- ☐ `addExpense({ monto: 100, ... })` funciona.
+
+---
+
+#### BUG-015 — `updateExpense` check de saldo usa `newMonto` en vez de `delta`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆⬆⬆
+- **Archivo:** `src/services/ExpenseService.ts:208-225`
+
+**Problema:** En el path "misma cuenta, monto distinto", el check es `account.saldo < newMonto` pero debería ser `account.saldo < delta` (lo que realmente se va a restar adicionalmente). Imposible editar un gasto hacia arriba aunque haya saldo.
+
+**Solución:** Línea 217: cambiar a `account.saldo < delta`. El `monto` del `InsufficientFundsError` debe ser `delta`, no `newMonto`.
+
+**Criterios de aceptación:**
+- ☐ Saldo EFECTIVO=$100, gasto $50 → editar a $60 (delta=+$10) → éxito, saldo=$40.
+- ☐ Saldo EFECTIVO=$30, gasto $25 → editar a $40 (delta=+$15) → `InsufficientFundsError` con "requerido: 15.00".
+
+---
+
+#### BUG-016 — `updateRecurringPlan` no valida `Infinity`/`NaN`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 10 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/services/PlanningService.ts:87-89`
+
+**Problema:** Copia `input.montoPrevisto` sin validar. El CHECK constraint atrapa `Infinity` con mensaje críptico de SQLite, no en español.
+
+**Solución:** Misma validación que BUG-014: `if (!Number.isFinite(input.montoPrevisto) || input.montoPrevisto <= 0) throw new Error('El monto debe ser mayor a 0')`.
+
+**Criterios de aceptación:**
+- ☐ `updateRecurringPlan(id, { montoPrevisto: Infinity })` lanza error en español.
+
+---
+
+#### BUG-017 — `PlanningService.getPlannedVsActual` siempre devuelve `days` poblados → empty state inalcanzable
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/services/PlanningService.ts:132-172`
+
+**Problema:** El `while (cursor <= fechaFin)` siempre itera al menos una vez, poblando `days[]` con un objeto por día aunque no haya items. La UI chequea `data.days.length === 0` para empty state — rama inalcanzable. Resultado: 7 cards vacías en vez de "No hay datos".
+
+**Solución:** Filtrar días sin items antes de devolver: `const filteredDays = days.filter(d => d.items.length > 0)`. Recalcular totales sobre `filteredDays`.
+
+**Criterios de aceptación:**
+- ☐ Sin planes ni gastos en el período → `data.days.length === 0` → UI muestra "No hay datos en este período".
+- ☐ Comportamiento idéntico al actual cuando hay al menos 1 día con items.
+
+---
+
+#### BUG-018 — `PlanSummaryCard` compara `totalDelta === 0` con floats
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivos:** `src/components/PlanSummaryCard.tsx:20-44`, `features/plannedExpenses/components/DayComparisonCard.tsx:24-29`, `features/dailyComparison/components/DayComparisonCard.tsx:24-29`
+
+**Problema:** `totalDelta === 0` falla con `5.55e-17` (acumulación de REAL). Muestra "por encima del plan $0.00" con color verde cuando real = planeado.
+
+**Solución:** Usar tolerancia: `const EPS = 0.005; const isOver = totalDelta > EPS; const isUnder = totalDelta < -EPS; const isOnTarget = Math.abs(totalDelta) <= EPS`.
+
+**Criterios de aceptación:**
+- ☐ 3 planes de $33.33, 3 gastos de $33.33 → "Dentro del plan" con color neutro.
+- ☐ Misma lógica en `DayComparisonCard` (ambas versiones).
+
+---
+
+#### BUG-019 — `AccountService.deposit` no hace `trim()` en `concepto`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 10 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/AccountService.ts:28-34`
+
+**Problema:** El servicio no hace `trim()`. Si un caller pasa `"  Nómina  "`, se guarda con espacios. `AccountCard` lo trimea antes de invocar, pero la defensa en profundidad falta.
+
+**Solución:** `const conceptoTrim = concepto?.trim(); ... concepto: conceptoTrim && conceptoTrim.length > 0 ? conceptoTrim : null`.
+
+**Criterios de aceptación:**
+- ☐ `deposit(tipo, 1000, '   ')` guarda `concepto: null`.
+- ☐ `deposit(tipo, 1000, '  Nómina  ')` guarda `concepto: 'Nómina'`.
+
+---
+
+#### BUG-020 — `AccountCard` permite doble-tap → doble depósito
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/features/accounts/components/AccountCard.tsx:107-115`
+
+**Problema:** El Pressable del botón "Agregar" tiene `disabled={isSaving}` pero un doble-tap rápido puede llegar antes del re-render. El servicio no tiene guard de "ya hay una mutación en vuelo".
+
+**Solución:** En el componente: `if (isSaving) return` al inicio de `handleDeposit`. Alternativa en el servicio: `Set<inFlight>` que rechace llamadas concurrentes.
+
+**Criterios de aceptación:**
+- ☐ Doble-tap rápido en "Agregar" resulta en 1 solo depósito, no 2.
+
+---
+
+#### BUG-021 — `useMonthCalendar` no memoiza `monthStart`/`monthEnd`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 10 min
+- **Impacto:** ⬆
+- **Archivo:** `src/hooks/useMonthCalendar.ts:40-59`
+
+**Problema:** `monthStart` y `monthEnd` se computan en cada render con `toDateISO(new Date(...))`, devolviendo strings nuevas. `useMemo(dailyTotals, [monthStart, monthEnd, ...])` se invalida en cada render del padre, recomputando O(n).
+
+**Solución:** `const monthStart = useMemo(() => toDateISO(new Date(year, month, 1)), [year, month])`. Idem `monthEnd`.
+
+**Criterios de aceptación:**
+- ☐ `dailyTotals` se computa solo cuando `year` o `month` cambian, no en cada render.
+
+---
+
+#### BUG-022 — `CatalogService.create` sin pre-check de duplicado
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/CatalogService.ts:13-30`
+
+**Problema:** `INSERT` directo. Si ya existe "Café", intentar agregar "CAFÉ" falla con error SQLite `UNIQUE constraint failed`, no un mensaje en español.
+
+**Solución:** Pre-check `CatalogRepository.findByNombre(db, trimmed.toLowerCase())` antes del insert. Lanzar `Error('Ya existe un concepto con ese nombre')`.
+
+**Criterios de aceptación:**
+- ☐ Intentar agregar "Café" cuando ya existe "café" lanza error claro en español.
+
+---
+
+#### BUG-023 — `updateExpense` pierde `conceptoId` al renombrar concepto
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/ExpenseService.ts:228-235`
+
+**Problema:** Al editar concepto, `updateFields.conceptoId = null` deliberadamente. Pero `addExpense` sí hace `ConceptsRepository.upsert` que devuelve id. La edición debería hacer lo mismo para evitar duplicación en `Conceptos`.
+
+**Solución:** En `updateExpense`, cuando cambia `concepto`: `updateFields.conceptoId = ConceptsRepository.upsert(db, trimmed)`.
+
+**Criterios de aceptación:**
+- ☐ Editar un gasto cambiando "Cafe" → "Café con leche" crea/enlaza el `Concepto` correspondiente. El `uso_count` se mantiene coherente.
+
+---
+
+#### BUG-024 — `HistoryService.getMovements(limit)` aplica limit 3 veces (latent)
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/HistoryService.ts:20-32`
+
+**Problema:** La función llama a `getAll(db, limit)` en cada una de las 3 tablas y concatena. Si `limit=50`, retorna hasta 150 movimientos. No usado por la UI hoy, pero API pública.
+
+**Solución:** Aplicar `limit` post-merge: `const merged = [...].sort(...); return limit ? merged.slice(0, limit) : merged`.
+
+**Criterios de aceptación:**
+- ☐ `getMovements(50)` retorna 50 movimientos (no 150).
+
+---
+
+#### BUG-025 — `addExpense` async cruza medianoche → fecha desincronizada con `created_at`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/ExpenseService.ts:32, 64`
+
+**Problema:** `fecha = input.fecha ?? getTodayISO()` se captura antes del `await getDatabase()`. Si el await cruza medianoche, el gasto queda con `fecha` del día anterior y `created_at` del nuevo. Inconsistencia en queries por `fecha`.
+
+**Solución:** Mover la captura de `fecha` DENTRO de `withTransactionSync`, justo antes del `insert`. Eliminar la captura previa (que ya no protege contra el race, solo lo desplaza).
+
+**Criterios de aceptación:**
+- ☐ Capturar `fecha` inmediatamente antes del `RealExpensesRepository.insert`. Eliminar captura previa.
+
+---
+
+#### BUG-026 — `useMonthCalendar` query interna no se cancela con `preloadedMovements`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1h
+- **Impacto:** ⬆
+- **Archivo:** `src/hooks/useMonthCalendar.ts:43-46`
+
+**Problema:** Aunque `preloadedMovements` se provee, el hook interno `useMovementsByRange` sigue ejecutando query y suscribiéndose a `DataSync`. Doble fetch + doble refresh.
+
+**Solución:** Refactor: dividir en dos hooks (`useMonthCalendarWithFetch` y `useMonthCalendarWithMovements`) o pasar `skipFetch: boolean` al hook interno.
+
+**Criterios de aceptación:**
+- ☐ Con `preloadedMovements`, NO se ejecuta query SQL ni se suscribe a DataSync internamente.
+
+---
+
+#### BUG-027 — `PlanSummaryCard` cap inconsistente de `usage` (999 vs 100)
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/components/PlanSummaryCard.tsx:29,51,61`
+
+**Problema:** Texto capeado a 999% (gasto real de $1500 con plan de $100 dice "999%"). Barra capeada a 100. Si real es 1500%, texto miente.
+
+**Solución:** Mostrar el porcentaje real sin cap. Solo capear la barra: `width: ${Math.min(usage, 100)}%`. Si `usage > 100`, agregar color de overspending o badge "(1500% — 15× el plan)".
+
+**Criterios de aceptación:**
+- ☐ Plan $100, real $1500: texto "1500% del plan usado" (no 999%), barra al 100% en rojo.
+
+---
+
+#### BUG-028 — `useBackup` muta un ref durante render
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/hooks/useBackup.ts:35-36`
+
+**Problema:** `busyRef.current.exporting = isExporting` durante render (no en `useEffect`). Lanza warnings en strict mode y confunde linters.
+
+**Solución:** Mover a `useEffect`.
+
+**Criterios de aceptación:**
+- ☐ Sin warnings de React DevTools en strict mode.
+
+---
+
+### 9.3 Mejoras de arquitectura necesarias (NEC-015 a NEC-020)
+
+#### NEC-015 — `useAccounts`, `useCatalog`, `useConceptSuggestions` importan `database/` directamente
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆⬆
+- **Archivos:** `src/hooks/useAccounts.ts:3-4`, `useCatalog.ts:3-4`, `useConceptSuggestions.ts:2-3`
+
+**Problema:** Violan AGENTS.md §3 (regla de capas). Abren DB y consultan repos directamente.
+
+**Solución:** Agregar `AccountService.getAllAccounts()`, `CatalogService.getAll()`, `CatalogService.getTopSuggestions()` (estos 2 últimos ya existen o se agregan). Refactorizar los hooks para usar service.
+
+**Criterios de aceptación:**
+- ☐ Los 3 hooks importan solo de `services/`, no de `database/`.
+- ☐ `npm run tsc` pasa.
+
+---
+
+#### NEC-016 — `useConceptSuggestions` no se suscribe a `DataSync`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 10 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/hooks/useConceptSuggestions.ts:1-22`
+
+**Problema:** Si el usuario registra un gasto con un concepto nuevo, el autocomplete no lo refleja hasta que tipea y dispara el `useEffect` de `search`.
+
+**Solución:** Agregar `useEffect(() => subscribeDataChanged(() => { refresh().catch(() => {}); }), [refresh])` como en los otros hooks.
+
+**Criterios de aceptación:**
+- ☐ Tras registrar un gasto con concepto nuevo, el autocomplete lo muestra sin re-tipear.
+
+---
+
+#### NEC-017 — `HistoryScreen` usa `useState` para datos derivados de SQLite
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 45 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/features/history/HistoryScreen.tsx:61, 143, 167-184`
+
+**Problema:** `prevSummary` y `topConceptsState` son `useState` con `useEffect` que llaman services. Viola AGENTS.md §3. No se actualizan con DataSync. Hacen queries SQL extra.
+
+**Solución:** Derivar `summary` y `topConcepts` desde `movements` con `useMemo`. Eliminar los `useState`/`useEffect` correspondientes.
+
+**Criterios de aceptación:**
+- ☐ `summary` y `topConcepts` son `useMemo` derivados de `movements`.
+- ☐ Sin queries SQL extra en HistoryScreen.
+- ☐ Se actualizan automáticamente al cambiar `movements`.
+
+---
+
+#### NEC-018 — Componentes listados en AGENTS.md §3 que no existen
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 20 min
+- **Impacto:** ⬆
+- **Archivos faltantes:** `src/components/Button.tsx`, `Chip.tsx`, `TextField.tsx`
+
+**Problema:** AGENTS.md §3 documenta componentes que no existen. Confusión para nuevos colaboradores.
+
+**Solución (decidir):**
+- **Opción A:** extraer `Button` real de 4 variantes consolidando los Pressable ad-hoc.
+- **Opción B:** actualizar AGENTS.md §3 para reflejar la realidad (`SmallButton`, `FormField`, sin `Chip`).
+
+**Criterios de aceptación:**
+- ☐ Decisión explícita + actualización de AGENTS.md en mismo commit.
+
+---
+
+#### NEC-019 — 6 sheets re-implementan el mismo shell
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1.5h
+- **Impacto:** ⬆
+- **Archivos:** `ConfirmDeleteModal`, `EditExpenseSheet`, `TransferSheet`, `ResetConfirmSheet`, `RestoreConfirmSheet`, `PinConfirmModal`
+
+**Problema:** ~80% del JSX idéntico (Modal + Pressable backdrop + KeyboardAvoidingView + Animated.View translate + handle bar). ~150 líneas duplicadas.
+
+**Solución:** Extraer `<Sheet visible onClose dismissOnBackdrop children />` que centralice el shell.
+
+**Criterios de aceptación:**
+- ☐ Nuevo `src/components/Sheet.tsx` exporta el wrapper.
+- ☐ Los 6 sheets lo usan.
+- ☐ Comportamiento idéntico al actual.
+
+---
+
+#### NEC-020 — Hooks listados en AGENTS.md §3 que no existen
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivos faltantes:** `src/hooks/useTodayExpenses.ts`, `useMovements.ts`
+
+**Problema:** AGENTS.md §3 menciona hooks ya eliminados.
+
+**Solución:** Actualizar AGENTS.md §3 para reflejar `useMovementsByRange` (la implementación real).
+
+**Criterios de aceptación:**
+- ☐ AGENTS.md §3 actualizado.
+
+---
+
+### 9.4 Refactor / DRY (MEJ-018 a MEJ-029)
+
+#### MEJ-018 — 5 hooks repiten exactamente el mismo patrón de carga
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1h
+- **Impacto:** ⬆
+- **Archivos:** `useAccounts.ts:13-40`, `useCatalog.ts:13-40`, `useMovementsByRange.ts:15-42`, `usePlannedVsActual.ts:15-45`, `useRecurringPlans.ts:12-39`
+
+**Problema:** ~28 líneas idénticas en cada uno (refresh, useEffect, useFocusEffect, subscribeDataChanged). ~140 líneas duplicadas.
+
+**Solución:** Extraer `useResource<T>(fetcher, deps)` que encapsule el patrón. Cada hook queda en 5-7 líneas.
+
+**Criterios de aceptación:**
+- ☐ `src/hooks/useResource.ts` exporta el factory.
+- ☐ Los 5 hooks refactorizados lo usan.
+- ☐ Comportamiento idéntico (refresh, loading, focus, DataSync).
+
+---
+
+#### MEJ-019 — `TRANSFERS` hardcoded en `AccountCard.tsx:16-24` desincronizado del service
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivos:** `src/features/accounts/components/AccountCard.tsx:16-24`
+
+**Problema:** Las reglas de transferencia viven en el componente. El service `AccountService.transfer` solo bloquea `TARJETA_CREDITO` como origen. Si alguien intenta EFECTIVO→AHORRO desde código, el service lo permite sin que la UI lo muestre.
+
+**Solución:** Mover `TRANSFERS` a `src/domain/transferRules.ts` (o constante del service). Componente y service consumen del mismo lugar.
+
+**Criterios de aceptación:**
+- ☐ `src/domain/transferRules.ts` exporta `TRANSFER_RULES`.
+- ☐ `AccountCard` y `AccountService.transfer` lo consultan.
+
+---
+
+#### MEJ-020 — `buildSummary` duplicado en `BackupService` y `BackupSection`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivos:** `src/components/BackupSection.tsx:39-64`, `src/services/BackupService.ts:125-143`
+
+**Problema:** Función `buildSummary` copiada byte-a-byte.
+
+**Solución:** Exportar desde `BackupService`, reimportar en `BackupSection`.
+
+**Criterios de aceptación:**
+- ☐ Una sola definición de `buildSummary`.
+
+---
+
+#### MEJ-021 — 3 screens implementan su propio `DatePicker` con `MonthCalendar`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1.5h
+- **Impacto:** ⬆
+- **Archivos:** `QuickExpenseScreen.tsx:68-71, 82-114, 256-296`, `EditExpenseSheet.tsx:45-54, 71-72, 92-119, 390-431`, `HistoryScreen.tsx:101-111, 380-407`
+
+**Problema:** ~70 líneas duplicadas en 3 implementaciones.
+
+**Solución:** Extraer `<DatePickerSheet visible initialDate onClose onSelect />`.
+
+**Criterios de aceptación:**
+- ☐ `src/components/DatePickerSheet.tsx` exporta el componente.
+- ☐ Los 3 screens lo usan.
+
+---
+
+#### MEJ-022 — 2 `DayComparisonCard` con implementaciones distintas
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1.5h
+- **Impacto:** ⬆
+- **Archivos:** `features/plannedExpenses/components/DayComparisonCard.tsx` (178 líneas), `features/dailyComparison/components/DayComparisonCard.tsx` (112 líneas)
+
+**Problema:** Dos implementaciones del mismo concepto con diferencias visuales (iconos vs barras).
+
+**Solución:** Consolidar en `src/components/DayComparisonCard.tsx` con prop `variant: 'compact' | 'expanded'`. Mover `ComparisonRow` a `src/components/`.
+
+**Criterios de aceptación:**
+- ☐ Una sola implementación del card. Comportamiento idéntico en ambas pantallas.
+
+---
+
+#### MEJ-023 — `getLockoutState` + getItemAsync en serie (paralelizable)
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 10 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/AuthService.ts:202-210`
+
+**Problema:** 4 reads a SecureStore en serie. ~15ms extra en cada intento de PIN.
+
+**Solución:** Combinar los 4 reads en `Promise.all`.
+
+**Criterios de aceptación:**
+- ☐ `verifyPin` ejecuta 4 reads en paralelo.
+
+---
+
+#### MEJ-024 — `useSheetSpring` cachea `Dimensions.get('window').height` a nivel de módulo
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/hooks/useSheetSpring.ts:23`
+
+**Problema:** `SHEET_HIDDEN_OFFSET` se evalúa al cargar el módulo. Si el usuario rota o cambia el tamaño de ventana, queda stale.
+
+**Solución:** `const windowH = useWindowDimensions().height; useEffect(() => translateY.setValue(windowH), [windowH])`.
+
+**Criterios de aceptación:**
+- ☐ El sheet se anima correctamente tras rotación.
+
+---
+
+#### MEJ-025 — `navTheme` se reconstruye cada render en `RootNavigator`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/navigation/RootNavigator.tsx:213-229`
+
+**Problema:** `const navTheme = { ... }` en cada render. `NavigationContainer` re-aplica el tema.
+
+**Solución:** `const navTheme = useMemo(() => ({ ... }), [colors, isDark])`.
+
+**Criterios de aceptación:**
+- ☐ `navTheme` tiene referencia estable entre renders del mismo tema.
+
+---
+
+#### MEJ-026 — `useConceptSuggestions` sin debounce en keystrokes
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 10 min
+- **Impacto:** ⬆
+- **Archivo:** `src/hooks/useConceptSuggestions.ts:9-19`
+
+**Problema:** Cada keystroke dispara query SQL.
+
+**Solución:** `useDeferredValue(search)` o `setTimeout(150ms)` con cleanup.
+
+**Criterios de aceptación:**
+- ☐ La query se dispara máximo 1 vez por 150ms de tipeo continuo.
+
+---
+
+#### MEJ-027 — TS-001 (Tests con Vitest) — implementación concreta
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 6h
+- **Impacto:** ⬆⬆
+- **Archivos nuevos:** `vitest.config.ts`, `__tests__/*.test.ts`
+
+**Problema:** Cero tests en una app financiera.
+
+**Solución:**
+1. Instalar `vitest` + `@testing-library/react-native`.
+2. Mockear `expo-sqlite`, `expo-secure-store`, `expo-haptics`.
+3. Tests prioritarios:
+   - `parseAmount` (8 casos del JSDoc).
+   - `constantTimeEqual` (5 casos).
+   - `ExpenseService.addExpense` (5 escenarios: normal, crédito, saldo insuficiente, monto inválido, concepto vacío).
+   - `PlanningService.getPlannedVsActual` (3 escenarios: match, día sin plan, plan sin gasto).
+   - `BackupRepository.importAll` (orden de FKs + validación de cuentas obligatorias).
+4. Script `npm run test` y `npm run test:coverage`. Target: 60% en `services/`.
+
+**Criterios de aceptación:**
+- ☐ `npm run test` ejecuta la suite.
+- ☐ Mínimo 20 tests pasando.
+- ☐ Coverage > 60% en `services/`.
+
+---
+
+#### MEJ-028 — `MonthCalendar` se re-renderiza completo al cambiar tabs
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 10 min
+- **Impacto:** ⬆
+- **Archivo:** `src/components/MonthCalendar.tsx:43-114`
+
+**Problema:** Map de 42 celdas inline en cada render. `getTodayISO()` se llama en cada render.
+
+**Solución:** `const today = useMemo(() => getTodayISO(), [])` arriba. Considerar `React.memo(MonthCalendar)`.
+
+**Criterios de aceptación:**
+- ☐ `getTodayISO()` se llama solo una vez por mount.
+
+---
+
+#### MEJ-029 — `auth.pin.attempts` legible pero inconsistente con `hash` faltante
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/AuthService.ts:100-106`
+
+**Problema:** `hasPin` retorna `true` solo si ambos `salt` y `hash` existen. Si solo uno está presente (corrupción), retorna `false` y la app entra en `noPin`, sobrescribiendo el dato bueno.
+
+**Solución:** Distinguir 3 estados: `'absent' | 'inconsistent' | 'present'`. Si `'inconsistent'`, forzar setup con mensaje claro.
+
+**Criterios de aceptación:**
+- ☐ `getPinState()` retorna los 3 estados.
+- ☐ Si solo `salt` o solo `hash` existe, se muestra "Tu configuración de seguridad está dañada. Crea un PIN nuevo."
+
+---
+
+### 9.5 Type safety (TYP-001 a TYP-003)
+
+#### TYP-001 — `style as never` en `SmallButton`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/components/SmallButton.tsx:88`
+
+**Problema:** `style as never` silencia type-check.
+
+**Solución:** Cambiar a `as StyleProp<ViewStyle>` o ajustar la firma de `style`.
+
+**Criterios de aceptación:**
+- ☐ Sin `as never` en SmallButton.
+
+---
+
+#### TYP-002 — `Awaited<ReturnType<...>>` en `HistoryScreen`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 2 min
+- **Impacto:** ⬆
+- **Archivo:** `src/features/history/HistoryScreen.tsx:167-169`
+
+**Problema:** Tipo derivado de la firma del service, en vez de importar `TopConceptItem` ya exportado.
+
+**Solución:** `useState<TopConceptItem[]>([])`.
+
+**Criterios de aceptación:**
+- ☐ Usa el tipo exportado de `services/HistoryService.ts`.
+
+---
+
+#### TYP-003 — `TAB_ORDER` con tipo genérico condicional innecesario
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/navigation/RootNavigator.tsx:33-41, 167`
+
+**Problema:** Tipo genérico condicional confuso + `as never` en la navegación.
+
+**Solución:** `const TAB_ORDER = [...] as const satisfies ReadonlyArray<keyof RootTabParamList>`. Eliminar `as never`.
+
+**Criterios de aceptación:**
+- ☐ Sin `as never` en RootNavigator.
+
+---
+
+### 9.6 Accesibilidad (AC-001 a AC-003)
+
+#### AC-001 — Falta `accessibilityLabel` en celdas de `MonthCalendar`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 20 min
+- **Impacto:** ⬆⬆
+- **Archivo:** `src/components/MonthCalendar.tsx:83-113`
+
+**Problema:** TalkBack/VoiceOver lee "5" sin contexto. Usuarios ciegos no saben qué día o cuánto se gastó.
+
+**Solución:** Agregar `accessibilityRole="button"` y `accessibilityLabel` con fecha + monto + estado (hoy, seleccionado, sin gastos).
+
+**Criterios de aceptación:**
+- ☐ TalkBack lee "Lunes 5 de junio, gastado $250, seleccionado".
+- ☐ Celdas vacías se anuncian como "sin gastos".
+
+---
+
+#### AC-002 — Touch targets de DateNavigator (36px) y MonthCalendar (32px) bajo 44px
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivos:** `DateNavigator.tsx:62-68`, `MonthCalendar.tsx:143-149`
+
+**Problema:** Apple HIG y Material Design piden mínimo 44x44. 36/32 está por debajo.
+
+**Solución:** Subir a 44x44 manteniendo glyph visual más pequeño con padding interno.
+
+**Criterios de aceptación:**
+- ☐ Touch targets ≥ 44x44 dp.
+
+---
+
+#### AC-003 — Switch de biometría sin `accessibilityLabel`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/features/security/SecuritySettingsScreen.tsx:340-347`
+
+**Problema:** TalkBack no asocia el Switch con el Text adyacente.
+
+**Solución:** `accessibilityLabel={`Activar biometría (${getBiometricLabel(biometric.kind)})`}` y `accessibilityHint`.
+
+**Criterios de aceptación:**
+- ☐ TalkBack lee "Activar biometría (Face ID), permite abrir la app sin escribir el PIN".
+
+---
+
+### 9.7 Memory / cleanup (MEM-001 a MEM-003)
+
+#### MEM-001 — `useImmersiveMode` ejecuta cleanup en Fast Refresh
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/hooks/useImmersiveMode.ts:24`
+
+**Problema:** En dev, Fast Refresh desmonta y re-monta el componente, ejecutando `setVisibilityAsync('visible')` que deja la barra visible durante el reload.
+
+**Solución:** Comentar con `// Fast Refresh only: no afecta release`.
+
+**Criterios de aceptación:**
+- ☐ Documentado el comportamiento en dev.
+
+---
+
+#### MEM-002 — `PinConfirmModal` `setInterval` cleanup depende de `remainingMs`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/components/PinConfirmModal.tsx:127-136`
+
+**Problema:** El effect se re-crea cada segundo porque `lockout.remainingMs` cambia. Funciona pero es costoso.
+
+**Solución:** Separar en 2 effects: uno con `setInterval` estable, otro que dispara `refreshLockout` cuando llega a 0.
+
+**Criterios de aceptación:**
+- ☐ `setInterval` se crea una sola vez por lockout, no cada segundo.
+
+---
+
+#### MEM-003 — `RootNavigator` `navTheme` cambia referencia cada render
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/navigation/RootNavigator.tsx:213-229`
+
+**Problema:** Idem MEJ-025.
+
+**Solución:** Idem MEJ-025.
+
+**Criterios de aceptación:**
+- ☐ Idem MEJ-025.
+
+---
+
+### 9.8 UX quick wins (UX1-011 a UX1-013)
+
+#### UX1-011 — `useState` declarados DESPUÉS de `useEffect` en `HistoryScreen`
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/features/history/HistoryScreen.tsx:113-115`
+
+**Problema:** `setCalendarVisible` y `setEditingExpense` declarados después de los `useEffect` que los usan. Rompe convención y la regla "todos los hooks al inicio".
+
+**Solución:** Mover los `useState` a la zona de hooks, antes del primer `useEffect`.
+
+**Criterios de aceptación:**
+- ☐ Todos los `useState` declarados antes de cualquier `useEffect`.
+
+---
+
+#### UX1-012 — `BackupSection` alerta "éxito" si usuario canceló share
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivos:** `src/components/BackupSection.tsx:28-37`, `src/services/BackupService.ts:174-186`
+
+**Problema:** `shareBackup` no distingue "compartió" de "canceló". El componente siempre muestra "Se generó el archivo X con N registros".
+
+**Solución:** Capturar `result.action === Sharing.ShareAction.dismissedAction` y no mostrar alerta en ese caso.
+
+**Criterios de aceptación:**
+- ☐ Cancelar el share sheet NO muestra alerta de éxito.
+- ☐ Compartir sí muestra la alerta.
+
+---
+
+#### UX1-013 — `EditExpenseSheet` no avisa errores al reabrir
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 15 min
+- **Impacto:** ⬆
+- **Archivo:** `src/components/EditExpenseSheet.tsx:78-90`
+
+**Problema:** El useEffect de inicialización limpia `error` y resetea flags, pero no valida si la edición anterior dejó un error parcial.
+
+**Solución:** Separar en 2 effects: "load on open" y "reset on close".
+
+**Criterios de aceptación:**
+- ☐ Al cerrar con error, el siguiente open empieza limpio.
+
+---
+
+### 9.9 UX significativas (UX2-011 a UX2-014)
+
+#### UX2-011 — `EditExpenseSheet` no refocusa input al reabrir
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 5 min
+- **Impacto:** ⬆
+- **Archivo:** `src/components/EditExpenseSheet.tsx:275`
+
+**Problema:** `autoFocus` no se re-dispara al reabrir para un gasto diferente.
+
+**Solución:** Agregar `key={expense.id}` al Modal o forzar `autoFocus={visible}`.
+
+**Criterios de aceptación:**
+- ☐ Re-abrir el sheet enfoca el input del concepto.
+
+---
+
+#### UX2-012 — `MonthCalendar` intensidad mínima 0.18 es arbitraria
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivo:** `src/components/MonthCalendar.tsx:77-79`
+
+**Problema:** `Math.max(0.18, total / maxTotal)` — gasto de $1 y $1,800 se ven con la misma intensidad.
+
+**Solución:** Escala logarítmica o quintiles.
+
+**Criterios de aceptación:**
+- ☐ La intensidad refleja mejor la distribución real.
+
+---
+
+#### UX2-013 — `barChartData` usa etiquetas inconsistentes (S1/S2 vs Mes vs día)
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟢 Baja
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivo:** `src/features/history/HistoryScreen.tsx:186-259`
+
+**Problema:** `period === 'week'` muestra iniciales de día, `'month'` muestra "S1"-"S6" (semanas), `'year'` muestra meses. Las 3 escalas son visualmente incoherentes.
+
+**Solución:** Estandarizar (usar números para semanas, prefijos "Sem", o reemplazar por semana del año).
+
+**Criterios de aceptación:**
+- ☐ Etiquetas coherentes entre períodos.
+
+---
+
+#### UX2-014 — `AuthService` lockout check no es atómico entre getLockoutState y recordFailedAttempt
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 30 min
+- **Impacto:** ⬆
+- **Archivo:** `src/services/AuthService.ts:199-223`
+
+**Problema:** Entre `getLockoutState` (línea 202) y `recordFailedAttempt` (línea 196), no hay garantía atómica. En RN con un único JS thread el riesgo es bajo, pero la lógica sería más robusta en una sola operación atómica.
+
+**Solución:** Mover el check de lockout dentro de `recordFailedAttempt` y re-chequear antes de incrementar.
+
+**Criterios de aceptación:**
+- ☐ El check + incremento es atómico desde la perspectiva de un `verifyPin`.
+
+---
+
+### 9.10 UX diferenciadoras (UX3-009 a UX3-013)
+
+#### UX3-009 — Historial con búsqueda y filtros
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1d
+- **Impacto:** ⬆⬆⬆
+- **Archivo:** `src/features/history/HistoryScreen.tsx`
+
+**Problema:** Sin filtros, encontrar un movimiento es difícil.
+
+**Solución:** `TextInput` de búsqueda arriba del `FlatList` + chip row de filtros por tipo. Estado local para query y filtro.
+
+**Criterios de aceptación:**
+- ☐ Tipear filtra en tiempo real. Chips de filtro son mutuamente excluyentes. Persiste al cambiar período.
+
+---
+
+#### UX3-010 — Histórico por cuenta (drill-down)
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1-2d
+- **Impacto:** ⬆⬆
+- **Archivos:** `src/features/accounts/AccountCard.tsx`, nuevo `AccountDetailScreen.tsx`
+
+**Problema:** En Cuentas solo se ve el saldo, no los movimientos.
+
+**Solución:** Hacer `AccountCard` clickable. Nueva `AccountDetailScreen` con header + lista de movimientos + filtros.
+
+**Criterios de aceptación:**
+- ☐ Tocar cuenta abre detalle con sus movimientos.
+
+---
+
+#### UX3-011 — Editar depósito / transferencia
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1d
+- **Impacto:** ⬆⬆
+- **Archivos:** `src/services/AccountService.ts`, `repositories/DepositsRepository.ts`, `TransfersRepository.ts`, `features/history/components/MovementItem.tsx`
+
+**Problema:** Depósitos/transferencias no son editables (solo gastos).
+
+**Solución:** `AccountService.updateDeposit`/`updateTransfer` (transaccionales). Sheets de edición. `MovementItem` abre el sheet correcto según tipo.
+
+**Criterios de aceptación:**
+- ☐ Tocar depósito/transferencia abre su sheet de edición. Saldos se ajustan.
+
+---
+
+#### UX3-012 — Categorías reales (columna en DB)
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1-2d
+- **Impacto:** ⬆⬆⬆
+- **Archivos:** migración v7, `models.ts`, `ExpenseService.ts`, `QuickExpenseScreen.tsx`, `HistoryScreen.tsx`
+
+**Problema:** `Gastos_Reales` no tiene `categoria`. Análisis limitado.
+
+**Solución:** Nueva migración v7 con `categoria TEXT NULL`. UI con dropdown opcional. Filtros en historial.
+
+**Criterios de aceptación:**
+- ☐ Usuario asigna categoría. Filtros en historial. Migración no rompe DBs existentes.
+
+---
+
+#### UX3-013 — Gráfico de torta para top categorías
+
+- **Estado:** ⏳ Pendiente
+- **Prioridad:** 🟠 Media
+- **Esfuerzo:** 1d
+- **Impacto:** ⬆⬆
+- **Archivos nuevos:** `src/components/DonutChart.tsx`, `src/utils/geometry.ts`
+
+**Problema:** Sin visualización de proporciones.
+
+**Solución:** `DonutChart` con `View`s rotados o `react-native-svg`. Centro con total. Leyenda con categoría + monto + %.
+
+**Criterios de aceptación:**
+- ☐ Renderiza correctamente con 0/1/2/5/10+ categorías.
+
+---
+
+## 10. Ciclos de acción propuestos (orden de ejecución)
+
+> **Origen:** roadmap derivado de la auditoría del 26-jun-2026. Cada ciclo es
+> un sprint pequeño, **atómico** (puede commitearse de forma independiente),
+> **testeable** (criterios de aceptación medibles) y **acumulativo** (cada ciclo
+> deja el código en mejor estado que el anterior).
+>
+> **Criterio de agrupación:** mismo dominio, dependencias satisfechas, riesgo
+> de regresión contenido.
+>
+> **Numeración:** CICLO 0 es setup. CICLOS 1-3 son críticos (🔴). CICLOS 4-7
+> son mejoras (🟠). CICLOS 8-10 son hard polish (🟢/🟠).
+
+### Resumen de ciclos
+
+| # | Nombre | Esfuerzo | Items | Prioridad |
+|---|---|---:|---:|---|
+| 0 | Baseline y validación | 15 min | (setup) | — |
+| 1 | Bugs críticos de datos | 45 min | 5 | 🔴 |
+| 2 | Seguridad Android nativa | 1.5h | 5 | 🔴 |
+| 3 | Hashing seguro + backup firmado | 8h | 6 | 🔴 |
+| 4 | Bugs de UX en flujos | 2h | 8 | 🟠 |
+| 5 | Refactor arquitectónico | 3h | 5 | 🟠 |
+| 6 | Performance | 1.5h | 5 | 🟠 |
+| 7 | UX/UI + Accesibilidad | 3h | 8 | 🟠 |
+| 8 | Refactor de componentes | 3h | 5 | 🟠 |
+| 9 | Type safety + Memory | 1.5h | 8 | 🟢 |
+| 10 | Hardening de seguridad final | 4h | 16 | 🟠/🟢 |
+| 11 | Tests + Documentación | 6h | 3 | 🟠 |
+| **TOTAL** | | **~35h** | **70** | |
+
+---
+
+### CICLO 0 — Baseline y validación (15 min)
+
+**Objetivo:** confirmar que el código actual compila y crear punto de partida.
+
+**Items:**
+- (sin IDs — setup puro)
+
+**Acciones:**
+1. `npm run tsc` y guardar el output como baseline.
+2. `git status` para confirmar working tree limpio.
+3. `git log --oneline -5` para ver el último commit.
+
+**Criterios de aceptación:**
+- ☐ `npm run tsc` pasa con 0 errores.
+- ☐ Working tree limpio.
+- ☐ Se conoce el último commit (`<hash>` documentado).
+
+---
+
+### CICLO 1 — Bugs críticos de integridad de datos (45 min, 🔴)
+
+**Objetivo:** eliminar bugs que corrompen datos o rompen flujos existentes.
+
+**Items:**
+- **BUG-014** — Validar `Number.isFinite` en `addExpense` y `updateExpense` (15 min)
+- **BUG-015** — Fix check de saldo en `updateExpense` (5 min)
+- **BUG-016** — Validar `Number.isFinite` en `updateRecurringPlan` (10 min)
+- **BUG-017** — Filtrar días vacíos en `getPlannedVsActual` (15 min)
+- **BUG-018** — EPS para comparación de floats en `PlanSummaryCard` y `DayComparisonCard` (15 min)
+
+**Acciones:**
+1. Editar `src/services/ExpenseService.ts` (BUG-014, BUG-015).
+2. Editar `src/services/PlanningService.ts` (BUG-016, BUG-017).
+3. Editar `src/components/PlanSummaryCard.tsx` y los 2 `DayComparisonCard` (BUG-018).
+4. `npm run tsc` para verificar.
+5. Commit: `fix(quickExpense, planned, comparison): validar Number.isFinite y check de saldo correcto`.
+
+**Criterios de aceptación:**
+- ☐ `addExpense({ monto: Infinity })` lanza error en español.
+- ☐ Editar un gasto hacia arriba con saldo suficiente funciona.
+- ☐ `updateRecurringPlan({ montoPrevisto: Infinity })` lanza error.
+- ☐ Sin planes ni gastos → `data.days.length === 0` → empty state.
+- ☐ Plan de $33.33 × 3 = 99.99 con 3 gastos de $33.33 → "Dentro del plan" con color neutro.
+- ☐ `npm run tsc` pasa.
+
+---
+
+### CICLO 2 — Seguridad Android nativa (1.5h, 🔴)
+
+**Objetivo:** cerrar las brechas que permiten extraer la DB sin root.
+
+**Items:**
+- **VUL-012** — Deshabilitar `android:allowBackup` (20 min)
+- **VUL-013** — ProGuard/R8 (30 min)
+- **VUL-015** — CHECK constraints + zod ranges (1h, requiere nueva migración)
+- **VUL-017** — `.max()` en strings del backup (15 min)
+- **VUL-031** — Quitar `USE_FINGERPRINT` deprecated (2 min)
+
+**Acciones:**
+1. Editar `app.json` (VUL-012, VUL-013, VUL-031).
+2. Editar `src/database/migrations.ts` (VUL-015: agregar v7 con CHECK).
+3. Editar `src/database/connection.ts` (aplicar v7).
+4. Editar `src/services/BackupService.ts` (VUL-015: zod, VUL-017: max).
+5. `npm run prebuild:android:force` para regenerar `android/`.
+6. `npm run tsc`.
+7. `npm run build:android` y verificar el manifest.
+8. Commit: `fix(security): deshabilitar allowBackup, ProGuard, CHECK en saldos`.
+
+**Criterios de aceptación:**
+- ☐ `app.json` incluye `expo-build-properties` con `allowBackup: false` y `enableProguardRule: true`.
+- ☐ `app.json` solo tiene `"USE_BIOMETRIC"`.
+- ☐ Tras prebuild, `AndroidManifest.xml` tiene `allowBackup="false"`.
+- ☐ `apktool d` muestra nombres ofuscados.
+- ☐ `INSERT INTO Cuentas (..., saldo) VALUES (..., 1e15)` falla con error claro.
+- ☐ Restaurar backup con `saldo: -1e15` se rechaza.
+- ☐ Backup con `concepto: 'X'.repeat(100000)` se rechaza.
+- ☐ `npm run tsc` pasa.
+- ☐ APK se compila correctamente.
+
+**Notas AGENTS.md:**
+- Actualizar §3 (no hay cambios en capas).
+- Actualizar §4.1 (CHECK constraint documentado).
+- Actualizar §4.11 (rangos de zod).
+
+---
+
+### CICLO 3 — Hashing seguro + backup firmado (8h, 🔴)
+
+**Objetivo:** reemplazar SHA-256 con PBKDF2 y firmar el backup con HMAC.
+
+**Items:**
+- **VUL-008** — PBKDF2 con 600k iter (4-6h)
+- **VUL-009** — HMAC en el backup (4h, solapado con VUL-008)
+- **VUL-010** — `appVersion` desde `expo-constants` (15 min)
+- **VUL-018** — Clock-skew protection (1h)
+- **VUL-019** — Cleanup robusto `useImmersiveMode` (30 min)
+- **VUL-020** — Decisión: palabra mágica o PIN en restore (30 min)
+
+**Acciones:**
+1. Instalar `react-native-quick-crypto` (VUL-008).
+2. Editar `src/services/AuthService.ts` (VUL-008: PBKDF2 + 600k iter, VUL-018: counter monotónico).
+3. Editar `src/services/BackupService.ts` (VUL-009: HMAC, VUL-010: Constants).
+4. Editar `src/types/backup.ts` (VUL-009: agregar `signature`).
+5. Editar `src/hooks/useImmersiveMode.ts` (VUL-019).
+6. Decisión sobre VUL-020 (palabra mágica vs. PIN).
+7. `npm install`, `npm run prebuild:android`, `npm run tsc`.
+8. Commit: `feat(security): PBKDF2 para PIN + HMAC en backup + clock-skew protection`.
+
+**Criterios de aceptación:**
+- ☐ `hashPin` usa PBKDF2 600k iter, tarda >100ms.
+- ☐ Backup incluye `signature` HMAC-SHA256.
+- ☐ Backup con firma inválida se rechaza.
+- ☐ `appVersion` se lee de `expo-constants`.
+- ☐ Manipular la hora del sistema no bypasea el lockout.
+- ☐ Tras swipe, barra visible ≥1s antes de re-ocultar.
+- ☐ Decisión VUL-20 documentada.
+- ☐ `CURRENT_BACKUP_VERSION` incrementado a 2.
+- ☐ `npm run tsc` pasa.
+- ☐ APK se compila.
+
+**Notas AGENTS.md:**
+- Actualizar §4.10 (PBKDF2 documentado).
+- Actualizar §4.11 (HMAC + versionado).
+
+---
+
+### CICLO 4 — Bugs de flujos de usuario (2h, 🟠)
+
+**Objetivo:** pulir flujos que tienen races, validaciones faltantes o condiciones edge.
+
+**Items:**
+- **BUG-019** — `trim()` en `AccountService.deposit` (10 min)
+- **BUG-020** — Prevenir doble-tap en `AccountCard` (15 min)
+- **BUG-021** — Memoizar `useMonthCalendar` (10 min)
+- **BUG-022** — Pre-check de duplicado en `CatalogService.create` (30 min)
+- **BUG-023** — `conceptoId` en `updateExpense` (15 min)
+- **BUG-024** — `getMovements(limit)` post-merge (15 min)
+- **BUG-025** — Race de medianoche real en `addExpense` (15 min)
+- **BUG-026** — Skip query en `useMonthCalendar` con preloaded (1h)
+
+**Acciones:**
+1. Editar `src/services/AccountService.ts` (BUG-019).
+2. Editar `src/features/accounts/components/AccountCard.tsx` (BUG-020).
+3. Editar `src/hooks/useMonthCalendar.ts` (BUG-021, BUG-026).
+4. Editar `src/services/CatalogService.ts` (BUG-022).
+5. Editar `src/services/ExpenseService.ts` (BUG-023, BUG-025).
+6. Editar `src/services/HistoryService.ts` (BUG-024).
+7. `npm run tsc`.
+8. Commit: `fix(quickExpense, accounts, catalog, history): pulir flujos y validaciones`.
+
+**Criterios de aceptación:**
+- ☐ `deposit(tipo, 1000, '   ')` guarda `concepto: null`.
+- ☐ Doble-tap rápido en "Agregar" resulta en 1 solo depósito.
+- ☐ `dailyTotals` se computa solo cuando cambia `year` o `month`.
+- ☐ Crear "Café" cuando ya existe "café" lanza error en español.
+- ☐ Editar gasto cambiando concepto enlaza al `Concepto` correcto.
+- ☐ `getMovements(50)` retorna 50 (no 150).
+- ☐ Capturar `fecha` dentro de la transacción.
+- ☐ Con `preloadedMovements`, no se ejecuta query SQL interna.
+- ☐ `npm run tsc` pasa.
+
+---
+
+### CICLO 5 — Refactor arquitectónico (3h, 🟠)
+
+**Objetivo:** alinear el código con las reglas de AGENTS.md §3 (capas) y eliminar duplicación entre hooks.
+
+**Items:**
+- **NEC-015** — Hooks → services (30 min)
+- **NEC-016** — `useConceptSuggestions` subscribe `DataSync` (10 min)
+- **NEC-017** — Eliminar `useState` en `HistoryScreen` (45 min)
+- **MEJ-018** — `useResource<T>` factory (1h)
+- **MEJ-019** — `TRANSFERS` en `domain/` (30 min)
+
+**Acciones:**
+1. Editar `src/services/AccountService.ts`, `CatalogService.ts` (agregar `getAll*`).
+2. Editar `src/hooks/useAccounts.ts`, `useCatalog.ts`, `useConceptSuggestions.ts` (usar services).
+3. Editar `src/hooks/useConceptSuggestions.ts` (NEC-016).
+4. Editar `src/features/history/HistoryScreen.tsx` (NEC-017).
+5. Crear `src/hooks/useResource.ts` (MEJ-018).
+6. Refactorizar 5 hooks para usar `useResource` (MEJ-018).
+7. Crear `src/domain/transferRules.ts` y consumir desde AccountCard y AccountService (MEJ-019).
+8. `npm run tsc`.
+9. Commit: `refactor(architecture): alinear con AGENTS.md §3, factory useResource, transferRules centralizado`.
+
+**Criterios de aceptación:**
+- ☐ Los 3 hooks importan solo de `services/`, no de `database/`.
+- ☐ `useConceptSuggestions` se actualiza vía DataSync.
+- ☐ `HistoryScreen` deriva `summary` y `topConcepts` de `movements` con `useMemo`.
+- ☐ `useResource<T>` reduce ~140 líneas duplicadas.
+- ☐ `TRANSFER_RULES` en `domain/`.
+- ☐ `npm run tsc` pasa.
+
+**Notas AGENTS.md:**
+- Actualizar §3 si la firma de services cambia.
+
+---
+
+### CICLO 6 — Performance (1.5h, 🟠)
+
+**Objetivo:** eliminar re-renders innecesarios y queries redundantes.
+
+**Items:**
+- **PERF-001** — Cubierto por NEC-017 (CICLO 5).
+- **MEJ-025** / **MEM-003** — `navTheme` useMemo (5 min)
+- **MEJ-026** — Debounce en `useConceptSuggestions` (10 min)
+- **MEJ-028** — `MonthCalendar` memoización (10 min)
+- **BUG-028** — `useBackup` ref en `useEffect` (5 min)
+- **MEJ-023** — `getLockoutState` paralelo (10 min)
+- **MEJ-024** — `useSheetSpring` con `useWindowDimensions` (15 min)
+- Resto de `PERF-002`, `PERF-003`, `PERF-004` (cubiertos parcialmente arriba).
+
+**Acciones:**
+1. Editar `src/navigation/RootNavigator.tsx` (MEJ-025).
+2. Editar `src/hooks/useConceptSuggestions.ts` (MEJ-026).
+3. Editar `src/components/MonthCalendar.tsx` (MEJ-028).
+4. Editar `src/hooks/useBackup.ts` (BUG-028).
+5. Editar `src/services/AuthService.ts` (MEJ-023).
+6. Editar `src/hooks/useSheetSpring.ts` (MEJ-024).
+7. `npm run tsc`.
+8. Commit: `perf(general): useMemo en navTheme, debounce en sugerencias, memoización en calendario`.
+
+**Criterios de aceptación:**
+- ☐ `navTheme` tiene referencia estable entre renders.
+- ☐ La query del autocomplete se dispara 1 vez por 150ms de tipeo.
+- ☐ `getTodayISO()` se llama 1 vez por mount de `MonthCalendar`.
+- ☐ `verifyPin` ejecuta 4 reads en paralelo.
+- ☐ `useSheetSpring` se adapta a rotación.
+- ☐ `npm run tsc` pasa.
+
+---
+
+### CICLO 7 — UX/UI + Accesibilidad (3h, 🟠)
+
+**Objetivo:** mejorar flujos UX críticos y cumplir estándares de accesibilidad.
+
+**Items:**
+- **UX1-011** — Reordenar `useState` en `HistoryScreen` (5 min)
+- **UX1-012** — `BackupSection` detectar cancel de share (15 min)
+- **UX1-013** — `EditExpenseSheet` reset error al reabrir (15 min)
+- **AC-001** — `accessibilityLabel` en `MonthCalendar` (20 min)
+- **AC-002** — Touch targets 44px (DateNavigator + MonthCalendar) (15 min)
+- **AC-003** — `accessibilityLabel` en Switch biometría (5 min)
+- **UX2-011** — Autofocus en `EditExpenseSheet` (5 min)
+- **UX2-012** — Escala de intensidad en `MonthCalendar` (30 min)
+
+**Acciones:**
+1. Editar `src/features/history/HistoryScreen.tsx` (UX1-011).
+2. Editar `src/components/BackupSection.tsx` y `src/services/BackupService.ts` (UX1-012).
+3. Editar `src/components/EditExpenseSheet.tsx` (UX1-013, UX2-011).
+4. Editar `src/components/MonthCalendar.tsx` (AC-001, AC-002, UX2-012).
+5. Editar `src/components/DateNavigator.tsx` (AC-002).
+6. Editar `src/features/security/SecuritySettingsScreen.tsx` (AC-003).
+7. `npm run tsc`.
+8. Commit: `feat(ux, a11y): accesibilidad en calendario, touch targets 44px, autofocus`.
+
+**Criterios de aceptación:**
+- ☐ Todos los `useState` declarados antes de los `useEffect`.
+- ☐ Cancelar el share sheet NO muestra alerta de éxito.
+- ☐ Al cerrar `EditExpenseSheet` con error, el siguiente open empieza limpio.
+- ☐ TalkBack lee "Lunes 5 de junio, gastado $250".
+- ☐ Touch targets ≥ 44x44 dp.
+- ☐ TalkBack lee el Switch de biometría con label y hint.
+- ☐ Re-abrir `EditExpenseSheet` enfoca el input del concepto.
+- ☐ `npm run tsc` pasa.
+
+---
+
+### CICLO 8 — Refactor de componentes (3h, 🟠)
+
+**Objetivo:** consolidar duplicación entre sheets, cards y pickers.
+
+**Items:**
+- **NEC-018** — Decidir sobre componentes faltantes en AGENTS.md (20 min)
+- **NEC-019** — `Sheet` shell compartido (1.5h)
+- **MEJ-020** — `buildSummary` compartido (5 min)
+- **MEJ-021** — `DatePickerSheet` compartido (1.5h)
+- **MEJ-022** — `DayComparisonCard` consolidado (1.5h, parcial)
+
+**Acciones:**
+1. Editar `AGENTS.md §3` (NEC-018: opción A o B).
+2. Crear `src/components/Sheet.tsx` (NEC-019).
+3. Refactorizar 6 sheets para usar `<Sheet>`.
+4. Editar `src/components/BackupSection.tsx` (MEJ-020).
+5. Crear `src/components/DatePickerSheet.tsx` (MEJ-021).
+6. Refactorizar 3 screens para usarlo.
+7. `npm run tsc`.
+8. Commit: `refactor(components): Sheet, DatePickerSheet compartidos, buildSummary centralizado`.
+
+**Criterios de aceptación:**
+- ☐ AGENTS.md §3 actualizado.
+- ☐ `Sheet` reduce ~150 líneas duplicadas.
+- ☐ `buildSummary` tiene una sola definición.
+- ☐ `DatePickerSheet` reduce ~210 líneas duplicadas.
+- ☐ Comportamiento idéntico.
+- ☐ `npm run tsc` pasa.
+
+**Notas AGENTS.md:**
+- Actualizar §3 con la nueva estructura de components/.
+
+---
+
+### CICLO 9 — Type safety + Memory (1.5h, 🟢)
+
+**Objetivo:** limpiar casts inseguros, memory leaks y documentación muerta.
+
+**Items:**
+- **TYP-001** — Quitar `as never` en `SmallButton` (5 min)
+- **TYP-002** — `TopConceptItem` en `HistoryScreen` (2 min)
+- **TYP-003** — `TAB_ORDER` sin genéricos (5 min)
+- **MEM-001** — Documentar `useImmersiveMode` cleanup (5 min)
+- **MEM-002** — `PinConfirmModal` setInterval eficiente (15 min)
+- **MEJ-029** — `getPinState` con 3 estados (30 min)
+- **NEC-020** — Actualizar AGENTS.md §3 hooks (5 min)
+- **DOC-001** — Quitar `paths` de `tsconfig.json` (2 min)
+- **DOC-002** — Reemplazar `NEC-9` en `HistoryScreen` (2 min)
+- **UX2-013** — Etiquetas de `barChartData` (30 min)
+- **UX2-014** — `recordFailedAttempt` atómico (30 min)
+
+**Acciones:**
+1. Editar `src/components/SmallButton.tsx` (TYP-001).
+2. Editar `src/features/history/HistoryScreen.tsx` (TYP-002, DOC-002, UX2-013).
+3. Editar `src/navigation/RootNavigator.tsx` (TYP-003).
+4. Editar `src/hooks/useImmersiveMode.ts` (MEM-001).
+5. Editar `src/components/PinConfirmModal.tsx` (MEM-002).
+6. Editar `src/services/AuthService.ts` (MEJ-029, UX2-014).
+7. Editar `src/hooks/useAppLock.tsx` (consumir `getPinState`).
+8. Editar `src/features/lock/LockSetupGate.tsx` (recovery UI).
+9. Editar `tsconfig.json` (DOC-001).
+10. Editar `AGENTS.md §3` (NEC-020).
+11. `npm run tsc`.
+12. Commit: `chore(types, memory, docs): limpiar casts, memory, docs muertas`.
+
+**Criterios de aceptación:**
+- ☐ Sin `as never` en `SmallButton` y `RootNavigator`.
+- ☐ `TopConceptItem` importado del service.
+- ☐ `useImmersiveMode` documentado.
+- ☐ `PinConfirmModal` setInterval estable.
+- ☐ `getPinState` retorna `'absent' | 'inconsistent' | 'present'`.
+- ☐ Inconsistencia muestra "Tu configuración de seguridad está dañada".
+- ☐ `tsconfig.json` sin `paths`.
+- ☐ AGENTS.md §3 sin hooks inexistentes.
+- ☐ `HistoryScreen` sin `NEC-9` interno.
+- ☐ Etiquetas de barras coherentes.
+- ☐ `npm run tsc` pasa.
+
+---
+
+### CICLO 10 — Hardening de seguridad final (4h, 🟠/🟢)
+
+**Objetivo:** cerrar las brechas restantes y mejorar la robustez del modelo de seguridad.
+
+**Items:**
+- **VUL-011** — PIN ref en background (30 min)
+- **VUL-016** — Biometric no resetea lockout (15 min)
+- **VUL-021** — Root detection (2h)
+- **VUL-022** — Borrar cache tras share (15 min)
+- **VUL-023** — Cap tamaño backup (15 min)
+- **VUL-024** — `triedBiometricRef` reset (15 min)
+- **VUL-025** — `recordFailedAttempt` atómico (1h)
+- **VUL-026** — `PRAGMA secure_delete` (5 min)
+- **VUL-027** — `constantTimeEqual` assert (10 min)
+- **VUL-028** — Re-auth en `EditExpenseSheet` (30 min)
+- **VUL-029** — Cambio PIN invalida bio (15 min)
+- **VUL-030** — Distinguir errores biometric (30 min)
+- **VUL-032** — Modals disabled backdrop (15 min)
+- **VUL-033** — ResetService limpia SecureStore (10 min)
+- **VUL-034** — Normalización case catálogo (30 min)
+- **VUL-035** — Errores zod genéricos (15 min)
+
+**Acciones:**
+1. Editar `src/features/security/SecuritySettingsScreen.tsx` (VUL-011, VUL-029).
+2. Editar `src/hooks/useAppLock.tsx` (VUL-016, VUL-029).
+3. Instalar `expo-root-detection` o crear check custom (VUL-021).
+4. Editar `src/services/BackupService.ts` (VUL-022, VUL-023, VUL-035).
+5. Editar `src/features/lock/LockScreen.tsx` (VUL-024).
+6. Editar `src/services/AuthService.ts` (VUL-025, VUL-027, VUL-030, VUL-033).
+7. Editar `src/database/connection.ts` (VUL-026).
+8. Editar `src/components/EditExpenseSheet.tsx` (VUL-028).
+9. Editar `src/components/RestoreConfirmSheet.tsx` y `ConfirmDeleteModal.tsx` (VUL-032).
+10. Editar `src/services/ResetService.ts` (VUL-033).
+11. Editar `src/services/CatalogService.ts` (VUL-034).
+12. `npm run tsc`.
+13. Commit: `feat(security): hardening final — root detection, secure_delete, normalización, lockout atómico`.
+
+**Criterios de aceptación:**
+- ☐ Cambio de PIN se aborta al pasar a background.
+- ☐ Biometric success no resetea el lockout.
+- ☐ Root detection funciona.
+- ☐ Cache queda vacío tras share/restore.
+- ☐ Backup > 50MB se rechaza.
+- ☐ `triedBiometricRef` no se resetea en AppState.
+- ☐ `recordFailedAttempt` atómico.
+- ☐ `PRAGMA secure_delete = ON`.
+- ☐ `constantTimeEqual` assert en dev.
+- ☐ Eliminar gasto > umbral exige PIN.
+- ☐ Cambio de PIN puede invalidar biometría.
+- ☐ Errores de hardware se distinguen de cancel.
+- ☐ Modals no cerrables durante carga.
+- ☐ ResetService tiene opción "Borrar todo (incluye PIN)".
+- ☐ Catálogo normaliza case-insensitive.
+- ☐ Errores de zod no exponen schema al usuario.
+- ☐ `npm run tsc` pasa.
+
+**Notas AGENTS.md:**
+- Actualizar §4.9 (reglas de reset).
+- Actualizar §4.10 (cambios en lockout).
+
+---
+
+### CICLO 11 — Tests + Documentación final (6h, 🟠)
+
+**Objetivo:** red de seguridad para refactors futuros + sincronizar docs.
+
+**Items:**
+- **MEJ-027** — Setup Vitest + tests prioritarios (5h)
+- **DOC-001** (parte residual) — Actualizar `AGENTS.md` y `README.md` tras los ciclos (1h)
+
+**Acciones:**
+1. `npm install --save-dev vitest @testing-library/react-native`.
+2. Crear `vitest.config.ts`.
+3. Mockear `expo-sqlite`, `expo-secure-store`, `expo-haptics`.
+4. Crear tests en `src/services/__tests__/`, `src/utils/__tests__/`.
+5. `npm run test`.
+6. Actualizar `AGENTS.md` con todos los cambios acumulados (PBKDF2, HMAC, CHECK, etc.).
+7. Actualizar `README.md` con nuevas features/cambios.
+8. Commit: `test(services, utils): setup Vitest + tests prioritarios` y `docs: sincronizar AGENTS.md y README.md`.
+
+**Criterios de aceptación:**
+- ☐ `npm run test` ejecuta la suite.
+- ☐ Mínimo 20 tests pasando.
+- ☐ Coverage > 60% en `services/`.
+- ☐ `AGENTS.md` y `README.md` sincronizados con el código real.
+- ☐ `npm run tsc` pasa.
+
+**Notas finales:**
+- Tras CICLO 11, el proyecto debería estar en estado de "production-ready con deuda técnica mínima conocida".
+- Pendientes remanentes: items de las secciones 1-7 que no se incluyen en estos 11 ciclos (e.g. VUL-005/006 quedan fuera por complejidad/costo). Pueden abordarse en sprints futuros.
+
+---
+
 ## Changelog
 
 > Historial de cambios a este documento. Cada vez que se cierra un ítem
@@ -2606,6 +4585,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `BUG-11` | ✅ Completado | `parseAmount` ahora maneja separadores de miles en formatos US y EU. Múltiples separadores → el último es decimal. Un solo separador → heurística de 3 dígitos (miles) vs 1-2 dígitos (decimal). Tests unitarios pendientes hasta MEJ-1 (Vitest). |
 | 2026-06-24 | `NEC-10` | ✅ Completado | `useTodayExpenses` eliminado (dead code desde BUG-3 opción A). El bug de medianoche era inalcanzable porque ningún componente lo consumía. Referencia limpiada del JSDoc de `DataSync.ts`. Para listar gastos de un día, usar `useMovementsByRange` (API moderno). |
 | 2026-06-25 | `BUG-13` | ✅ Completado | `expo-sqlite` bajado de `~56.0.5` a `56.0.4` (pin exacto). El `COMMIT` de la transacción + el refresh post-write por JSI de `getAllSync`/`getFirstSync` (vía `DataSync` → 50ms → `flush` → hooks) disparaban un assert JNI fatal en el binario prebuilt de 56.0.5 con `newArchEnabled: true`, matando el proceso sin Alert ni red screen. Las 13 llamadas a `notifyDataChanged()` fueron rehabilitadas tras verificar el fix. `npm run tsc` pasa, `npm run build:android` regeneró `android/` y produjo el APK correctamente. Pendiente: reportar el JNI crash upstream en `expo/expo` y bumpear a 56.0.6+ cuando salga el fix. |
+| 2026-06-26 | (auditoría 2) | ➕ Sección 9 + 10 agregadas | Auditoría completa del proyecto: 70 hallazgos nuevos (28 VUL, 15 BUG, 6 NEC, 12 MEJ, 7 UX). 12 críticos (🔴). Roadmap en 11 ciclos de acción (~35h). Items: VUL-008 a VUL-035, BUG-014 a BUG-028, NEC-015 a NEC-020, MEJ-018 a MEJ-029, UX1-011 a UX1-013, UX2-011 a UX2-014, UX3-009 a UX3-013. |
 
 ---
 
