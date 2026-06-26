@@ -4855,6 +4855,7 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 | 2026-06-26 | `MEJ-019` | ✅ Completado | Nuevo `src/domain/transferRules.ts` con `TRANSFER_RULES`, `getTransfersFrom(from)` y `isTransferAllowed(from, to)`. `AccountCard` usa `getTransfersFrom`; `AccountService.transfer` valida con `isTransferAllowed`. Antes el service permitía `EFECTIVO → AHORRO` (combinación no listada en la UI) → ahora rechazado. Fuente única de verdad. `npm run tsc` pasa. |
 | 2026-06-26 | `PERF-002` | ✅ Completado | `MonthCalendar`: `today` ahora con `useMemo` deps `[]` (antes se llamaba a `getTodayISO()` en cada render). Componente exportado como `React.memo(MonthCalendarImpl)` para evitar re-renders cuando las props no cambian. `npm run tsc` pasa. |
 | 2026-06-26 | `PERF-003` | ✅ Completado | `useBackup`: la mutación de `busyRef.current.exporting/importing` ahora ocurre en `useEffect` deps `[isExporting]` / `[isImporting]`, no en el cuerpo del componente. Patrón más idiomático, sin warnings en React DevTools strict mode. `npm run tsc` pasa. |
+| 2026-06-26 | `PERF-004` | ✅ Completado | `useConceptSuggestions`: el query tras cambio de `search` ahora con `setTimeout(150ms)` + cleanup. Cada keystroke antes disparaba query SQL instantáneo; con el debounce, el query se ejecuta 150ms después del último cambio. `refresh` directo (vía DataSync) sigue siendo inmediato. `npm run tsc` pasa. |
 
 ---
 

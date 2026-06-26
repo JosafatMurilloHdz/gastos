@@ -3,6 +3,13 @@ import { CatalogService } from '../services/CatalogService';
 import { subscribeDataChanged } from '../services/DataSync';
 import type { Concept } from '../types/models';
 
+// PERF-004: debounce de 150ms. Cada keystroke antes disparaba
+// un query SQL instantáneo. Con el debounce, el query se ejecuta
+// 150ms después del último cambio en `search`. El usuario no
+// nota el delay (es menor al frame de typing) pero la DB no se
+// satura en búsquedas rápidas.
+const SUGGESTIONS_DEBOUNCE_MS = 150;
+
 export function useConceptSuggestions(search: string, limit = 6): Concept[] {
   const [suggestions, setSuggestions] = useState<Concept[]>([]);
 
@@ -18,20 +25,17 @@ export function useConceptSuggestions(search: string, limit = 6): Concept[] {
     setSuggestions(await CatalogService.getTopSuggestions(limit, search));
   }, [limit, search]);
 
+  // PERF-004: el query inicial tras cambio de `search`/`limit` se
+  // debouncea. El `refresh` directo (vía DataSync o focus) no
+  // se debouncea — la invalidación global debe ser inmediata.
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const list = await CatalogService.getTopSuggestions(limit, search);
-        if (!cancelled) setSuggestions(list);
-      } catch {
-        // DB no inicializada todavía, ignorar.
-      }
-    })();
+    const handle = setTimeout(() => {
+      refresh();
+    }, SUGGESTIONS_DEBOUNCE_MS);
     return () => {
-      cancelled = true;
+      clearTimeout(handle);
     };
-  }, [limit, search]);
+  }, [refresh]);
 
   useEffect(() => {
     return subscribeDataChanged(() => {
