@@ -26,7 +26,7 @@
     "expo-navigation-bar": "~56.0.3",
     "expo-secure-store": "~56.0.4",
     "expo-sharing": "~56.0.18",
-    "expo-sqlite": "~56.0.5",
+    "expo-sqlite": "56.0.4",
     "expo-status-bar": "~56.0.4",
     "expo-system-ui": "~56.0.5",
     "react": "19.2.3",

@@ -120,7 +120,9 @@ export const ExpenseService = {
       deleted = expense;
     });
 
-    if (deleted) notifyDataChanged();
+    if (deleted) {
+      notifyDataChanged();
+    }
     return deleted;
   },
 
@@ -239,7 +241,9 @@ export const ExpenseService = {
       updated = RealExpensesRepository.getById(db, id);
     });
 
-    if (updated) notifyDataChanged();
+    if (updated) {
+      notifyDataChanged();
+    }
     return updated;
   },
 };

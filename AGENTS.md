@@ -398,6 +398,17 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 - **Capas**: respeta la regla general. `BackupRepository` es la única capa que toca SQL para backup/restore. `BackupService` orquesta file I/O, validación y transacciones. `useBackup` expone el estado React. `BackupSection` + `RestoreConfirmSheet` son UI pura.
 - **Cero red**: ni el export ni el import hacen `fetch`. El archivo va del teléfono a otra app del sistema (Drive, correo, etc.) o viceversa. La nube es decisión del usuario.
 
+### 4.12 Pin de `expo-sqlite` por BUG-13
+
+> **Regla de entorno:** `package.json` declara `"expo-sqlite": "56.0.4"` (versión **exacta**, sin `~`) y debe mantenerse así hasta nuevo aviso. **No** bumpear a `56.0.5` ni a versiones superiores sin antes:
+>
+> 1. Verificar que el issue upstream del JNI crash post-COMMIT en el path `withTransactionSync` + `notifyDataChanged` → `flush` → `use*.refresh` haya sido resuelto (ver `PENDIENTES.md` → BUG-13).
+> 2. Probar el flujo completo de Create/Update/Delete en Android release con `newArchEnabled: true` (APK local, no Expo Go) y confirmar que la app NO crashea post-COMMIT.
+>
+> **Por qué:** `expo-sqlite@56.0.5` introdujo una regresión JNI fatal en su binario prebuilt: el `COMMIT` de `withTransactionSync` deja la conexión en un estado interno que hace que el siguiente `sqlite3_step` (vía `getAllSync`/`getFirstSync` desde los hooks suscritos a `DataSync`) dispare un assert nativo que mata el proceso sin throw JS. Como el bus `DataSync` dispara el refresh 50ms después del COMMIT en cada mutación, **toda** operación Create/Update/Delete en cualquier tab crashea la app. Las lecturas funcionan porque no hubo COMMIT previo en la misma conexión dentro de esa ventana. Ver `PENDIENTES.md` BUG-13 para el detalle del diagnóstico, los criterios de aceptación y la acción de seguimiento.
+>
+> **Excepción permitida:** al restaurar un respaldo o al ejecutar "Borrar todos los datos" el reset pasa por `ResetService` / `BackupService` que también terminan llamando a `notifyDataChanged()` — esos paths también dependen del pin, no son casos especiales.
+
 ---
 
 ## 5. Reglas Estrictas para Código 100% Offline

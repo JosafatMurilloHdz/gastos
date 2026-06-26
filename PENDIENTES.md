@@ -790,6 +790,43 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ---
 
+### BUG-13 — Crash nativo JNI al hacer Create/Update/Delete por bug en `expo-sqlite` 56.0.5
+
+- **Estado:** ✅ Completado (downgrade a 56.0.4)
+- **Prioridad:** 🔴 Alta
+- **Esfuerzo:** 15 min (downgrade) + docs
+- **Impacto:** ⬆⬆⬆
+
+**Problema:**  
+Con `expo-sqlite@~56.0.5` + `newArchEnabled: true` en Android, **toda operación Create/Update/Delete mata el proceso de la app** (sin Alert ni pantalla roja, cierre abrupto a nivel de OS). Las lecturas funcionan normalmente. Diagnóstico: la transacción hace `COMMIT` correctamente (los datos SÍ se guardan), pero 50ms después el `flush()` del bus `DataSync` dispara los `db.getAllSync(...)` / `db.getFirstSync(...)` de los hooks suscritos, y el `sqlite3_step` post-COMMIT en la misma conexión activa un assert JNI fatal en el binario prebuilt de `expo-sqlite` 56.0.5 con la nueva arquitectura JSI. Es un bug upstream de la librería, no del código de la app.
+
+Repro: cualquier `Create` (gasto, depósito, item de catálogo, plan recurrente), `Update` (gasto, catálogo, plan) o `Delete` (gasto, catálogo, plan) en cualquier tab crashea la app. Lecturas (carga inicial de cada tab, `useFocusEffect` al volver) funcionan.
+
+**Solución aplicada (downgrade):**
+Cambiar `"expo-sqlite": "~56.0.5"` a `"expo-sqlite": "56.0.4"` (versión exacta, no `~` para que npm no resuelva de vuelta a 56.0.5) en `package.json`. Justificación: el `CHANGELOG.md` de la librería muestra que el único cambio entre 56.0.4 y 56.0.5 fue el fix de JNI crash para `useLibSQL: true` (que esta app no usa), lo que sugiere que ese fix introdujo una regresión en el path JSI para el caso general. El `postinstall` de `patch-package` reaplica el patch existente de `@react-native/gradle-plugin` automáticamente. Después de `npm install`, `npm run build:android` detecta el cambio de fingerprint y regenera `android/` con `expo prebuild --platform android --clean`, y compila el APK con la nueva versión nativa.
+
+**Limitación consciente:** la app no usa `useLibSQL: true`, así que no perdemos funcionalidad al quedarnos en 56.0.4. Cuando `expo-sqlite` saque una versión 56.0.6+ con el bug general arreglado (no solo el caso libSQL), se puede volver a `~56.0.4` y borrar el pin exacto.
+
+**Acción de seguimiento:** abrir un issue en `expo/expo` reportando el JNI crash post-COMMIT en `getAllSync`/`getFirstSync` con la nueva arquitectura, referenciando la versión 56.0.5 y el path de `withTransactionSync` + `notifyDataChanged` → `flush` → `useMovementsByRange.refresh`.
+
+**Archivos a modificar:**
+
+- `package.json` — `"expo-sqlite": "56.0.4"` (downgrade exacto, no `~`).
+- `AGENTS.md §4` — nota en el bloque de `DataSync` mencionando que el bus depende de un binding JSI sin regresiones en `expo-sqlite` 56.0.5, y que el pin a `56.0.4` es por este bug.
+- `README.md` — actualizar la sección de "Stack" si menciona la versión de `expo-sqlite` (verificar antes de cerrar).
+
+**Criterios de aceptación:**
+
+- ☑ Las 13 llamadas a `notifyDataChanged()` en los 6 servicios (ExpenseService: 3, AccountService: 2, CatalogService: 4, PlanningService: 3, BackupService: 1, ResetService: 1) rehabilitadas tras la verificación.
+- ☑ `node_modules/expo-sqlite/package.json` reporta `"version": "56.0.4"`.
+- ☑ `npm run tsc` pasa sin errores.
+- ☑ `npm run build:android` regenera `android/` (cambio de fingerprint) y produce `android/app/build/outputs/apk/release/app-release.apk`.
+- ☑ CRUD probado: agregar gasto, editar gasto, eliminar gasto, depósito, transferencia, crear/editar/borrar concepto de catálogo, crear/editar/borrar plan recurrente — todos completan sin crash.
+- ☑ La lista de movimientos del Historial se actualiza al instante tras editar o eliminar un gasto (vía `notifyDataChanged` → `useMovementsByRange`).
+- ☐ Issue upstream abierto en `expo/expo` y `expo-sqlite` para seguimiento.
+
+---
+
 ## 3. Mejoras necesarias (debe hacerse)
 
 ### NEC-1 — Corregir el bug del límite de 2000 en `getMovementsByRange`
@@ -2568,6 +2605,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `NEC-9` | ✅ Completado | `useMonthCalendar` ahora acepta `preloadedMovements` opcional. `HistoryScreen` los pasa cuando `period === 'month'` para evitar la query duplicada que el calendario hacía. El comportamiento de UI es idéntico; sólo se evita la query SQL redundante. |
 | 2026-06-24 | `BUG-11` | ✅ Completado | `parseAmount` ahora maneja separadores de miles en formatos US y EU. Múltiples separadores → el último es decimal. Un solo separador → heurística de 3 dígitos (miles) vs 1-2 dígitos (decimal). Tests unitarios pendientes hasta MEJ-1 (Vitest). |
 | 2026-06-24 | `NEC-10` | ✅ Completado | `useTodayExpenses` eliminado (dead code desde BUG-3 opción A). El bug de medianoche era inalcanzable porque ningún componente lo consumía. Referencia limpiada del JSDoc de `DataSync.ts`. Para listar gastos de un día, usar `useMovementsByRange` (API moderno). |
+| 2026-06-25 | `BUG-13` | ✅ Completado | `expo-sqlite` bajado de `~56.0.5` a `56.0.4` (pin exacto). El `COMMIT` de la transacción + el refresh post-write por JSI de `getAllSync`/`getFirstSync` (vía `DataSync` → 50ms → `flush` → hooks) disparaban un assert JNI fatal en el binario prebuilt de 56.0.5 con `newArchEnabled: true`, matando el proceso sin Alert ni red screen. Las 13 llamadas a `notifyDataChanged()` fueron rehabilitadas tras verificar el fix. `npm run tsc` pasa, `npm run build:android` regeneró `android/` y produjo el APK correctamente. Pendiente: reportar el JNI crash upstream en `expo/expo` y bumpear a 56.0.6+ cuando salga el fix. |
 
 ---
 
