@@ -3113,22 +3113,22 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 #### BUG-014 — `addExpense`/`updateExpense` no validan `Number.isFinite` → `Infinity` se guarda
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆⬆⬆
-- **Archivos:** `src/services/ExpenseService.ts:21, 156`
+- **Archivos:** `src/services/ExpenseService.ts:21, 156-159`
 
 **Problema:** `if (!(input.monto > 0))` deja pasar `Infinity > 0 === true`. Un monto `Infinity` se guarda, saldo se vuelve `-Infinity`, totales `NaN`.
 
 **Solución:** Cambiar a `if (!Number.isFinite(input.monto) || input.monto <= 0) throw new Error('El monto debe ser mayor a 0')`.
 
 **Criterios de aceptación:**
-- ☐ `addExpense({ monto: Infinity, ... })` lanza error.
-- ☐ `addExpense({ monto: NaN, ... })` lanza error.
-- ☐ `addExpense({ monto: -1, ... })` lanza error (comportamiento actual).
-- ☐ `addExpense({ monto: 0, ... })` lanza error.
-- ☐ `addExpense({ monto: 100, ... })` funciona.
+- ☑ `addExpense({ monto: Infinity, ... })` lanza error.
+- ☑ `addExpense({ monto: NaN, ... })` lanza error.
+- ☑ `addExpense({ monto: -1, ... })` lanza error (comportamiento actual).
+- ☑ `addExpense({ monto: 0, ... })` lanza error.
+- ☑ `addExpense({ monto: 100, ... })` funciona.
 
 ---
 
@@ -4586,6 +4586,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-24 | `NEC-10` | ✅ Completado | `useTodayExpenses` eliminado (dead code desde BUG-3 opción A). El bug de medianoche era inalcanzable porque ningún componente lo consumía. Referencia limpiada del JSDoc de `DataSync.ts`. Para listar gastos de un día, usar `useMovementsByRange` (API moderno). |
 | 2026-06-25 | `BUG-13` | ✅ Completado | `expo-sqlite` bajado de `~56.0.5` a `56.0.4` (pin exacto). El `COMMIT` de la transacción + el refresh post-write por JSI de `getAllSync`/`getFirstSync` (vía `DataSync` → 50ms → `flush` → hooks) disparaban un assert JNI fatal en el binario prebuilt de 56.0.5 con `newArchEnabled: true`, matando el proceso sin Alert ni red screen. Las 13 llamadas a `notifyDataChanged()` fueron rehabilitadas tras verificar el fix. `npm run tsc` pasa, `npm run build:android` regeneró `android/` y produjo el APK correctamente. Pendiente: reportar el JNI crash upstream en `expo/expo` y bumpear a 56.0.6+ cuando salga el fix. |
 | 2026-06-26 | (auditoría 2) | ➕ Sección 9 + 10 agregadas | Auditoría completa del proyecto: 70 hallazgos nuevos (28 VUL, 15 BUG, 6 NEC, 12 MEJ, 7 UX). 12 críticos (🔴). Roadmap en 11 ciclos de acción (~35h). Items: VUL-008 a VUL-035, BUG-014 a BUG-028, NEC-015 a NEC-020, MEJ-018 a MEJ-029, UX1-011 a UX1-013, UX2-011 a UX2-014, UX3-009 a UX3-013. |
+| 2026-06-26 | `BUG-014` | ✅ Completado | `addExpense` y `updateExpense` ahora validan `!Number.isFinite(monto) || monto <= 0` en lugar de `!(monto > 0)`. Cierra la puerta a `Infinity`/`NaN`/`-Infinity` que corrompían saldos y totales. `npm run tsc` pasa. |
 
 ---
 

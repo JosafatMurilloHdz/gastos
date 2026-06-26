@@ -18,7 +18,7 @@ export class InsufficientFundsError extends Error {
 
 export const ExpenseService = {
   async addExpense(input: AddExpenseInput): Promise<RealExpense> {
-    if (!(input.monto > 0)) {
+    if (!Number.isFinite(input.monto) || input.monto <= 0) {
       throw new Error('El monto debe ser mayor a 0');
     }
     const conceptoTrim = input.concepto.trim();
@@ -153,7 +153,10 @@ export const ExpenseService = {
       notas?: string | null;
     },
   ): Promise<RealExpense | null> {
-    if (fields.monto !== undefined && !(fields.monto > 0)) {
+    if (
+      fields.monto !== undefined &&
+      (!Number.isFinite(fields.monto) || fields.monto <= 0)
+    ) {
       throw new Error('El monto debe ser mayor a 0');
     }
     if (fields.concepto !== undefined && fields.concepto.trim().length === 0) {
