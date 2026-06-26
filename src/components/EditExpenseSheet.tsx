@@ -75,6 +75,20 @@ export function EditExpenseSheet({
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // UX1-013: separar en dos `useEffect` con responsabilidades
+  // distintas:
+  //
+  // 1) "load on open" — cuando el sheet pasa a visible con un
+  //    `expense`, carga los valores del expense en el state local.
+  //    Al cambiar `expense` (tap en otro item de la lista), se
+  //    vuelve a cargar.
+  // 2) "reset on close" — cuando el sheet se cierra, limpia el
+  //    error y los flags de submit/delete. Así, si el próximo
+  //    open viene de otro expense, el sheet arranca limpio.
+  //
+  // Antes: ambos comportamientos estaban acoplados en un solo
+  // useEffect deps `[visible, expense]`. La separación hace la
+  // intención explícita y robusta a cambios futuros.
   useEffect(() => {
     if (visible && expense) {
       setConcepto(expense.concepto);
@@ -83,11 +97,21 @@ export function EditExpenseSheet({
       setFecha(expense.fecha);
       setNotas(expense.notas ?? '');
       setShowNotas(Boolean(expense.notas && expense.notas.length > 0));
+      setShowDatePicker(false);
+    }
+  }, [visible, expense]);
+
+  useEffect(() => {
+    if (!visible) {
+      // Reset al cerrar: si el sheet vuelve a abrirse con el
+      // mismo u otro expense, no mostrará un error de la sesión
+      // anterior. `showDatePicker` y `isDeleting` también se
+      // resetean por si quedó un state a medias.
       setError(null);
       setShowDatePicker(false);
       setIsDeleting(false);
     }
-  }, [visible, expense]);
+  }, [visible]);
 
   function openDatePicker() {
     setDatePickerState(buildPickerStateForDate(fecha));

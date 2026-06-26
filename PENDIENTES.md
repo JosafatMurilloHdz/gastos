@@ -4151,18 +4151,24 @@ Los `useState` de `calendarVisible` y `editingExpense` se movieron a las líneas
 
 #### UX1-013 — `EditExpenseSheet` no avisa errores al reabrir
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆
-- **Archivo:** `src/components/EditExpenseSheet.tsx:78-90`
+- **Archivo:** `src/components/EditExpenseSheet.tsx:78-101`
+- **Implementado:** 2026-06-26
 
 **Problema:** El useEffect de inicialización limpia `error` y resetea flags, pero no valida si la edición anterior dejó un error parcial.
 
-**Solución:** Separar en 2 effects: "load on open" y "reset on close".
+**Solución implementada:**
+
+Separado en 2 `useEffect`:
+
+- **Load on open** (`deps: [visible, expense]`): cuando el sheet pasa a visible con un expense, carga los valores.
+- **Reset on close** (`deps: [visible]`): cuando se cierra, limpia `error`, `showDatePicker`, `isDeleting`.
 
 **Criterios de aceptación:**
-- ☐ Al cerrar con error, el siguiente open empieza limpio.
+- ☑ Al cerrar con error, el siguiente open empieza limpio.
 
 ---
 
@@ -4867,6 +4873,7 @@ Los `useState` de `calendarVisible` y `editingExpense` se movieron a las líneas
 | 2026-06-26 | `PERF-005` | ✅ Completado | `RootNavigator.navTheme` ahora con `useMemo` deps `[colors, isDark]`. Antes se construía en cada render; `NavigationContainer` re-aplica el tema y puede causar re-mounts. Ahora la referencia es estable entre renders del RootNavigator. `npm run tsc` pasa. |
 | 2026-06-26 | `UX1-011` | ✅ Completado | `HistoryScreen`: `useState` de `calendarVisible` y `editingExpense` movidos a las líneas 61 y 63 (junto a los otros `useState`, antes de cualquier `useEffect`/`useMemo`). Convención de React respetada. `npm run tsc` pasa. |
 | 2026-06-26 | `UX1-012` | ✅ Completado (con limitación) | `shareBackup` retorna `action: 'shared' \| 'dismissed' \| 'unavailable'`. `BackupSection.handleExport` no muestra alerta si `dismissed`. Limitación: `expo-sharing@56.0.18` retorna `void` desde `shareAsync` (no expone la acción del usuario), así que solo retornamos `'shared'` cuando el sheet se abre. El caso `'dismissed'` queda en el contrato para una versión futura. `npm run tsc` pasa. |
+| 2026-06-26 | `UX1-013` | ✅ Completado | `EditExpenseSheet`: separados `useEffect` en "load on open" (`deps: [visible, expense]`) y "reset on close" (`deps: [visible]`). El reset limpia `error`, `showDatePicker`, `isDeleting` al cerrar. Intención explícita y robusta a cambios futuros. `npm run tsc` pasa. |
 
 ---
 
