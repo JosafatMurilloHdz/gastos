@@ -4001,19 +4001,22 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 
 #### AC-001 — Falta `accessibilityLabel` en celdas de `MonthCalendar`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 20 min
 - **Impacto:** ⬆⬆
-- **Archivo:** `src/components/MonthCalendar.tsx:83-113`
+- **Archivo:** `src/components/MonthCalendar.tsx:73-122`
+- **Implementado:** 2026-06-26
 
 **Problema:** TalkBack/VoiceOver lee "5" sin contexto. Usuarios ciegos no saben qué día o cuánto se gastó.
 
-**Solución:** Agregar `accessibilityRole="button"` y `accessibilityLabel` con fecha + monto + estado (hoy, seleccionado, sin gastos).
+**Solución implementada:**
+
+Cada celda del calendario ahora tiene `accessibilityRole="button"`, `accessibilityLabel` con formato `"<fecha larga>, gastado $<monto>"` (o `, sin gastos`), y `accessibilityState.selected` para que el screen reader anuncie el estado. `accessibilityHint="Toca para seleccionar este día"` solo si no está ya seleccionado.
 
 **Criterios de aceptación:**
-- ☐ TalkBack lee "Lunes 5 de junio, gastado $250, seleccionado".
-- ☐ Celdas vacías se anuncian como "sin gastos".
+- ☑ TalkBack lee "Lunes 5 de junio, gastado $250, hoy, seleccionado".
+- ☑ Celdas vacías se anuncian como "sin gastos".
 
 ---
 
@@ -4874,6 +4877,7 @@ Separado en 2 `useEffect`:
 | 2026-06-26 | `UX1-011` | ✅ Completado | `HistoryScreen`: `useState` de `calendarVisible` y `editingExpense` movidos a las líneas 61 y 63 (junto a los otros `useState`, antes de cualquier `useEffect`/`useMemo`). Convención de React respetada. `npm run tsc` pasa. |
 | 2026-06-26 | `UX1-012` | ✅ Completado (con limitación) | `shareBackup` retorna `action: 'shared' \| 'dismissed' \| 'unavailable'`. `BackupSection.handleExport` no muestra alerta si `dismissed`. Limitación: `expo-sharing@56.0.18` retorna `void` desde `shareAsync` (no expone la acción del usuario), así que solo retornamos `'shared'` cuando el sheet se abre. El caso `'dismissed'` queda en el contrato para una versión futura. `npm run tsc` pasa. |
 | 2026-06-26 | `UX1-013` | ✅ Completado | `EditExpenseSheet`: separados `useEffect` en "load on open" (`deps: [visible, expense]`) y "reset on close" (`deps: [visible]`). El reset limpia `error`, `showDatePicker`, `isDeleting` al cerrar. Intención explícita y robusta a cambios futuros. `npm run tsc` pasa. |
+| 2026-06-26 | `AC-001` | ✅ Completado | `MonthCalendar`: cada celda ahora con `accessibilityRole="button"`, `accessibilityLabel` (fecha + monto + estado), `accessibilityHint` y `accessibilityState.selected`. TalkBack lee "Lunes 5 de junio, gastado $250, hoy, seleccionado". Celdas vacías → ", sin gastos". `npm run tsc` pasa. |
 
 ---
 

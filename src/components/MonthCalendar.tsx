@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
-import { getTodayISO, type MonthCell } from '../utils/date';
+import { formatDateLong, getTodayISO, type MonthCell } from '../utils/date';
 import { hexToRgb } from '../utils/color';
+import { formatCurrency } from '../utils/currency';
 
 const MONTH_LABELS = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -82,10 +83,27 @@ function MonthCalendarImpl({
               : 0;
           const isToday = cell.dateISO === today;
           const isSelected = cell.dateISO === selectedDateISO;
+          // AC-001: label accesible para TalkBack/VoiceOver. Sin
+          // esto, un usuario con screen reader solo escuchaba el
+          // número del día (ej. "5") sin contexto. El label
+          // incluye: fecha larga, gasto total del día, indicador
+          // de "hoy" y "seleccionado". Las celdas vacías (no son
+          // botones) se anuncian como "sin gastos".
+          const totalLabel =
+            total > 0 ? `, gastado ${formatCurrency(total)}` : ', sin gastos';
+          const todayLabel = isToday ? ', hoy' : '';
+          const selectedLabel = isSelected ? ', seleccionado' : '';
+          const a11yLabel = `${formatDateLong(cell.dateISO!)}${totalLabel}${todayLabel}${selectedLabel}`;
           return (
             <Pressable
               key={cell.dateISO}
               onPress={() => onSelectDay(cell.dateISO!)}
+              accessibilityRole="button"
+              accessibilityLabel={a11yLabel}
+              accessibilityHint={
+                isSelected ? undefined : 'Toca para seleccionar este día'
+              }
+              accessibilityState={{ selected: isSelected }}
               style={({ pressed }) => [
                 s.cell,
                 total > 0 && {
