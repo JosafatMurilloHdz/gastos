@@ -10,6 +10,38 @@ export function formatCurrency(value: number): string {
 }
 
 /**
+ * Tolerancia para comparaciones de deltas monetarios.
+ *
+ * BUG-018: comparar `delta === 0` con punto flotante falla cuando
+ * `totalReal - totalPlaneado` acumula imprecisión de REAL (ej.
+ * `33.33 × 3 - 33.33 × 3` puede dar `5.55e-17`). La UI mostraba
+ * "por encima del plan" con un delta de $0.00.
+ *
+ * `EPS_DELTA` representa medio centavo (0.005) — todo delta cuyo
+ * valor absoluto sea ≤ EPS se considera "en el plan exacto".
+ */
+export const EPS_DELTA = 0.005;
+
+export interface DeltaStatus {
+  isOver: boolean;
+  isUnder: boolean;
+  isOnTarget: boolean;
+}
+
+/**
+ * Clasifica un delta monetario en tres categorías mutuamente
+ * excluyentes, usando la tolerancia `EPS_DELTA` para evitar los
+ * problemas de comparación directa con punto flotante.
+ */
+export function classifyDelta(delta: number): DeltaStatus {
+  return {
+    isOver: delta > EPS_DELTA,
+    isUnder: delta < -EPS_DELTA,
+    isOnTarget: Math.abs(delta) <= EPS_DELTA,
+  };
+}
+
+/**
  * Parsea un string con monto monetario. Acepta separadores de miles y
  * decimal en formatos US y EU, además de números "puros".
  *

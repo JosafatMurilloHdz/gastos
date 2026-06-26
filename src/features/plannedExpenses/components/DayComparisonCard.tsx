@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../../../theme';
-import { formatCurrency } from '../../../utils/currency';
+import { classifyDelta, formatCurrency } from '../../../utils/currency';
 import { formatDateLong, isToday } from '../../../utils/date';
 import type { PlannedVsActualDay, PlannedVsActualItem } from '../../../types/models';
 
@@ -27,12 +27,14 @@ export function DayComparisonCard({ day }: DayComparisonCardProps): React.JSX.El
   const { colors } = useTheme();
   const dateLabel = isToday(day.fecha) ? `Hoy · ${formatDateLong(day.fecha)}` : formatDateLong(day.fecha);
   const isEmpty = day.items.length === 0;
-  const deltaColor =
-    day.totalDelta > 0
-      ? colors.danger
-      : day.totalDelta < 0
-        ? colors.accent
-        : colors.textPrimary;
+  // BUG-018: usar classifyDelta (EPS=0.005) en vez de comparar
+  // `totalDelta === 0` directamente. Ver `src/utils/currency.ts`.
+  const { isOver } = classifyDelta(day.totalDelta);
+  const deltaColor = isOver
+    ? colors.danger
+    : day.totalDelta < -0.005
+      ? colors.accent
+      : colors.textPrimary;
 
   return (
     <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
-import { formatCurrency } from '../utils/currency';
+import { classifyDelta, formatCurrency } from '../utils/currency';
 
 export interface PlanSummaryCardProps {
   totalPlaneado: number;
@@ -17,9 +17,12 @@ export function PlanSummaryCard({
   dayCount,
 }: PlanSummaryCardProps): React.JSX.Element {
   const { colors } = useTheme();
-  const isOver = totalDelta > 0;
-  const isUnder = totalDelta < 0;
-  const isOnTarget = totalDelta === 0;
+  // BUG-018: usar `classifyDelta` (EPS = 0.005) en vez de comparar
+  // `totalDelta === 0` directamente. Con REAL de SQLite, las
+  // operaciones de suma/resta acumulan imprecisión y un delta
+  // teóricamente cero puede ser ±1e-14, mostrando "por encima del
+  // plan" con $0.00.
+  const { isOver, isUnder, isOnTarget } = classifyDelta(totalDelta);
   const deltaColor = isOver
     ? colors.danger
     : isUnder

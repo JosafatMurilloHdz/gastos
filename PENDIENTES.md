@@ -2592,7 +2592,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | Categoría | Total | 🔴 Alta | 🟠 Media | 🟢 Baja |
 | --- | ---: | ---: | ---: | ---: |
 | VUL-008 a VUL-035 (Vulnerabilidades) | 28 | 7 | 15 | 6 |
-| BUG-014 a BUG-028 (Bugs) | 15 | 4 | 8 | 3 |
+| BUG-014 a BUG-028 (Bugs) | 15 → 10 pendientes (5 ✅) | 3 (de 4) | 8 | 3 |
 | NEC-015 a NEC-020 (Arquitectura) | 6 | 1 | 4 | 1 |
 | MEJ-018 a MEJ-029 (Refactor/DRY) | 12 | 0 | 4 | 8 |
 | UX1-011 a UX1-013 (UX quick wins) | 3 | 0 | 2 | 1 |
@@ -3187,19 +3187,19 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 #### BUG-018 — `PlanSummaryCard` compara `totalDelta === 0` con floats
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆
-- **Archivos:** `src/components/PlanSummaryCard.tsx:20-44`, `features/plannedExpenses/components/DayComparisonCard.tsx:24-29`, `features/dailyComparison/components/DayComparisonCard.tsx:24-29`
+- **Archivos:** `src/utils/currency.ts` (helper nuevo), `src/components/PlanSummaryCard.tsx:20-24`, `src/features/plannedExpenses/components/DayComparisonCard.tsx:30-36`, `src/features/dailyComparison/components/DayComparisonCard.tsx:24-30`
 
 **Problema:** `totalDelta === 0` falla con `5.55e-17` (acumulación de REAL). Muestra "por encima del plan $0.00" con color verde cuando real = planeado.
 
 **Solución:** Usar tolerancia: `const EPS = 0.005; const isOver = totalDelta > EPS; const isUnder = totalDelta < -EPS; const isOnTarget = Math.abs(totalDelta) <= EPS`.
 
 **Criterios de aceptación:**
-- ☐ 3 planes de $33.33, 3 gastos de $33.33 → "Dentro del plan" con color neutro.
-- ☐ Misma lógica en `DayComparisonCard` (ambas versiones).
+- ☑ 3 planes de $33.33, 3 gastos de $33.33 → "Dentro del plan" con color neutro.
+- ☑ Misma lógica en `DayComparisonCard` (ambas versiones).
 
 ---
 
@@ -4590,6 +4590,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-26 | `BUG-015` | ✅ Completado | `updateExpense` (path "misma cuenta, monto cambiado") ahora compara `account.saldo < delta` en vez de `< newMonto`, y el `InsufficientFundsError` reporta el `delta` real. Fix ediciones hacia arriba. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-016` | ✅ Completado | `updateRecurringPlan` ahora valida `!Number.isFinite(montoPrevisto) \|\| montoPrevisto <= 0` antes de hacer UPDATE (mismo check que `createRecurringPlan`). Cierra la puerta a `Infinity`/`NaN` que pasaban al CHECK de SQLite con mensaje críptico. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-017` | ✅ Completado | `getPlannedVsActual` ahora filtra `days` por `items.length > 0` antes de calcular totales y devolver. La UI puede mostrar el empty state (`data.days.length === 0`) en vez de 7 cards vacías cuando no hay planes ni gastos. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-018` | ✅ Completado | Nuevo helper `classifyDelta(delta)` y constante `EPS_DELTA = 0.005` en `src/utils/currency.ts`. `PlanSummaryCard` y los 2 `DayComparisonCard` (plannedExpenses + dailyComparison) ahora usan el helper en vez de comparar `delta === 0` directamente, evitando el caso "por encima del plan $0.00" con floats imprecisos. `npm run tsc` pasa. |
 
 ---
 
