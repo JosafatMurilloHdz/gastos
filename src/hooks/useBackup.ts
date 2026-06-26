@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackupService } from '../services/BackupService';
 import type { BackupPayload, BackupSummary } from '../types/backup';
 
@@ -31,9 +31,17 @@ export function useBackup(): UseBackupResult {
   // cada vez que cambia `isExporting`/`isImporting`. Antes estaban en las
   // deps de `useCallback`: provocaba reconstrucción innecesaria de
   // consumidores (`BackupSection`) y por tanto re-renders sin beneficio.
+  // PERF-003: antes se asignaba `busyRef.current.exporting = isExporting`
+  // directamente durante el render. Eso es un patrón válido pero
+  // no-idiomático (lanza warnings de React DevTools en modo strict y
+  // confunde a linters). Movido a un `useEffect` deps `[isExporting, isImporting]`.
   const busyRef = useRef({ exporting: false, importing: false });
-  busyRef.current.exporting = isExporting;
-  busyRef.current.importing = isImporting;
+  useEffect(() => {
+    busyRef.current.exporting = isExporting;
+  }, [isExporting]);
+  useEffect(() => {
+    busyRef.current.importing = isImporting;
+  }, [isImporting]);
 
   const exportBackup = useCallback(async () => {
     if (busyRef.current.exporting || busyRef.current.importing) return null;
