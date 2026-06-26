@@ -3584,19 +3584,25 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 
 #### NEC-015 — `useAccounts`, `useCatalog`, `useConceptSuggestions` importan `database/` directamente
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆⬆
-- **Archivos:** `src/hooks/useAccounts.ts:3-4`, `useCatalog.ts:3-4`, `useConceptSuggestions.ts:2-3`
+- **Archivos:** `src/services/AccountService.ts:1-9, 95-101`, `src/services/CatalogService.ts:1-23`, `src/hooks/useAccounts.ts`, `src/hooks/useCatalog.ts`, `src/hooks/useConceptSuggestions.ts`
+- **Implementado:** 2026-06-26
 
 **Problema:** Violan AGENTS.md §3 (regla de capas). Abren DB y consultan repos directamente.
 
-**Solución:** Agregar `AccountService.getAllAccounts()`, `CatalogService.getAll()`, `CatalogService.getTopSuggestions()` (estos 2 últimos ya existen o se agregan). Refactorizar los hooks para usar service.
+**Solución implementada:**
+
+- Nuevos métodos en services:
+  - `AccountService.getAllAccounts()` (re-export de `AccountsRepository.getAll`).
+  - `CatalogService.getTopSuggestions(limit, search?)` (re-export de `ConceptsRepository.getTopSuggestions`).
+- Los 3 hooks (`useAccounts`, `useCatalog`, `useConceptSuggestions`) ahora importan solo de `services/`, no de `database/` ni `repositories/`. La jerarquía `features → hooks → services → repositories → database` se respeta.
 
 **Criterios de aceptación:**
-- ☐ Los 3 hooks importan solo de `services/`, no de `database/`.
-- ☐ `npm run tsc` pasa.
+- ☑ Los 3 hooks importan solo de `services/`, no de `database/`.
+- ☑ `npm run tsc` pasa.
 
 ---
 
@@ -4821,6 +4827,7 @@ Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` dep
 | 2026-06-26 | `BUG-025` | ✅ Completado | `ExpenseService.addExpense` ahora computa `fecha` dentro de `withTransactionSync`, justo antes del INSERT. Antes se capturaba antes del `await getDatabase()`, abriendo una ventana de medianoche donde `fecha` y `created_at` quedaban en días distintos. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-026` | ✅ Completado | `useMovementsByRange` ahora acepta `{ enabled: boolean }` (3er arg). `useMonthCalendar` pasa `{ enabled: preloadedMovements === undefined }`. Cuando hay `preloadedMovements`: skip del query SQL, skip de `useFocusEffect`, skip de la suscripción a `DataSync`. Antes había doble fetch y doble refresh por mutación. `npm run tsc` pasa. |
 | 2026-06-26 | `NEC-016` | ✅ Completado | `useConceptSuggestions` ahora se suscribe a `DataSync` (refactor del `useEffect` para extraer `refresh` con `useCallback`). Mismo patrón que `useAccounts`/`useMovementsByRange`. Tras registrar un gasto con concepto nuevo, el autocomplete lo refleja sin re-tipear. `npm run tsc` pasa. |
+| 2026-06-26 | `NEC-015` | ✅ Completado | `useAccounts`/`useCatalog`/`useConceptSuggestions` ya no importan `database/` ni `repositories/`. Nuevos métodos `AccountService.getAllAccounts()` y `CatalogService.getTopSuggestions(limit, search?)` (re-exports). Regla de capas de AGENTS.md §3 ahora respetada por los 3 hooks de datos. `npm run tsc` pasa. |
 
 ---
 

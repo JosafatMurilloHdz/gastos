@@ -1,13 +1,23 @@
 import { getDatabase } from '../database/connection';
 import { CatalogRepository } from '../repositories/CatalogRepository';
+import { ConceptsRepository } from '../repositories/ConceptsRepository';
 import { notifyDataChanged } from './DataSync';
 import { generateId } from '../utils/id';
-import type { CatalogoConcepto } from '../types/models';
+import type { CatalogoConcepto, Concept } from '../types/models';
 
 export const CatalogService = {
   async getAll(): Promise<CatalogoConcepto[]> {
     const db = await getDatabase();
     return CatalogRepository.getAll(db);
+  },
+
+  // NEC-015: método de lectura para que los hooks (useCatalog) no
+  // tengan que tocar `database/` ni `repositories/` directamente.
+  // NEC-016: usado también por `useConceptSuggestions` (re-exporta
+  // los top suggestions de `Conceptos`, no del catálogo).
+  async getTopSuggestions(limit: number, search?: string): Promise<Concept[]> {
+    const db = await getDatabase();
+    return ConceptsRepository.getTopSuggestions(db, limit, search);
   },
 
   async create(nombre: string, montoSugerido: number): Promise<CatalogoConcepto> {

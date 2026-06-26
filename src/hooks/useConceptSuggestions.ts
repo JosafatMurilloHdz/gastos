@@ -1,24 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getDatabase } from '../database/connection';
-import { ConceptsRepository } from '../repositories/ConceptsRepository';
+import { CatalogService } from '../services/CatalogService';
 import { subscribeDataChanged } from '../services/DataSync';
 import type { Concept } from '../types/models';
 
 export function useConceptSuggestions(search: string, limit = 6): Concept[] {
   const [suggestions, setSuggestions] = useState<Concept[]>([]);
 
+  // NEC-015: respetar la regla de capas. El hook delega a
+  // `CatalogService.getTopSuggestions`. El re-export a través
+  // de CatalogService es un poco semántico (es Conceptos, no
+  // Catalogo_Conceptos), pero evita crear un ConceptsService
+  // solo para este caso y respeta la jerarquía
+  // features → hooks → services → repositories → database.
+  // NEC-016: el `refresh` se reusa para la suscripción a
+  // `DataSync` (mismo patrón que useAccounts/useMovementsByRange).
   const refresh = useCallback(async () => {
-    const db = await getDatabase();
-    const list = ConceptsRepository.getTopSuggestions(db, limit, search);
-    setSuggestions(list);
+    setSuggestions(await CatalogService.getTopSuggestions(limit, search));
   }, [limit, search]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const db = await getDatabase();
-        const list = ConceptsRepository.getTopSuggestions(db, limit, search);
+        const list = await CatalogService.getTopSuggestions(limit, search);
         if (!cancelled) setSuggestions(list);
       } catch {
         // DB no inicializada todavía, ignorar.
@@ -27,14 +31,8 @@ export function useConceptSuggestions(search: string, limit = 6): Concept[] {
     return () => {
       cancelled = true;
     };
-  }, [search, limit]);
+  }, [limit, search]);
 
-  // NEC-016: suscribirse a `DataSync` para refrescar el autocompletado
-  // cuando el usuario registra un gasto con un concepto nuevo. Sin
-  // esto, el concepto recién usado solo aparece la próxima vez que
-  // se monta el hook o se cambia el `search` (disparando el useEffect
-  // de arriba). El patrón es el mismo que usan los otros hooks de
-  // datos (useAccounts, useMovementsByRange, etc.).
   useEffect(() => {
     return subscribeDataChanged(() => {
       refresh().catch(() => {});

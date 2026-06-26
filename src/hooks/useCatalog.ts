@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { getDatabase } from '../database/connection';
-import { CatalogRepository } from '../repositories/CatalogRepository';
+import { CatalogService } from '../services/CatalogService';
 import { subscribeDataChanged } from '../services/DataSync';
 import type { CatalogoConcepto } from '../types/models';
 
@@ -13,9 +12,11 @@ export function useCatalog(): {
   const [catalog, setCatalog] = useState<CatalogoConcepto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // NEC-015: respetar la regla de capas de AGENTS.md §3. El hook
+  // ya no importa `database/` ni `repositories/`; delega a
+  // `CatalogService.getAll()`.
   const refresh = useCallback(async () => {
-    const db = await getDatabase();
-    setCatalog(CatalogRepository.getAll(db));
+    setCatalog(await CatalogService.getAll());
   }, []);
 
   useEffect(() => {

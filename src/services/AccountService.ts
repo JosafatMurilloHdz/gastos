@@ -6,7 +6,7 @@ import { notifyDataChanged } from './DataSync';
 import { generateId } from '../utils/id';
 import { getTodayISO } from '../utils/date';
 import { InsufficientFundsError } from './ExpenseService';
-import type { AccountType, TransferInput } from '../types/models';
+import type { Account, AccountType, TransferInput } from '../types/models';
 
 export const AccountService = {
   async deposit(
@@ -106,5 +106,13 @@ export const AccountService = {
       (sum, acc) => sum + acc.saldo,
       0,
     );
+  },
+
+  // NEC-015: método de lectura para que los hooks (useAccounts) no
+  // tengan que tocar `database/` ni `repositories/` directamente.
+  // Devuelve todas las cuentas en su orden nativo.
+  async getAllAccounts(): Promise<Account[]> {
+    const db = await getDatabase();
+    return AccountsRepository.getAll(db);
   },
 };

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { getDatabase } from '../database/connection';
-import { AccountsRepository } from '../repositories/AccountsRepository';
+import { AccountService } from '../services/AccountService';
 import { subscribeDataChanged } from '../services/DataSync';
 import type { Account } from '../types/models';
 
@@ -13,9 +12,11 @@ export function useAccounts(): {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // NEC-015: respetar la regla de capas de AGENTS.md §3. El hook
+  // ya no importa `database/` ni `repositories/`; delega a
+  // `AccountService.getAllAccounts()`.
   const refresh = useCallback(async () => {
-    const db = await getDatabase();
-    setAccounts(AccountsRepository.getAll(db));
+    setAccounts(await AccountService.getAllAccounts());
   }, []);
 
   useEffect(() => {
