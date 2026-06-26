@@ -2647,19 +2647,28 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 #### VUL-010 — `appVersion: '1.0.0'` hardcodeado en el backup
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆
-- **Archivo:** `src/services/BackupService.ts:152`
+- **Archivos:** `src/services/BackupService.ts:1, 154-160, 192`, `package.json`
+- **Implementado:** 2026-06-26
 
 **Problema:** `appVersion` es literal. Cuando la app se actualice a 1.1.0, los respaldos seguirán diciendo 1.0.0. Metadatos engañosos.
 
-**Solución:** `import Constants from 'expo-constants'; ... appVersion: Constants.expoConfig?.version ?? '0.0.0'`.
+**Solución implementada:**
+
+- `expo-constants@~56.0.18` agregado a `dependencies` (estaba como transitiva de `expo`).
+- Nuevo helper `appVersion()` en `BackupService.ts:154-160` que lee `Constants.expoConfig?.version ?? '0.0.0'`.
+- `appVersion: '1.0.0'` reemplazado por `appVersion: appVersion()` en el payload de export.
+
+**Verificación:**
+- `npm run tsc` pasa.
+- Cuando la app se actualice a 1.1.0+, los nuevos respaldos reflejarán la versión real.
 
 **Criterios de aceptación:**
-- ☐ `appVersion` se lee de `expo-constants`.
-- ☐ `RestoreConfirmSheet` muestra la versión real.
+- ☑ `appVersion` se lee de `expo-constants`.
+- ☑ `RestoreConfirmSheet` (en `src/components/RestoreConfirmSheet.tsx`) ya muestra el `appVersion` del payload (vía `buildSummary`), por lo que automáticamente mostrará el valor real.
 
 ---
 
@@ -4681,6 +4690,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 | 2026-06-26 | `VUL-015` | ✅ Completado | Migración v7 recrea `Cuentas` con `CHECK (saldo >= -1e9 AND saldo <= 1e9)`. `accountSchema` (zod) ahora valida el rango + `.refine()` que rechaza `saldo < 0` en cuentas que no sean `TARJETA_CREDITO`. Constantes `SALDO_MIN`/`SALDO_MAX` para DRY. Cierra la puerta a `NaN`/`Infinity`/overflows en DB y en backup restaurado. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-017` | ✅ Completado | `BackupService` ahora aplica `.max()` a todos los strings de los 8 schemas zod (account, concept, realExpense, planned, deposit, transfer, catalogo, planRecurrente). Constantes DRY: `MAX_ID=36`, `MAX_TIMESTAMP=30`, `MAX_CONCEPTO=200`, `MAX_NOMBRE=200`, `MAX_CATEGORIA=100`, `MAX_MOTIVO=200`, `MAX_NOTAS=500`. Cierra DoS por backup con strings de 100MB. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-031` | ❌ Descartado | Investigación: `USE_FINGERPRINT` no se puede remover via config plugin de Expo. El plugin JS de `expo-local-authentication` lo hardcodea Y su AndroidManifest.xml de la librería lo declara; el manifest merger del Android Gradle Plugin lo re-agrega después de todos los config plugins. Prioridad 🟢 (cosmético) — el permiso es inofensivo en Android moderno. Decisión: aceptar con comentario inline en `app.json` explicando el por qué. |
+| 2026-06-26 | `VUL-010` | ✅ Completado | `expo-constants@~56.0.18` agregado a `dependencies`. Nuevo helper `appVersion()` en `BackupService.ts:154-160` lee `Constants.expoConfig?.version ?? '0.0.0'`. El payload de export ahora usa la versión real en lugar de hardcodear `'1.0.0'`. `npm run tsc` pasa. |
 
 ---
 

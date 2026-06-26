@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
 import * as LegacyFileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
@@ -153,6 +154,14 @@ function appPlatform(): 'android' | 'ios' | 'unknown' {
   return 'unknown';
 }
 
+// VUL-010: leer la versión real desde `expo-constants` en lugar de
+// hardcodear `'1.0.0'`. Cuando la app se actualice a 1.1.0+, los
+// respaldos reflejarán la versión de origen correcta. `RestoreConfirmSheet`
+// muestra este valor al usuario antes de confirmar el restore.
+function appVersion(): string {
+  return Constants.expoConfig?.version ?? '0.0.0';
+}
+
 function buildSummary(payload: BackupPayload): BackupSummary {
   const counts = {
     cuentas: payload.tables.cuentas.length,
@@ -180,7 +189,7 @@ export const BackupService = {
 
     const payload: BackupPayload = {
       schemaVersion: CURRENT_BACKUP_VERSION,
-      appVersion: '1.0.0',
+      appVersion: appVersion(),
       appPlatform: appPlatform(),
       exportedAt: new Date().toISOString(),
       exportedAtDevice: toTimestampISO(),
