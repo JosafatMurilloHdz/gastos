@@ -2966,18 +2966,32 @@ Reemplazado `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto) por `KEY_PIN_FIRST_LOCKO
 
 #### VUL-020 — `RestoreConfirmSheet` no exige PIN ni palabra mágica
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆⬆
-- **Archivo:** `src/components/RestoreConfirmSheet.tsx:35-49`
+- **Archivos:** `src/components/RestoreConfirmSheet.tsx:1-80, 130-186, 245-258`, `AGENTS.md §4.11`
+- **Implementado:** 2026-06-26
 
 **Problema:** Tras VUL-3 (simplificación), restaurar un backup solo requiere pick + tap "Aceptar". No hay re-verificación.
 
-**Solución:** Re-evaluar decisión: volver a exigir palabra mágica `"RESTAURAR"` antes de aceptar (sin PIN completo, para no romper la simplicidad prometida). O bien, proteger con `PinConfirmModal` solo si hay PIN configurado (reusar el flujo de VUL-3).
+**Decisión:** palabra mágica `RESTAURAR` (opción 1 de la auditoría), consistente con el patrón `BORRAR` de `ResetConfirmSheet`.
+
+Justificación:
+1. Consistencia con el patrón destructivo existente.
+2. Menor fricción que un PIN de 6 dígitos (un usuario legítimo que viene de exportar desde otro dispositivo puede no recordar el PIN).
+3. El gate es para evitar taps accidentales, no para defender contra un atacante con acceso al dispositivo desbloqueado (que ya pasó la barrera de biometría/PIN al abrir la app).
+
+**Solución implementada:**
+
+- `RestoreConfirmSheet.tsx` ahora muestra un `TextInput` donde el usuario debe escribir literalmente `RESTAURAR` (mayúsculas).
+- El botón "Aceptar" está deshabilitado hasta que el input coincida.
+- Si el input no coincide al tocar "Aceptar" (bypass de consola), `handleConfirm` muestra un `Alert.alert('Confirmación requerida', ...)`.
+- `autoCapitalize="characters"`, `autoCorrect={false}`, `spellCheck={false}`, `autoComplete="off"` para forzar mayúsculas exactas.
 
 **Criterios de aceptación:**
-- ☐ Decisión explícita (palabra mágica vs. PIN). Documentar en AGENTS.md §4.11.
+- ☑ Decisión explícita (palabra mágica vs. PIN): palabra mágica `RESTAURAR`. Documentada en AGENTS.md §4.11.
+- ☑ `npm run tsc` pasa sin errores.
 
 ---
 
@@ -4759,6 +4773,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 | 2026-06-26 | `VUL-009` | ✅ Completado (Opción B: clave dedicada en SecureStore) | `CURRENT_BACKUP_VERSION` bumpeado a 2. `BackupPayload.signature?: string` agregado. `BackupService` ahora firma el payload con HMAC-SHA256 usando una clave de 32 bytes aleatoria guardada en `auth.backup.signer` (SecureStore). `pickBackupFile` valida la firma: v2 con firma inválida o ausente se rechaza; v1 sin firma se acepta (legacy). Decisión: clave dedicada sobrevive a "Borrar todos los datos" pero se pierde con "Borrar todo incluyendo PIN" (VUL-033). `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-018` | ✅ Completado | `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto, vulnerable a clock-skew) reemplazado por `KEY_PIN_FIRST_LOCKOUT` (timestamp del primer lockout). La duración del lockout se calcula dinámicamente con `cumulativeLockoutMs(attempts)` y se compara contra `Date.now()` con `Math.max(0, ...)` para defender contra rewind. Backward compat: si el usuario tiene la key legacy, derivamos el anchor implícito. Rewind sigue bloqueado; advance desbloquea antes de tiempo (atenuante). `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-019` | ✅ Completado | `useImmersiveMode` reescrito con: (1) debounce de 1s antes de re-ocultar la barra tras el swipe, (2) fallback en cleanup con `setTimeout(100ms)` si la primera llamada falla, (3) setting persistente `app.ui.immersiveMode` en SecureStore que el usuario puede desactivar desde Ajustes. El hook re-lee el setting en `AppState='active'` para aplicar el toggle sin reiniciar. Nuevo Switch en `SecuritySettingsScreen` debajo del de biometría. `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-020` | ✅ Completado (palabra mágica `RESTAURAR`) | `RestoreConfirmSheet` ahora exige escribir literalmente `RESTAURAR` antes de habilitar el botón "Aceptar". Mismo patrón que `ResetConfirmSheet` con `BORRAR`. Decisión documentada en AGENTS.md §4.11. Justificación: consistencia con el patrón destructivo existente, menor fricción que un PIN de 6 dígitos. `npm run tsc` pasa. |
 
 ---
 

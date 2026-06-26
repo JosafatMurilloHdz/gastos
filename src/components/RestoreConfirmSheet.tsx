@@ -9,11 +9,18 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
 import { useSheetSpring } from '../hooks/useSheetSpring';
 import type { BackupSummary } from '../types/backup';
+
+// VUL-020: palabra mágica de confirmación para restaurar. Mismo
+// patrón que `ResetConfirmSheet` (que usa "BORRAR"). El usuario
+// debe escribirla textualmente para habilitar el botón "Aceptar".
+// Decisión documentada en PENDIENTES.md VUL-020 y AGENTS.md §4.11.
+const REQUIRED_TEXT = 'RESTAURAR';
 
 export interface RestoreConfirmSheetProps {
   visible: boolean;
@@ -30,10 +37,20 @@ export function RestoreConfirmSheet({
 }: RestoreConfirmSheetProps): React.JSX.Element {
   const { colors } = useTheme();
   const [isLoading, setIsLoading] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
   const { translateY } = useSheetSpring(visible);
+
+  const isConfirmEnabled = confirmText.trim() === REQUIRED_TEXT;
 
   async function handleConfirm() {
     if (isLoading) return;
+    if (!isConfirmEnabled) {
+      Alert.alert(
+        'Confirmación requerida',
+        `Escribe "${REQUIRED_TEXT}" (en mayúsculas) para continuar.`,
+      );
+      return;
+    }
     setIsLoading(true);
     try {
       await onConfirm();
@@ -96,9 +113,39 @@ export function RestoreConfirmSheet({
 
             <ScrollView style={s.scrollHint} contentContainerStyle={s.scrollHintContent}>
               <Text style={[s.prompt, { color: colors.textPrimary }]}>
-                ¿Deseas continuar con la restauración?
+                ¿Deseas continuar con la restauración? Esta acción
+                reemplazará TODOS los datos actuales.
               </Text>
             </ScrollView>
+
+            <View style={s.confirmBlock}>
+              <Text style={[s.confirmLabel, { color: colors.textSecondary }]}>
+                Para confirmar, escribe «{REQUIRED_TEXT}» en mayúsculas:
+              </Text>
+              <TextInput
+                value={confirmText}
+                onChangeText={setConfirmText}
+                placeholder={REQUIRED_TEXT}
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                autoComplete="off"
+                spellCheck={false}
+                editable={!isLoading}
+                style={[
+                  s.input,
+                  {
+                    color: colors.textPrimary,
+                    backgroundColor: colors.inputBg,
+                    borderColor: isConfirmEnabled
+                      ? colors.danger
+                      : colors.border,
+                  },
+                ]}
+                accessibilityLabel="Escribe RESTAURAR para confirmar"
+                accessibilityHint="Escribe RESTAURAR en mayúsculas para habilitar el botón de aceptar"
+              />
+            </View>
 
             <View style={s.actions}>
               <Pressable
@@ -113,12 +160,12 @@ export function RestoreConfirmSheet({
               </Pressable>
               <Pressable
                 onPress={() => void handleConfirm()}
-                disabled={isLoading}
+                disabled={isLoading || !isConfirmEnabled}
                 style={({ pressed }) => [
                   s.confirmButton,
                   { backgroundColor: colors.danger },
                   pressed && s.pressed,
-                  isLoading && s.disabled,
+                  (isLoading || !isConfirmEnabled) && s.disabled,
                 ]}
               >
                 <Text style={[s.confirmText, { color: '#FFFFFF' }]}>
@@ -223,6 +270,19 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     marginTop: spacing.md,
+  },
+  confirmBlock: {
+    gap: spacing.xs,
+  },
+  confirmLabel: {
+    ...typography.caption,
+  },
+  input: {
+    ...typography.body,
+    borderRadius: radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
   cancelButton: {
     flex: 1,
