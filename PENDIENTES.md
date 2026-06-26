@@ -3521,18 +3521,28 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 
 #### BUG-026 — `useMonthCalendar` query interna no se cancela con `preloadedMovements`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆
-- **Archivo:** `src/hooks/useMonthCalendar.ts:43-46`
+- **Archivos:** `src/hooks/useMonthCalendar.ts:53-58`, `src/hooks/useMovementsByRange.ts:1-72`
+- **Implementado:** 2026-06-26
 
 **Problema:** Aunque `preloadedMovements` se provee, el hook interno `useMovementsByRange` sigue ejecutando query y suscribiéndose a `DataSync`. Doble fetch + doble refresh.
 
-**Solución:** Refactor: dividir en dos hooks (`useMonthCalendarWithFetch` y `useMonthCalendarWithMovements`) o pasar `skipFetch: boolean` al hook interno.
+**Solución implementada:**
+
+`useMovementsByRange` ahora acepta una tercera opción `{ enabled: boolean }` (compatible con la firma `boolean` legacy). Cuando `enabled: false`:
+- El query inicial se skipea y `isLoading` arranca en `false`.
+- El `useFocusEffect` no se suscribe.
+- La suscripción a `DataSync` se skipea.
+
+`useMonthCalendar` pasa `{ enabled: preloadedMovements === undefined }` al query interno. Cuando el padre ya cargó los movimientos, NO hay query SQL ni suscripción duplicada.
+
+**Compatibilidad:** los callers que pasan `useMovementsByRange(inicio, fin)` (sin tercer arg) siguen funcionando; solo `useMovementsByRange(inicio, fin, { enabled: false })` cambia comportamiento.
 
 **Criterios de aceptación:**
-- ☐ Con `preloadedMovements`, NO se ejecuta query SQL ni se suscribe a DataSync internamente.
+- ☑ Con `preloadedMovements`, NO se ejecuta query SQL ni se suscribe a DataSync internamente.
 
 ---
 
@@ -4806,6 +4816,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 | 2026-06-26 | `BUG-023` | ✅ Completado | `ExpenseService.updateExpense` ahora hace `ConceptsRepository.upsert(db, trimmed)` cuando cambia el `concepto` (antes: `conceptoId = null`). Mantiene la relación con `Conceptos`, evita duplicación y propaga el `uso_count` correctamente. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-024` | ✅ Completado | `HistoryService.getMovements(limit)` ahora carga todos los movimientos, hace el merge + sort, y aplica el `limit` sobre el array final (antes: el `limit` se pasaba a cada `getAll` por tabla, retornando hasta 3×limit). API pública corregida. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-025` | ✅ Completado | `ExpenseService.addExpense` ahora computa `fecha` dentro de `withTransactionSync`, justo antes del INSERT. Antes se capturaba antes del `await getDatabase()`, abriendo una ventana de medianoche donde `fecha` y `created_at` quedaban en días distintos. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-026` | ✅ Completado | `useMovementsByRange` ahora acepta `{ enabled: boolean }` (3er arg). `useMonthCalendar` pasa `{ enabled: preloadedMovements === undefined }`. Cuando hay `preloadedMovements`: skip del query SQL, skip de `useFocusEffect`, skip de la suscripción a `DataSync`. Antes había doble fetch y doble refresh por mutación. `npm run tsc` pasa. |
 
 ---
 

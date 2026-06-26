@@ -50,9 +50,16 @@ export function useMonthCalendar(
     [year, month],
   );
 
+  // BUG-026: si el padre pasa `preloadedMovements`, skipeamos
+  // el query interno (y las suscripciones a DataSync/focus).
+  // El padre ya tiene los datos; no necesitamos otra query ni
+  // otra suscripción a invalidaciones (que duplicaría los
+  // refreshes en cada mutación).
+  const shouldFetch = preloadedMovements === undefined;
   const { movements: fetched, isLoading: fetchedLoading } = useMovementsByRange(
     monthStart,
     monthEnd,
+    { enabled: shouldFetch },
   );
 
   const movements = preloadedMovements ?? fetched;
