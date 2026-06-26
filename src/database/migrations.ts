@@ -144,6 +144,43 @@ const MIGRATIONS: Migration[] = [
       );
     },
   },
+  {
+    // VUL-015: añadir CHECK constraint a Cuentas.saldo para rechazar
+    // valores fuera del rango razonable (NaN, Infinity, ±1e15) y
+    // bloquear inyecciones via backup manipulado.
+    //
+    // SQLite no soporta `ALTER TABLE ADD CONSTRAINT` — hay que recrear
+    // la tabla. Se desactivan las FKs temporalmente porque `Cuentas`
+    // es referenciada por `Gastos_Reales.cuenta_tipo`, `Depositos`
+    // y `Transferencias` (origen/destino).
+    //
+    // Rango: ±$1,000,000,000 (mil millones). Generoso para finanzas
+    // personales; rechaza overflows y números malformados.
+    version: 7,
+    up: (db) => {
+      db.execSync(`
+        PRAGMA foreign_keys = OFF;
+
+        CREATE TABLE Cuentas_new (
+          id TEXT PRIMARY KEY,
+          tipo TEXT NOT NULL UNIQUE,
+          saldo REAL NOT NULL DEFAULT 0
+            CHECK (saldo >= -1000000000 AND saldo <= 1000000000),
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        INSERT INTO Cuentas_new (id, tipo, saldo, created_at, updated_at)
+          SELECT id, tipo, saldo, created_at, updated_at FROM Cuentas;
+
+        DROP TABLE Cuentas;
+
+        ALTER TABLE Cuentas_new RENAME TO Cuentas;
+
+        PRAGMA foreign_keys = ON;
+      `);
+    },
+  },
 ];
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {

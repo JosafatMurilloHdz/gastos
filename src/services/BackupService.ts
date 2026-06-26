@@ -16,13 +16,32 @@ import {
 } from '../types/backup';
 import { toTimestampISO } from '../utils/date';
 
-const accountSchema = z.object({
-  id: z.string().min(1),
-  tipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
-  saldo: z.number().finite(),
-  createdAt: z.string().min(1),
-  updatedAt: z.string().min(1),
-});
+const SALDO_MIN = -1_000_000_000;
+const SALDO_MAX = 1_000_000_000;
+
+const accountSchema = z
+  .object({
+    id: z.string().min(1),
+    tipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
+    // VUL-015: rango ±$1,000,000,000 (alineado con el CHECK del schema
+    // en migración v7). Rechaza `NaN` (ya cubierto por `.finite()`),
+    // `Infinity` (idem), y overflows tipo `±1e15` inyectados via
+    // backup manipulado.
+    saldo: z.number().finite().min(SALDO_MIN).max(SALDO_MAX),
+    createdAt: z.string().min(1),
+    updatedAt: z.string().min(1),
+  })
+  // VUL-015: regla cruzada — `saldo < 0` solo permitido en
+  // `TARJETA_CREDITO` (la deuda de tarjeta se representa con saldo
+  // negativo; las otras 3 cuentas no pueden quedar al debe).
+  .refine(
+    (acc) => acc.tipo === 'TARJETA_CREDITO' || acc.saldo >= 0,
+    {
+      message:
+        'saldo negativo solo permitido en TARJETA_CREDITO (representa deuda)',
+      path: ['saldo'],
+    },
+  );
 
 const conceptSchema = z.object({
   id: z.string().min(1),

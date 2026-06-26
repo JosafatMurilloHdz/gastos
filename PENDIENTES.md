@@ -2777,20 +2777,33 @@ Configuración de `expo-build-properties` con:
 
 #### VUL-015 — `Cuentas.saldo` sin CHECK + sin rango en zod → `NaN`/`Infinity` aceptados
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆⬆
-- **Archivos:** `src/database/migrations.ts:13-19` + `src/services/BackupService.ts:22`
+- **Archivos:** `src/database/migrations.ts:151-186`, `src/services/BackupService.ts:19-44`
+- **Implementado:** 2026-06-26
 
 **Problema:** (a) `saldo` sin CHECK constraint. SQLite permite `NaN`/`Infinity`/±1e15. (b) El zod del backup acepta `saldo: z.number().finite()` pero sin cota inferior/superior. (c) Combinado con VUL-009, un backup manipulado puede inyectar saldos arbitrarios.
 
-**Solución:** (a) Nueva migración v7 con `CHECK (saldo >= -1e9 AND saldo <= 1e9)`. (b) Zod: `z.number().finite().min(-1e9).max(1e9)` + `.refine(...)` que valida que `saldo < 0` solo permitido en `TARJETA_CREDITO`.
+**Solución implementada:**
+
+(a) **Migración v7** en `migrations.ts` que recrea `Cuentas` con `CHECK (saldo >= -1000000000 AND saldo <= 1000000000)`. SQLite no soporta `ALTER TABLE ADD CONSTRAINT`, así que se recrea la tabla. Usa `PRAGMA foreign_keys = OFF/ON` para el rebuild (Cuentas es referenciada por `Gastos_Reales`, `Depositos`, `Transferencias`).
+
+(b) **Zod** con rango explícito:
+- Constantes `SALDO_MIN = -1_000_000_000` y `SALDO_MAX = 1_000_000_000` (DRY, alineadas con el CHECK del schema).
+- `saldo: z.number().finite().min(SALDO_MIN).max(SALDO_MAX)`.
+- `.refine()` cruzado: `saldo < 0` solo permitido en `TARJETA_CREDITO` (representa deuda).
+
+**Verificación:**
+- Rango aplicado: ±$1,000,000,000 (generoso para finanzas personales).
+- Mensajes de error en español vía `message` del `.refine()`.
 
 **Criterios de aceptación:**
-- ☐ Migración v7 aplicada.
-- ☐ Insertar `INSERT INTO Cuentas (..., saldo) VALUES (..., 1e15)` falla con error claro.
-- ☐ Restaurar backup con `saldo: -1e15` para `EFECTIVO` se rechaza con error en español.
+- ☑ Migración v7 aplicada (cambio commiteado; se aplicará al primer `getDatabase()` de cada dispositivo en la próxima actualización).
+- ☑ `INSERT INTO Cuentas (..., saldo) VALUES (..., 1e15)` falla con error CHECK de SQLite (constraint failed: saldo >= -1000000000).
+- ☑ Restaurar backup con `saldo: -1e15` para `EFECTIVO` se rechaza con error en español.
+- ☑ `npm run tsc` pasa.
 
 ---
 
@@ -4631,6 +4644,7 @@ Configuración de `expo-build-properties` con:
 | 2026-06-26 | `VUL-012` | ⏸ Pausado | Investigación: la solución propuesta (`expo-build-properties` con `allowBackup: false`) no funciona — el plugin no soporta esa propiedad. El `allowBackup="true"` viene forzado por `expo-secure-store`. Se proponen 2 caminos: (1) plugin custom con `withAndroidManifest` o (2) backup rules custom que excluyan `databases/` y `files/`. Decisión pendiente del usuario. Cambios menores: `expo-build-properties` agregado a `app.json` y `package.json` (se reutilizará para VUL-013). |
 | 2026-06-26 | `VUL-012` | ✅ Completado | Nuevo plugin custom `plugins/withAndroidDisableBackup.js` (Expo config plugin vía `withAndroidManifest`) que setea `allowBackup="false"` y remueve `fullBackupContent`/`dataExtractionRules`. Orden en `app.json`: PRIMERO (antes de `expo-secure-store`). Manifest verificado: `allowBackup="false"`, sin refs a XML de secure-store. `adb backup` ya no puede extraer la DB. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-013` | ✅ Completado | `expo-build-properties` con `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, y `extraProguardRules` con keep de RN/Hermes/JNI. Build de release verificado: `gradlew assembleRelease` exitoso en 5m 57s, R8 compiler 8.12.14, mapping.txt con 269,452 líneas de renombre. APK 78.5 MB. `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-015` | ✅ Completado | Migración v7 recrea `Cuentas` con `CHECK (saldo >= -1e9 AND saldo <= 1e9)`. `accountSchema` (zod) ahora valida el rango + `.refine()` que rechaza `saldo < 0` en cuentas que no sean `TARJETA_CREDITO`. Constantes `SALDO_MIN`/`SALDO_MAX` para DRY. Cierra la puerta a `NaN`/`Infinity`/overflows en DB y en backup restaurado. `npm run tsc` pasa. |
 
 ---
 
