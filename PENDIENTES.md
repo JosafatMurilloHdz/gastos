@@ -3417,15 +3417,21 @@ Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleT
 
 #### BUG-021 — `useMonthCalendar` no memoiza `monthStart`/`monthEnd`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 10 min
 - **Impacto:** ⬆
-- **Archivo:** `src/hooks/useMonthCalendar.ts:40-59`
+- **Archivo:** `src/hooks/useMonthCalendar.ts:40-49`
+- **Implementado:** 2026-06-26
 
 **Problema:** `monthStart` y `monthEnd` se computan en cada render con `toDateISO(new Date(...))`, devolviendo strings nuevas. `useMemo(dailyTotals, [monthStart, monthEnd, ...])` se invalida en cada render del padre, recomputando O(n).
 
-**Solución:** `const monthStart = useMemo(() => toDateISO(new Date(year, month, 1)), [year, month])`. Idem `monthEnd`.
+**Solución implementada:**
+
+`monthStart` y `monthEnd` ahora con `useMemo` deps `[year, month]`. Strings estables entre renders, no invalidan `dailyTotals` innecesariamente.
+
+**Criterios de aceptación:**
+- ☑ `dailyTotals` se computa solo cuando cambia `year` o `month`, no en cada render.
 
 **Criterios de aceptación:**
 - ☐ `dailyTotals` se computa solo cuando `year` o `month` cambian, no en cada render.
@@ -4782,6 +4788,7 @@ Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleT
 | 2026-06-26 | `VUL-020` | ✅ Completado (palabra mágica `RESTAURAR`) | `RestoreConfirmSheet` ahora exige escribir literalmente `RESTAURAR` antes de habilitar el botón "Aceptar". Mismo patrón que `ResetConfirmSheet` con `BORRAR`. Decisión documentada en AGENTS.md §4.11. Justificación: consistencia con el patrón destructivo existente, menor fricción que un PIN de 6 dígitos. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-019` | ✅ Completado | `AccountService.deposit` y `AccountService.transfer` ahora trimean `concepto` y normalizan `null` para strings vacíos o whitespace-only. Defensa en profundidad: el servicio no debe confiar en que el caller trimee. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-020` | ✅ Completado | `AccountCard.handleDeposit` y `handleTransfer` ahora tienen guard sincrónico `if (isSaving) return` al inicio. Cierra la ventana de doble-tap antes del re-render que deshabilita el Pressable. Doble-tap → 1 solo depósito/transferencia. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-021` | ✅ Completado | `useMonthCalendar.monthStart` y `monthEnd` ahora con `useMemo` deps `[year, month]`. Strings estables entre renders del padre; `dailyTotals` no se re-computa O(n) innecesariamente. `npm run tsc` pasa. |
 
 ---
 

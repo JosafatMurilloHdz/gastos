@@ -37,8 +37,18 @@ export function useMonthCalendar(
 ): MonthCalendarData {
   const grid = useMemo(() => getMonthGrid(year, month), [year, month]);
 
-  const monthStart = toDateISO(new Date(year, month, 1));
-  const monthEnd = toDateISO(new Date(year, month + 1, 0));
+  // BUG-021: memoizar `monthStart` y `monthEnd`. Sin useMemo,
+  // cada render del padre producía strings nuevas (aunque
+  // equivalentes), invalidando el `useMemo(dailyTotals, [...])`
+  // de abajo y recomputando O(n) sin necesidad.
+  const monthStart = useMemo(
+    () => toDateISO(new Date(year, month, 1)),
+    [year, month],
+  );
+  const monthEnd = useMemo(
+    () => toDateISO(new Date(year, month + 1, 0)),
+    [year, month],
+  );
 
   const { movements: fetched, isLoading: fetchedLoading } = useMovementsByRange(
     monthStart,
