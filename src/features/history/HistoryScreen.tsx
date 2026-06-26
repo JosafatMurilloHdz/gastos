@@ -58,6 +58,9 @@ export function HistoryScreen(): React.JSX.Element {
   const { colors } = useTheme();
   const [period, setPeriod] = useState<Period>('day');
   const [refDate, setRefDate] = useState<string>(getTodayISO());
+  const [calendarVisible, setCalendarVisible] = useState(false);
+  // UX1-3: gasto actualmente abierto para edición (tap en `MovementItem`).
+  const [editingExpense, setEditingExpense] = useState<RealExpense | null>(null);
 
   const range = useMemo(
     () => getRangeForPeriod(period, refDate),
@@ -119,10 +122,6 @@ export function HistoryScreen(): React.JSX.Element {
     setPeriod('day');
     setCalendarVisible(false);
   }
-
-  const [calendarVisible, setCalendarVisible] = useState(false);
-  // UX1-3: gasto actualmente abierto para edición (tap en `MovementItem`).
-  const [editingExpense, setEditingExpense] = useState<RealExpense | null>(null);
 
   function handleEditExpense(expense: RealExpense) {
     setEditingExpense(expense);

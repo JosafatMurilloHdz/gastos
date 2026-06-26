@@ -4108,18 +4108,21 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 
 #### UX1-011 — `useState` declarados DESPUÉS de `useEffect` en `HistoryScreen`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 5 min
 - **Impacto:** ⬆
-- **Archivo:** `src/features/history/HistoryScreen.tsx:113-115`
+- **Archivo:** `src/features/history/HistoryScreen.tsx:59-63`
+- **Implementado:** 2026-06-26
 
 **Problema:** `setCalendarVisible` y `setEditingExpense` declarados después de los `useEffect` que los usan. Rompe convención y la regla "todos los hooks al inicio".
 
-**Solución:** Mover los `useState` a la zona de hooks, antes del primer `useEffect`.
+**Solución implementada:**
+
+Los `useState` de `calendarVisible` y `editingExpense` se movieron a las líneas 61 y 63 (junto a los otros `useState` del componente, antes de cualquier `useEffect`/`useMemo`/handler).
 
 **Criterios de aceptación:**
-- ☐ Todos los `useState` declarados antes de cualquier `useEffect`.
+- ☑ Todos los `useState` declarados antes de cualquier `useEffect`.
 
 ---
 
@@ -4857,6 +4860,7 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 | 2026-06-26 | `PERF-003` | ✅ Completado | `useBackup`: la mutación de `busyRef.current.exporting/importing` ahora ocurre en `useEffect` deps `[isExporting]` / `[isImporting]`, no en el cuerpo del componente. Patrón más idiomático, sin warnings en React DevTools strict mode. `npm run tsc` pasa. |
 | 2026-06-26 | `PERF-004` | ✅ Completado | `useConceptSuggestions`: el query tras cambio de `search` ahora con `setTimeout(150ms)` + cleanup. Cada keystroke antes disparaba query SQL instantáneo; con el debounce, el query se ejecuta 150ms después del último cambio. `refresh` directo (vía DataSync) sigue siendo inmediato. `npm run tsc` pasa. |
 | 2026-06-26 | `PERF-005` | ✅ Completado | `RootNavigator.navTheme` ahora con `useMemo` deps `[colors, isDark]`. Antes se construía en cada render; `NavigationContainer` re-aplica el tema y puede causar re-mounts. Ahora la referencia es estable entre renders del RootNavigator. `npm run tsc` pasa. |
+| 2026-06-26 | `UX1-011` | ✅ Completado | `HistoryScreen`: `useState` de `calendarVisible` y `editingExpense` movidos a las líneas 61 y 63 (junto a los otros `useState`, antes de cualquier `useEffect`/`useMemo`). Convención de React respetada. `npm run tsc` pasa. |
 
 ---
 
