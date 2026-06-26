@@ -232,13 +232,24 @@ export const ExpenseService = {
         );
       }
 
-      // Si cambia el concepto, mantener conceptoId sincronizado o setear
-      // a null para que `getConceptSuggestions` no apunte a un id viejo.
+      // Si cambia el concepto, BUG-023: en vez de setear
+      // `conceptoId = null` (que "olvidaba" la relación con
+      // `Conceptos`), hacemos el mismo upsert que `addExpense`:
+      // busca/crea el `Concepto` y enlaza el `id`. Esto evita
+      // duplicar entradas en `Conceptos` cuando el usuario
+      // renombra un concepto (ej. "Cafe" → "café con leche").
+      // El `uso_count` del nuevo concepto se incrementa en el
+      // upsert, así la sugerencia del autocompletado refleja el
+      // gasto recién editado.
       const updateFields: Parameters<typeof RealExpensesRepository.updateById>[2] = {};
       if (fields.monto !== undefined) updateFields.monto = fields.monto;
       if (fields.concepto !== undefined) {
-        updateFields.concepto = fields.concepto.trim();
-        updateFields.conceptoId = null;
+        const trimmed = fields.concepto.trim();
+        if (trimmed.length === 0) {
+          throw new Error('El concepto es obligatorio');
+        }
+        updateFields.concepto = trimmed;
+        updateFields.conceptoId = ConceptsRepository.upsert(db, trimmed);
       }
       if (fields.cuentaTipo !== undefined) updateFields.cuentaTipo = fields.cuentaTipo;
       if (fields.fecha !== undefined) updateFields.fecha = fields.fecha;

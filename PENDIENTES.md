@@ -3461,18 +3461,21 @@ Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleT
 
 #### BUG-023 — `updateExpense` pierde `conceptoId` al renombrar concepto
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆
-- **Archivo:** `src/services/ExpenseService.ts:228-235`
+- **Archivo:** `src/services/ExpenseService.ts:235-250`
+- **Implementado:** 2026-06-26
 
 **Problema:** Al editar concepto, `updateFields.conceptoId = null` deliberadamente. Pero `addExpense` sí hace `ConceptsRepository.upsert` que devuelve id. La edición debería hacer lo mismo para evitar duplicación en `Conceptos`.
 
-**Solución:** En `updateExpense`, cuando cambia `concepto`: `updateFields.conceptoId = ConceptsRepository.upsert(db, trimmed)`.
+**Solución implementada:**
+
+En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoId = ConceptsRepository.upsert(db, trimmed)` en vez de setear `null`. El `uso_count` del nuevo concepto se incrementa en el upsert. También se valida que el concepto no quede vacío (error en español).
 
 **Criterios de aceptación:**
-- ☐ Editar un gasto cambiando "Cafe" → "Café con leche" crea/enlaza el `Concepto` correspondiente. El `uso_count` se mantiene coherente.
+- ☑ Editar un gasto cambiando "Cafe" → "Café con leche" crea/enlaza el `Concepto` correspondiente. El `uso_count` se mantiene coherente.
 
 ---
 
@@ -4794,6 +4797,7 @@ Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleT
 | 2026-06-26 | `BUG-020` | ✅ Completado | `AccountCard.handleDeposit` y `handleTransfer` ahora tienen guard sincrónico `if (isSaving) return` al inicio. Cierra la ventana de doble-tap antes del re-render que deshabilita el Pressable. Doble-tap → 1 solo depósito/transferencia. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-021` | ✅ Completado | `useMonthCalendar.monthStart` y `monthEnd` ahora con `useMemo` deps `[year, month]`. Strings estables entre renders del padre; `dailyTotals` no se re-computa O(n) innecesariamente. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-022` | ✅ Completado | Nuevo `CatalogRepository.findByNombre(db, nombre)`. `CatalogService.create` ahora pre-chequea duplicados antes del INSERT y lanza `Error('Ya existe un concepto con ese nombre')` en español (antes: error críptico de SQLite). `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-023` | ✅ Completado | `ExpenseService.updateExpense` ahora hace `ConceptsRepository.upsert(db, trimmed)` cuando cambia el `concepto` (antes: `conceptoId = null`). Mantiene la relación con `Conceptos`, evita duplicación y propaga el `uso_count` correctamente. `npm run tsc` pasa. |
 
 ---
 
