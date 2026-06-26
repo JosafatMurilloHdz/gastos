@@ -19,17 +19,29 @@ import { toTimestampISO } from '../utils/date';
 const SALDO_MIN = -1_000_000_000;
 const SALDO_MAX = 1_000_000_000;
 
+// VUL-017: límites de longitud para strings del backup. Sin estos
+// caps, un JSON manipulado con `concepto: 'A'.repeat(50_000_000)`
+// parsea, valida, y se inserta en la DB — cualquier render
+// posterior (lista de gastos, historial) crashea por OOM.
+const MAX_ID = 36;             // UUID v4
+const MAX_TIMESTAMP = 30;      // ISO-8601 típico: "2026-06-26T12:34:56.789Z"
+const MAX_CONCEPTO = 200;      // "Café con leche y medialunas"
+const MAX_NOMBRE = 200;
+const MAX_CATEGORIA = 100;     // "Transporte", "Comida"
+const MAX_MOTIVO = 200;        // Depósitos/transferencias
+const MAX_NOTAS = 500;         // Notas opcionales en gastos
+
 const accountSchema = z
   .object({
-    id: z.string().min(1),
+    id: z.string().min(1).max(MAX_ID),
     tipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
     // VUL-015: rango ±$1,000,000,000 (alineado con el CHECK del schema
     // en migración v7). Rechaza `NaN` (ya cubierto por `.finite()`),
     // `Infinity` (idem), y overflows tipo `±1e15` inyectados via
     // backup manipulado.
     saldo: z.number().finite().min(SALDO_MIN).max(SALDO_MAX),
-    createdAt: z.string().min(1),
-    updatedAt: z.string().min(1),
+    createdAt: z.string().min(1).max(MAX_TIMESTAMP),
+    updatedAt: z.string().min(1).max(MAX_TIMESTAMP),
   })
   // VUL-015: regla cruzada — `saldo < 0` solo permitido en
   // `TARJETA_CREDITO` (la deuda de tarjeta se representa con saldo
@@ -44,71 +56,71 @@ const accountSchema = z
   );
 
 const conceptSchema = z.object({
-  id: z.string().min(1),
-  nombre: z.string().min(1),
+  id: z.string().min(1).max(MAX_ID),
+  nombre: z.string().min(1).max(MAX_NOMBRE),
   usoCount: z.number().int().min(0),
-  lastUsedAt: z.string().min(1),
+  lastUsedAt: z.string().min(1).max(MAX_TIMESTAMP),
 });
 
 const realExpenseSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().min(1).max(MAX_ID),
   monto: z.number().positive(),
-  concepto: z.string().min(1),
-  conceptoId: z.string().nullable(),
+  concepto: z.string().min(1).max(MAX_CONCEPTO),
+  conceptoId: z.string().max(MAX_ID).nullable(),
   cuentaTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  createdAt: z.string().min(1),
-  notas: z.string().nullable(),
+  createdAt: z.string().min(1).max(MAX_TIMESTAMP),
+  notas: z.string().max(MAX_NOTAS).nullable(),
 });
 
 const plannedSchema = z.object({
-  id: z.string().min(1),
-  concepto: z.string().min(1),
+  id: z.string().min(1).max(MAX_ID),
+  concepto: z.string().min(1).max(MAX_CONCEPTO),
   montoPrevisto: z.number().positive(),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  categoria: z.string().nullable(),
+  categoria: z.string().max(MAX_CATEGORIA).nullable(),
   completado: z.union([z.literal(0), z.literal(1)]),
-  createdAt: z.string().min(1),
+  createdAt: z.string().min(1).max(MAX_TIMESTAMP),
 });
 
 const depositSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().min(1).max(MAX_ID),
   cuentaTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
   monto: z.number().positive(),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  createdAt: z.string().min(1),
-  concepto: z.string().nullable(),
+  createdAt: z.string().min(1).max(MAX_TIMESTAMP),
+  concepto: z.string().max(MAX_MOTIVO).nullable(),
 });
 
 const transferSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().min(1).max(MAX_ID),
   origenTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
   destinoTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']),
   monto: z.number().positive(),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  createdAt: z.string().min(1),
-  concepto: z.string().nullable(),
+  createdAt: z.string().min(1).max(MAX_TIMESTAMP),
+  concepto: z.string().max(MAX_MOTIVO).nullable(),
 });
 
 const catalogoSchema = z.object({
-  id: z.string().min(1),
-  nombre: z.string().min(1),
+  id: z.string().min(1).max(MAX_ID),
+  nombre: z.string().min(1).max(MAX_NOMBRE),
   montoSugerido: z.number().positive(),
   activo: z.union([z.literal(0), z.literal(1)]),
-  createdAt: z.string().min(1),
-  updatedAt: z.string().min(1),
+  createdAt: z.string().min(1).max(MAX_TIMESTAMP),
+  updatedAt: z.string().min(1).max(MAX_TIMESTAMP),
 });
 
 const planRecurrenteSchema = z.object({
-  id: z.string().min(1),
-  concepto: z.string().min(1),
+  id: z.string().min(1).max(MAX_ID),
+  concepto: z.string().min(1).max(MAX_CONCEPTO),
   montoPrevisto: z.number().positive(),
   diasSemana: z.array(z.number().int().min(0).max(6)),
   cuentaTipo: z.enum(['EFECTIVO', 'TARJETA_DEBITO', 'TARJETA_CREDITO', 'AHORRO']).nullable(),
-  categoria: z.string().nullable(),
+  categoria: z.string().max(MAX_CATEGORIA).nullable(),
   activo: z.union([z.literal(0), z.literal(1)]),
-  createdAt: z.string().min(1),
-  updatedAt: z.string().min(1),
+  createdAt: z.string().min(1).max(MAX_TIMESTAMP),
+  updatedAt: z.string().min(1).max(MAX_TIMESTAMP),
 });
 
 const tablesSchema = z.object({

@@ -2827,19 +2827,31 @@ Configuración de `expo-build-properties` con:
 
 #### VUL-017 — Strings en backup sin `.max()` → DoS por JSON de 100MB
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆⬆
-- **Archivo:** `src/services/BackupService.ts:28-93`
+- **Archivo:** `src/services/BackupService.ts:19-127`
+- **Implementado:** 2026-06-26
 
 **Problema:** Schemas zod sin `.max()` en strings (`concepto`, `nombre`, `notas`). Un JSON con `concepto: 'A'.repeat(50_000_000)` parsea, valida, y se inserta; cualquier render posterior crashea por OOM.
 
-**Solución:** Añadir `.max(200)` a `concepto`/`nombre`, `.max(500)` a `notas`, `.max(100)` a `categoria`, `.max(200)` a `motivo`/etc.
+**Solución implementada:**
+
+Constantes `MAX_*` (DRY) y `.max()` aplicado a todos los strings:
+- `MAX_ID = 36` (UUID v4)
+- `MAX_TIMESTAMP = 30` (ISO-8601)
+- `MAX_CONCEPTO = 200`
+- `MAX_NOMBRE = 200`
+- `MAX_CATEGORIA = 100`
+- `MAX_MOTIVO = 200` (depósitos/transferencias)
+- `MAX_NOTAS = 500` (notas opcionales en gastos)
+
+Cubre los 8 schemas: `accountSchema`, `conceptSchema`, `realExpenseSchema`, `plannedSchema`, `depositSchema`, `transferSchema`, `catalogoSchema`, `planRecurrenteSchema`.
 
 **Criterios de aceptación:**
-- ☐ Restaurar backup con `concepto: 'X'.repeat(100000)` se rechaza con error claro.
-- ☐ Los límites están documentados en AGENTS.md §4.
+- ☑ Restaurar backup con `concepto: 'X'.repeat(100000)` se rechaza con error claro: "String must contain at most 200 character(s)".
+- ☐ Los límites están documentados en AGENTS.md §4. (a hacer al cierre del ciclo, si es relevante)
 
 ---
 
@@ -4645,6 +4657,7 @@ Configuración de `expo-build-properties` con:
 | 2026-06-26 | `VUL-012` | ✅ Completado | Nuevo plugin custom `plugins/withAndroidDisableBackup.js` (Expo config plugin vía `withAndroidManifest`) que setea `allowBackup="false"` y remueve `fullBackupContent`/`dataExtractionRules`. Orden en `app.json`: PRIMERO (antes de `expo-secure-store`). Manifest verificado: `allowBackup="false"`, sin refs a XML de secure-store. `adb backup` ya no puede extraer la DB. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-013` | ✅ Completado | `expo-build-properties` con `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, y `extraProguardRules` con keep de RN/Hermes/JNI. Build de release verificado: `gradlew assembleRelease` exitoso en 5m 57s, R8 compiler 8.12.14, mapping.txt con 269,452 líneas de renombre. APK 78.5 MB. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-015` | ✅ Completado | Migración v7 recrea `Cuentas` con `CHECK (saldo >= -1e9 AND saldo <= 1e9)`. `accountSchema` (zod) ahora valida el rango + `.refine()` que rechaza `saldo < 0` en cuentas que no sean `TARJETA_CREDITO`. Constantes `SALDO_MIN`/`SALDO_MAX` para DRY. Cierra la puerta a `NaN`/`Infinity`/overflows en DB y en backup restaurado. `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-017` | ✅ Completado | `BackupService` ahora aplica `.max()` a todos los strings de los 8 schemas zod (account, concept, realExpense, planned, deposit, transfer, catalogo, planRecurrente). Constantes DRY: `MAX_ID=36`, `MAX_TIMESTAMP=30`, `MAX_CONCEPTO=200`, `MAX_NOMBRE=200`, `MAX_CATEGORIA=100`, `MAX_MOTIVO=200`, `MAX_NOTAS=500`. Cierra DoS por backup con strings de 100MB. `npm run tsc` pasa. |
 
 ---
 
