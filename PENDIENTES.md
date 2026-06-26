@@ -3169,19 +3169,19 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 #### BUG-017 — `PlanningService.getPlannedVsActual` siempre devuelve `days` poblados → empty state inalcanzable
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆⬆
-- **Archivo:** `src/services/PlanningService.ts:132-172`
+- **Archivo:** `src/services/PlanningService.ts:183-202`
 
 **Problema:** El `while (cursor <= fechaFin)` siempre itera al menos una vez, poblando `days[]` con un objeto por día aunque no haya items. La UI chequea `data.days.length === 0` para empty state — rama inalcanzable. Resultado: 7 cards vacías en vez de "No hay datos".
 
 **Solución:** Filtrar días sin items antes de devolver: `const filteredDays = days.filter(d => d.items.length > 0)`. Recalcular totales sobre `filteredDays`.
 
 **Criterios de aceptación:**
-- ☐ Sin planes ni gastos en el período → `data.days.length === 0` → UI muestra "No hay datos en este período".
-- ☐ Comportamiento idéntico al actual cuando hay al menos 1 día con items.
+- ☑ Sin planes ni gastos en el período → `data.days.length === 0` → UI muestra "No hay datos en este período".
+- ☑ Comportamiento idéntico al actual cuando hay al menos 1 día con items.
 
 ---
 
@@ -4589,6 +4589,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-26 | `BUG-014` | ✅ Completado | `addExpense` y `updateExpense` ahora validan `!Number.isFinite(monto) || monto <= 0` en lugar de `!(monto > 0)`. Cierra la puerta a `Infinity`/`NaN`/`-Infinity` que corrompían saldos y totales. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-015` | ✅ Completado | `updateExpense` (path "misma cuenta, monto cambiado") ahora compara `account.saldo < delta` en vez de `< newMonto`, y el `InsufficientFundsError` reporta el `delta` real. Fix ediciones hacia arriba. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-016` | ✅ Completado | `updateRecurringPlan` ahora valida `!Number.isFinite(montoPrevisto) \|\| montoPrevisto <= 0` antes de hacer UPDATE (mismo check que `createRecurringPlan`). Cierra la puerta a `Infinity`/`NaN` que pasaban al CHECK de SQLite con mensaje críptico. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-017` | ✅ Completado | `getPlannedVsActual` ahora filtra `days` por `items.length > 0` antes de calcular totales y devolver. La UI puede mostrar el empty state (`data.days.length === 0`) en vez de 7 cards vacías cuando no hay planes ni gastos. `npm run tsc` pasa. |
 
 ---
 

@@ -181,11 +181,22 @@ export const PlanningService = {
       cursor = addDaysISO(cursor, 1);
     }
 
-    const totalPlaneado = days.reduce((s, d) => s + d.totalPlaneado, 0);
-    const totalReal = days.reduce((s, d) => s + d.totalReal, 0);
+    // BUG-017: el `while` siempre poblaba `days[]` con un objeto por día del
+    // rango, aunque no tuviera plans ni gastos. La UI chequea
+    // `data.days.length === 0` para mostrar el empty state ("No hay datos en
+    // este período"), pero esa rama era inalcanzable: en una semana sin
+    // actividad, `days.length` era 7 (con 7 cards vacías) en vez de 0.
+    // Filtramos los días sin items ANTES de calcular los totales, para que
+    // la suma refleje solo los días con actividad real.
+    const daysWithItems = days.filter((d) => d.items.length > 0);
+    const totalPlaneado = daysWithItems.reduce(
+      (s, d) => s + d.totalPlaneado,
+      0,
+    );
+    const totalReal = daysWithItems.reduce((s, d) => s + d.totalReal, 0);
 
     return {
-      days,
+      days: daysWithItems,
       totalPlaneado,
       totalReal,
       totalDelta: totalReal - totalPlaneado,
