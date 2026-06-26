@@ -28,12 +28,23 @@ export function BackupSection(): React.JSX.Element {
   async function handleExport() {
     if (isBusy) return;
     const result = await exportBackup();
-    if (result) {
+    if (!result) return;
+    // UX1-012: solo mostrar alerta si el usuario realmente
+    // compartió (o si el share sheet no está disponible, en cuyo
+    // caso el archivo se generó y queda accesible vía Files app).
+    // Si canceló la hoja de compartir, no mostramos nada.
+    if (result.action === 'dismissed') return;
+    if (result.action === 'unavailable') {
       Alert.alert(
         'Respaldo generado',
-        `Se generó el archivo "${result.fileName}" con ${result.summary.totalRows} registros. Si no se abrió la hoja de compartir, búscalo en la carpeta de archivos recientes de tu dispositivo.`,
+        `Se generó el archivo "${result.fileName}" con ${result.summary.totalRows} registros. La hoja de compartir no está disponible; búscalo en la carpeta de archivos recientes de tu dispositivo.`,
       );
+      return;
     }
+    Alert.alert(
+      'Respaldo generado',
+      `Se generó el archivo "${result.fileName}" con ${result.summary.totalRows} registros. Si no se abrió la hoja de compartir, búscalo en la carpeta de archivos recientes de tu dispositivo.`,
+    );
   }
 
   function buildSummary(payload: BackupPayload): BackupSummary {

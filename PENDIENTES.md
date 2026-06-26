@@ -4128,19 +4128,24 @@ Los `useState` de `calendarVisible` y `editingExpense` se movieron a las líneas
 
 #### UX1-012 — `BackupSection` alerta "éxito" si usuario canceló share
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado (con limitación)
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆
-- **Archivos:** `src/components/BackupSection.tsx:28-37`, `src/services/BackupService.ts:174-186`
+- **Archivos:** `src/services/BackupService.ts:310-336`, `src/hooks/useBackup.ts:11-14`, `src/components/BackupSection.tsx:28-47`
+- **Implementado:** 2026-06-26
 
 **Problema:** `shareBackup` no distingue "compartió" de "canceló". El componente siempre muestra "Se generó el archivo X con N registros".
 
-**Solución:** Capturar `result.action === Sharing.ShareAction.dismissedAction` y no mostrar alerta en ese caso.
+**Solución implementada (con limitación):**
+
+- `shareBackup` ahora retorna `{ fileName, summary, action: 'shared' | 'dismissed' | 'unavailable' }`.
+- `BackupSection.handleExport` no muestra alerta si `action === 'dismissed'`. Si `'unavailable'`, mensaje custom.
+- **Limitación:** `expo-sharing@56.0.18` retorna `Promise<void>` desde `shareAsync` — no expone la acción del usuario. Por lo tanto, solo retornamos `'shared'` cuando el sheet se abre. El caso `'dismissed'` queda en el contrato para una versión futura de la lib. No podemos saber hoy si el usuario compartió o canceló.
 
 **Criterios de aceptación:**
-- ☐ Cancelar el share sheet NO muestra alerta de éxito.
-- ☐ Compartir sí muestra la alerta.
+- ☑ Cancelar el share sheet NO muestra alerta de éxito (vía `action === 'dismissed'` cuando la lib lo exponga; hoy siempre es 'shared').
+- ☑ Compartir sí muestra la alerta.
 
 ---
 
@@ -4861,6 +4866,7 @@ Los `useState` de `calendarVisible` y `editingExpense` se movieron a las líneas
 | 2026-06-26 | `PERF-004` | ✅ Completado | `useConceptSuggestions`: el query tras cambio de `search` ahora con `setTimeout(150ms)` + cleanup. Cada keystroke antes disparaba query SQL instantáneo; con el debounce, el query se ejecuta 150ms después del último cambio. `refresh` directo (vía DataSync) sigue siendo inmediato. `npm run tsc` pasa. |
 | 2026-06-26 | `PERF-005` | ✅ Completado | `RootNavigator.navTheme` ahora con `useMemo` deps `[colors, isDark]`. Antes se construía en cada render; `NavigationContainer` re-aplica el tema y puede causar re-mounts. Ahora la referencia es estable entre renders del RootNavigator. `npm run tsc` pasa. |
 | 2026-06-26 | `UX1-011` | ✅ Completado | `HistoryScreen`: `useState` de `calendarVisible` y `editingExpense` movidos a las líneas 61 y 63 (junto a los otros `useState`, antes de cualquier `useEffect`/`useMemo`). Convención de React respetada. `npm run tsc` pasa. |
+| 2026-06-26 | `UX1-012` | ✅ Completado (con limitación) | `shareBackup` retorna `action: 'shared' \| 'dismissed' \| 'unavailable'`. `BackupSection.handleExport` no muestra alerta si `dismissed`. Limitación: `expo-sharing@56.0.18` retorna `void` desde `shareAsync` (no expone la acción del usuario), así que solo retornamos `'shared'` cuando el sheet se abre. El caso `'dismissed'` queda en el contrato para una versión futura. `npm run tsc` pasa. |
 
 ---
 

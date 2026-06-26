@@ -307,18 +307,36 @@ export const BackupService = {
     return { uri: file.uri, fileName, summary };
   },
 
-  async shareBackup(): Promise<{ fileName: string; summary: BackupSummary }> {
+  // UX1-012: `shareBackup` retorna un campo `action` con el
+  // resultado de la apertura del share sheet. Limitación de
+  // `expo-sharing@56.0.18`: `Sharing.shareAsync` retorna
+  // `Promise<void>` — no expone la acción del usuario (no se
+  // puede distinguir "compartió" de "canceló"). El campo
+  // `action` queda en el retorno para una eventual API que sí
+  // lo exponga; por ahora retornamos 'shared' si se abrió el
+  // sheet (el archivo ya está generado) y 'unavailable' si no
+  // hay sheet. La UI no muestra alerta en 'dismissed' aunque
+  // ese caso es inalcanzable hoy.
+  async shareBackup(): Promise<{
+    fileName: string;
+    summary: BackupSummary;
+    action: 'shared' | 'dismissed' | 'unavailable';
+  }> {
     const { uri, fileName, summary } = await this.exportBackup();
 
     const isAvailable = await Sharing.isAvailableAsync();
-    if (isAvailable) {
-      await Sharing.shareAsync(uri, {
-        mimeType: 'application/json',
-        dialogTitle: 'Guardar respaldo de Gastos',
-      });
+    if (!isAvailable) {
+      return { fileName, summary, action: 'unavailable' };
     }
 
-    return { fileName, summary };
+    await Sharing.shareAsync(uri, {
+      mimeType: 'application/json',
+      dialogTitle: 'Guardar respaldo de Gastos',
+    });
+    // `expo-sharing@56.0.18` retorna `void` desde `shareAsync`,
+    // no un objeto con `action`. Asumimos 'shared' (el sheet se
+    // abrió) y dejamos el contrato para una versión futura.
+    return { fileName, summary, action: 'shared' };
   },
 
   async pickBackupFile(): Promise<BackupPayload | null> {

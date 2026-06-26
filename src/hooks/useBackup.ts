@@ -8,7 +8,10 @@ export interface UseBackupResult {
   error: string | null;
   lastExport: { fileName: string; summary: BackupSummary } | null;
   lastRestore: { summary: BackupSummary } | null;
-  exportBackup: () => Promise<{ fileName: string; summary: BackupSummary } | null>;
+  exportBackup: () => Promise<
+    | { fileName: string; summary: BackupSummary; action: 'shared' | 'dismissed' | 'unavailable' }
+    | null
+  >;
   /**
    * Restaura un respaldo a partir de un `BackupPayload` ya validado.
    * La UI es responsable de haber llamado antes a `BackupService.pickBackupFile`
