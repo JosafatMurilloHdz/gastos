@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
 import { HistoryService } from '../services/HistoryService';
-import { subscribeDataChanged } from '../services/DataSync';
+import { useResource } from './useResource';
 import type { Movement } from '../types/models';
 
 export interface UseMovementsByRangeOptions {
@@ -18,6 +17,12 @@ export interface UseMovementsByRangeOptions {
   enabled?: boolean;
 }
 
+/**
+ * MEJ-018: refactorizado para usar `useResource` factory.
+ * Mantiene la firma pública `(fechaInicio, fechaFin, options?)`
+ * con `options.enabled` (BUG-026). Internamente traduce a
+ * `useResource` con `skipFetch = !enabled`.
+ */
 export function useMovementsByRange(
   fechaInicio: string,
   fechaFin: string,
@@ -27,54 +32,22 @@ export function useMovementsByRange(
   isLoading: boolean;
   refresh: () => Promise<void>;
 } {
-  // BUG-026: aceptar `boolean` legacy (true) o `options` para
-  // `enabled`. Mantiene compatibilidad con callers que pasan
-  // `(inicio, fin)` sin tercer argumento.
   const enabled =
     typeof options === 'boolean' ? options : options.enabled ?? true;
 
-  const [movements, setMovements] = useState<Movement[]>([]);
-  // BUG-026: cuando `enabled === false`, empezamos en `false` para
-  // no mostrar loading.
-  const [isLoading, setIsLoading] = useState(!enabled);
-
-  const refresh = useCallback(async () => {
-    if (!enabled) return;
-    const list = await HistoryService.getMovementsByRange(fechaInicio, fechaFin);
-    setMovements(list);
-  }, [fechaInicio, fechaFin, enabled]);
-
-  useEffect(() => {
-    if (!enabled) {
-      // BUG-026: skip del query inicial + marcar isLoading=false
-      // para que el padre no muestre un spinner.
-      setIsLoading(false);
-      return;
-    }
-    (async () => {
-      try {
-        await refresh();
-      } finally {
-        setIsLoading(false);
-      }
-    })();
-  }, [refresh, enabled]);
-
-  useFocusEffect(
-    useCallback(() => {
-      // BUG-026: no refrescar si está deshabilitado (el padre
-      // gestiona su propia carga).
-      if (!enabled) return;
-      refresh().catch(() => {});
-    }, [refresh, enabled]),
+  // Closure de `enabled` capturado por el fetcher via el flag
+  // `skipFetch`. Cuando `enabled === false`, el fetcher es
+  // no-op y no se hace query ni se suscribe a focus/DataSync.
+  const fetcher = useCallback(
+    () => HistoryService.getMovementsByRange(fechaInicio, fechaFin),
+    [fechaInicio, fechaFin],
   );
 
-  // Invalidación global: cuando cualquier servicio muta datos, refresca.
-  // BUG-026: si está deshabilitado, no suscribirse (el padre ya lo hace).
-  useEffect(() => {
-    if (!enabled) return;
-    return subscribeDataChanged(() => { refresh().catch(() => {}); });
-  }, [refresh, enabled]);
-
-  return { movements, isLoading, refresh };
+  const { data, isLoading, refresh } = useResource<Movement[]>(
+    fetcher,
+    [],
+    [fechaInicio, fechaFin, enabled],
+    { skipFetch: !enabled },
+  );
+  return { movements: data, isLoading, refresh };
 }

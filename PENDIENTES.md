@@ -3709,20 +3709,32 @@ Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` dep
 
 #### MEJ-018 — 5 hooks repiten exactamente el mismo patrón de carga
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆
-- **Archivos:** `useAccounts.ts:13-40`, `useCatalog.ts:13-40`, `useMovementsByRange.ts:15-42`, `usePlannedVsActual.ts:15-45`, `useRecurringPlans.ts:12-39`
+- **Archivos:** `src/hooks/useResource.ts` (nuevo, 96 líneas), `useAccounts.ts`, `useCatalog.ts`, `useRecurringPlans.ts`, `usePlannedVsActual.ts`, `useMovementsByRange.ts`
+- **Implementado:** 2026-06-26
 
 **Problema:** ~28 líneas idénticas en cada uno (refresh, useEffect, useFocusEffect, subscribeDataChanged). ~140 líneas duplicadas.
 
-**Solución:** Extraer `useResource<T>(fetcher, deps)` que encapsule el patrón. Cada hook queda en 5-7 líneas.
+**Solución implementada:**
+
+Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useResource.ts` que encapsula el patrón. Los 5 hooks lo usan ahora:
+
+- `useAccounts`: 7 líneas (vs 41 antes)
+- `useCatalog`: 7 líneas (vs 41)
+- `useRecurringPlans`: 7 líneas (vs 40)
+- `usePlannedVsActual`: 13 líneas (vs 46) — incluye un rename `data` → `data` (mismo nombre)
+- `useMovementsByRange`: 21 líneas (vs 73) — preserva opción `enabled` (BUG-026) traduciendo a `skipFetch` del factory
+
+**Total: -174 líneas en hooks + 96 en factory = -78 líneas netas**, con el beneficio extra de centralizar la lógica de focus/DataSync/skipFetch.
 
 **Criterios de aceptación:**
-- ☐ `src/hooks/useResource.ts` exporta el factory.
-- ☐ Los 5 hooks refactorizados lo usan.
-- ☐ Comportamiento idéntico (refresh, loading, focus, DataSync).
+- ☑ `src/hooks/useResource.ts` exporta el factory.
+- ☑ Los 5 hooks refactorizados lo usan.
+- ☑ Comportamiento idéntico (refresh, loading, focus, DataSync).
+- ☑ `useMovementsByRange` preserva la opción `enabled` (BUG-026) vía `skipFetch` del factory.
 
 ---
 
@@ -4834,6 +4846,7 @@ Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` dep
 | 2026-06-26 | `NEC-016` | ✅ Completado | `useConceptSuggestions` ahora se suscribe a `DataSync` (refactor del `useEffect` para extraer `refresh` con `useCallback`). Mismo patrón que `useAccounts`/`useMovementsByRange`. Tras registrar un gasto con concepto nuevo, el autocomplete lo refleja sin re-tipear. `npm run tsc` pasa. |
 | 2026-06-26 | `NEC-015` | ✅ Completado | `useAccounts`/`useCatalog`/`useConceptSuggestions` ya no importan `database/` ni `repositories/`. Nuevos métodos `AccountService.getAllAccounts()` y `CatalogService.getTopSuggestions(limit, search?)` (re-exports). Regla de capas de AGENTS.md §3 ahora respetada por los 3 hooks de datos. `npm run tsc` pasa. |
 | 2026-06-26 | `NEC-017` | ✅ Completado | `HistoryScreen` ya no usa `useState`+`useEffect` para `prevSummary` ni `topConceptsState`. Ambos ahora derivados con `useMemo` desde `useMovementsByRange`. Antes: 3 queries SQL distintas (range summary, top concepts, movements), no se actualizaban con DataSync. Ahora: 2 queries (movements de range + movements de prevRange), reactividad automática via DataSync. `npm run tsc` pasa. |
+| 2026-06-26 | `MEJ-018` | ✅ Completado | Nuevo `useResource<T>(fetcher, initialData, deps, options?)` factory en `src/hooks/useResource.ts`. 5 hooks (`useAccounts`, `useCatalog`, `useRecurringPlans`, `usePlannedVsActual`, `useMovementsByRange`) refactorizados para usarlo. -78 líneas netas; centraliza la lógica de focus/DataSync/skipFetch. `useMovementsByRange` preserva la opción `enabled` (BUG-026) vía `skipFetch` del factory. `npm run tsc` pasa. |
 
 ---
 
