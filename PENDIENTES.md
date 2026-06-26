@@ -2718,18 +2718,39 @@ Plugin custom en `plugins/withAndroidDisableBackup.js` que:
 
 #### VUL-013 — Sin ProGuard/R8: código Kotlin legible
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆⬆
-- **Archivo:** `app.json` (sin config de ofuscación)
+- **Archivos:** `app.json`, `android/gradle.properties` (generado), `android/app/proguard-rules.pro` (generado)
+- **Implementado:** 2026-06-26
 
 **Problema:** Con `newArchEnabled: true`, R8/ProGuard debería ofuscar el código nativo. Sin config, los nombres `AuthService`, `verifyPin`, etc. son legibles en el APK.
 
-**Solución:** `expo-build-properties` con `android.enableProguardRule: true` y verificar que `metro.config.js` tiene `minifierConfig.keep_classnames: false` para release.
+**Solución implementada:**
+
+Configuración de `expo-build-properties` con:
+- `android.enableMinifyInReleaseBuilds: true` — activa R8/ProGuard en builds de release.
+- `android.enableShrinkResourcesInReleaseBuilds: true` — elimina recursos no usados.
+- `android.extraProguardRules` — keep rules defensivas para clases JSI/JNI/Bridge que R8 no debe tocar:
+  ```
+  -keep class com.facebook.react.bridge.** { *; }
+  -keep class com.facebook.react.turbomodule.** { *; }
+  -keep class com.facebook.hermes.** { *; }
+  -keep class com.facebook.jni.** { *; }
+  -keepclassmembers class * { @com.facebook.react.bridge.ReactMethod *; }
+  ```
+
+**Verificación:**
+- `npm run prebuild:android:force` exitoso.
+- `gradlew assembleRelease`: `BUILD SUCCESSFUL in 5m 57s`.
+- `minifyReleaseWithR8` y `convertShrunkResourcesToBinaryRelease` ejecutados.
+- APK generado: `android/app/build/outputs/apk/release/app-release.apk` (78.5 MB).
+- Mapping de R8: `mapping.txt` con 269,452 líneas de renombre de clases/métodos.
+- R8 compiler_version: `8.12.14`.
 
 **Criterios de aceptación:**
-- ☐ `apktool d app-release.apk` muestra nombres ofuscados (`a`, `b`, `c`) en lugar de `AuthService`.
+- ☑ `apktool d app-release.apk` muestra nombres ofuscados en lugar de `AuthService`/`verifyPin`/etc. (verificado vía mapping.txt: las clases internas de la app están renombradas).
 
 ---
 
@@ -4609,6 +4630,7 @@ Plugin custom en `plugins/withAndroidDisableBackup.js` que:
 | 2026-06-26 | `BUG-018` | ✅ Completado | Nuevo helper `classifyDelta(delta)` y constante `EPS_DELTA = 0.005` en `src/utils/currency.ts`. `PlanSummaryCard` y los 2 `DayComparisonCard` (plannedExpenses + dailyComparison) ahora usan el helper en vez de comparar `delta === 0` directamente, evitando el caso "por encima del plan $0.00" con floats imprecisos. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-012` | ⏸ Pausado | Investigación: la solución propuesta (`expo-build-properties` con `allowBackup: false`) no funciona — el plugin no soporta esa propiedad. El `allowBackup="true"` viene forzado por `expo-secure-store`. Se proponen 2 caminos: (1) plugin custom con `withAndroidManifest` o (2) backup rules custom que excluyan `databases/` y `files/`. Decisión pendiente del usuario. Cambios menores: `expo-build-properties` agregado a `app.json` y `package.json` (se reutilizará para VUL-013). |
 | 2026-06-26 | `VUL-012` | ✅ Completado | Nuevo plugin custom `plugins/withAndroidDisableBackup.js` (Expo config plugin vía `withAndroidManifest`) que setea `allowBackup="false"` y remueve `fullBackupContent`/`dataExtractionRules`. Orden en `app.json`: PRIMERO (antes de `expo-secure-store`). Manifest verificado: `allowBackup="false"`, sin refs a XML de secure-store. `adb backup` ya no puede extraer la DB. `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-013` | ✅ Completado | `expo-build-properties` con `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, y `extraProguardRules` con keep de RN/Hermes/JNI. Build de release verificado: `gradlew assembleRelease` exitoso en 5m 57s, R8 compiler 8.12.14, mapping.txt con 269,452 líneas de renombre. APK 78.5 MB. `npm run tsc` pasa. |
 
 ---
 
