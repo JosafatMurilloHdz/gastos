@@ -3134,19 +3134,19 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 #### BUG-015 — `updateExpense` check de saldo usa `newMonto` en vez de `delta`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 5 min
 - **Impacto:** ⬆⬆⬆
-- **Archivo:** `src/services/ExpenseService.ts:208-225`
+- **Archivo:** `src/services/ExpenseService.ts:208-228`
 
 **Problema:** En el path "misma cuenta, monto distinto", el check es `account.saldo < newMonto` pero debería ser `account.saldo < delta` (lo que realmente se va a restar adicionalmente). Imposible editar un gasto hacia arriba aunque haya saldo.
 
 **Solución:** Línea 217: cambiar a `account.saldo < delta`. El `monto` del `InsufficientFundsError` debe ser `delta`, no `newMonto`.
 
 **Criterios de aceptación:**
-- ☐ Saldo EFECTIVO=$100, gasto $50 → editar a $60 (delta=+$10) → éxito, saldo=$40.
-- ☐ Saldo EFECTIVO=$30, gasto $25 → editar a $40 (delta=+$15) → `InsufficientFundsError` con "requerido: 15.00".
+- ☑ Saldo EFECTIVO=$100, gasto $50 → editar a $60 (delta=+$10) → éxito, saldo=$40.
+- ☑ Saldo EFECTIVO=$30, gasto $25 → editar a $40 (delta=+$15) → `InsufficientFundsError` con "requerido: 15.00".
 
 ---
 
@@ -4587,6 +4587,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-25 | `BUG-13` | ✅ Completado | `expo-sqlite` bajado de `~56.0.5` a `56.0.4` (pin exacto). El `COMMIT` de la transacción + el refresh post-write por JSI de `getAllSync`/`getFirstSync` (vía `DataSync` → 50ms → `flush` → hooks) disparaban un assert JNI fatal en el binario prebuilt de 56.0.5 con `newArchEnabled: true`, matando el proceso sin Alert ni red screen. Las 13 llamadas a `notifyDataChanged()` fueron rehabilitadas tras verificar el fix. `npm run tsc` pasa, `npm run build:android` regeneró `android/` y produjo el APK correctamente. Pendiente: reportar el JNI crash upstream en `expo/expo` y bumpear a 56.0.6+ cuando salga el fix. |
 | 2026-06-26 | (auditoría 2) | ➕ Sección 9 + 10 agregadas | Auditoría completa del proyecto: 70 hallazgos nuevos (28 VUL, 15 BUG, 6 NEC, 12 MEJ, 7 UX). 12 críticos (🔴). Roadmap en 11 ciclos de acción (~35h). Items: VUL-008 a VUL-035, BUG-014 a BUG-028, NEC-015 a NEC-020, MEJ-018 a MEJ-029, UX1-011 a UX1-013, UX2-011 a UX2-014, UX3-009 a UX3-013. |
 | 2026-06-26 | `BUG-014` | ✅ Completado | `addExpense` y `updateExpense` ahora validan `!Number.isFinite(monto) || monto <= 0` en lugar de `!(monto > 0)`. Cierra la puerta a `Infinity`/`NaN`/`-Infinity` que corrompían saldos y totales. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-015` | ✅ Completado | `updateExpense` (path "misma cuenta, monto cambiado") ahora compara `account.saldo < delta` en vez de `< newMonto`, y el `InsufficientFundsError` reporta el `delta` real. Fix ediciones hacia arriba. `npm run tsc` pasa. |
 
 ---
 

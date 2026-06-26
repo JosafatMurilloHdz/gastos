@@ -556,6 +556,7 @@ Antes de hacer commit / cerrar PR / dar por terminado un prompt, recorrer mental
 - [ ] **¿Agregué un nuevo script en `package.json`?** → actualizar README "Scripts".
 - [ ] **¿Cambié la confirmación destructiva (palabra mágica)?** → actualizar README donde aparezca esa palabra (ej. `BORRAR`, `RESTAURAR`) + AGENTS.md si lo nombra.
 - [ ] **¿Pasé `npm run tsc` sin errores?** → obligatorio siempre.
+- [ ] **¿Estoy trabajando sobre un ítem listado en `PENDIENTES.md`?** → actualizar el `Estado` (⏳ → ✅/❌) **y** marcar todos los criterios de aceptación como `☑` **en el mismo turno en que completo la tarea** (no esperar a que el usuario lo pida). Ver §7.6.
 
 > Si marcaste **cualquier** ítem arriba y no actualizaste los archivos correspondientes, **el cambio está incompleto**. No se considera terminado hasta que la documentación quede sincronizada.
 
@@ -566,6 +567,37 @@ Antes de hacer commit / cerrar PR / dar por terminado un prompt, recorrer mental
 - **"README.md es muy grande, no quiero tocarlo"**: si README.md quedó grande es porque el proyecto es serio. No es razón para dejarlo obsoleto. Las secciones están ancladas en la tabla de contenidos, se puede editar quirúrgicamente.
 - **"El commit anterior ya rompió esto, lo arreglo en otro PR"**: no. Si introduces un cambio que vuelve obsoleta una sección, lo correcto es actualizar la sección **en el mismo commit** que introduce el cambio.
 - **"Agregué la feature pero no documenté el nuevo flujo en README"**: el usuario nunca descubrirá la feature. Sin documentación, la feature no existe para el 99% de los casos.
+
+### 7.6 Actualizar `PENDIENTES.md` cuando se trabaje en un ítem
+
+`PENDIENTES.md` es la **lista viva de trabajo** del proyecto (bugs, vulnerabilidades, mejoras). Cuando se cierra un ítem listado en ese archivo, debe actualizarse **en el mismo turno en que se completa la tarea**, no después y no a pedido del usuario. La trazabilidad ítem-por-ítem es tan importante como el código mismo: un `PENDIENTES.md` desactualizado hace perder tiempo (el colaborador re-abre un bug ya resuelto) y rompe la confianza en el documento.
+
+**Reglas obligatorias al cerrar un ítem:**
+
+1. **Cambiar el estado** de `⏳ Pendiente` (o `🟡 En progreso`) a uno terminal:
+   - `✅ Completado` — la implementación mergeada satisface todos los criterios de aceptación.
+   - `❌ Descartado` — se evaluó y se rechazó (con razón documentada en una sub-línea).
+   - `⏸ Pausado` — bloqueado por otra tarea o decisión pendiente.
+2. **Marcar todos los criterios de aceptación** cambiando `☐` por `☑`. Si alguno no se cumple, **no marcar como ✅**: el ítem sigue abierto.
+3. **Actualizar el campo `Archivos`** con la línea final del archivo modificado (puede haber cambiado desde la documentación inicial).
+4. **Agregar una entrada al Changelog** al final de `PENDIENTES.md` con la fecha, el ID, la acción (`✅ Completado` / `❌ Descartado` / `⏸ Pausado`) y un resumen de 1-2 líneas del cambio.
+5. **Si es parte de un sprint/ciclo** (sección 10), verificar que la tabla "Resumen de ciclos" sigue consistente. Actualizar contadores (`🔴 Alta`, `🟠 Media`, `🟢 Baja`) solo al final del ciclo, no por cada ítem individual.
+
+**Reglas al descubrir un ítem nuevo durante el trabajo:**
+
+- Si el ítem NO está en `PENDIENTES.md`, agregarlo en la sección correspondiente (`VUL-`, `BUG-`, `NEC-`, `MEJ-`, `UX1/2/3-`) con su próximo ID secuencial. Si no encaja en ninguna categoría existente, agregarlo en §8 "Pendientes sin clasificar" con prefijo `NEW-` para clasificarlo después.
+- No postergar la creación del ítem "para más tarde": la deuda de documentación se acumula y genera retrabajo.
+
+**Regla de atomicidad:**
+
+> El cierre de un ítem en `PENDIENTES.md` debe ser **atómico con el cierre del ítem en el código**: misma sesión, mismo turno, sin esperar confirmación. Si el usuario tiene que pedir "ahora actualizá PENDIENTES.md", el flujo ya se rompió.
+
+**Anti-patrones:**
+
+- **"Lo actualizo al final del ciclo"** — un ciclo puede tener 8-16 ítems; postergar la actualización 8-16 turnos lleva inevitablemente a olvidos.
+- **"Lo marco como ✅ aunque un criterio no se cumplió"** — el documento miente y el próximo sprint descubre que el ítem no está realmente cerrado.
+- **"Lo dejo como ⏳ porque solo cambié un archivo"** — si los criterios se cumplen y el código funciona, está cerrado.
+- **"PENDIENTES.md es secundario, primero el código"** — son la misma cosa. El documento registra el estado real del proyecto; sin él, el estado real está solo en la cabeza de quien lo hizo.
 
 ---
 

@@ -209,7 +209,11 @@ export const ExpenseService = {
           newAccount.saldo - newMonto,
         );
       } else if (montoChanged) {
-        // Misma cuenta: aplicar delta.
+        // Misma cuenta: aplicar delta. El check de saldo debe comparar
+        // contra el `delta` (lo que se va a restar ADEMÁS), no contra
+        // `newMonto` (monto total del gasto). Bug BUG-015: usar
+        // `newMonto` rechazaba ediciones hacia arriba aunque hubiera
+        // saldo suficiente para cubrir el delta.
         const account = AccountsRepository.getByType(db, oldCuenta);
         if (!account) {
           throw new Error(`No existe la cuenta ${oldCuenta}`);
@@ -217,9 +221,9 @@ export const ExpenseService = {
         const delta = newMonto - oldMonto;
         if (
           oldCuenta !== 'TARJETA_CREDITO' &&
-          account.saldo < newMonto
+          account.saldo < delta
         ) {
-          throw new InsufficientFundsError(oldCuenta, account.saldo, newMonto);
+          throw new InsufficientFundsError(oldCuenta, account.saldo, delta);
         }
         AccountsRepository.updateSaldo(
           db,
