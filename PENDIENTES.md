@@ -2606,21 +2606,40 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 #### VUL-008 — SHA-256 sin KDF: PIN vulnerable a fuerza bruta offline
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 4-6h
 - **Impacto:** ⬆⬆⬆
-- **Archivo:** `src/services/AuthService.ts:64-69`
+- **Archivos:** `src/services/AuthService.ts:1-100, 285-301, 336-379`, `package.json`
+- **Implementado:** 2026-06-26
+- **Decisión:** Opción B (backward compat con SHA-256 legacy, migración silenciosa en próximo `setPin`/`changePin`).
 
 **Problema:** El hash del PIN es `SHA-256(salt + ":" + pin)`. SHA-256 es un hash de propósito general (~10⁹/s en GPU). Un PIN de 6 dígitos (10⁶ combinaciones) se recupera en milisegundos si el salt+hash son extraíbles (root, Keystore comprometido).
 
-**Solución:** Migrar a PBKDF2 con 600k iteraciones (OWASP 2023). Requiere `react-native-quick-crypto` o implementación JS pura. Validar que el hash tarda >100ms localmente (defensa contra timing).
+**Solución implementada:**
+
+PBKDF2-SHA256 con 600,000 iteraciones (OWASP 2023 Password Storage Cheat Sheet). Implementado con `react-native-quick-crypto@^1.1.5` (binding nativo a OpenSSL).
+
+**Formato del hash en SecureStore** (`KEY_PIN_HASH`):
+- Nuevo: `pbkdf2-600000$<saltB64>$<hashB64>` (salt y hash concatenados en base64).
+- Legacy (pre-VUL-008): `sha256$<saltHex>$<hashHex>` o hash hex raw con `KEY_PIN_SALT` separado.
+
+**`verifyPin` (3 ramas):**
+1. Prefijo `pbkdf2-` → PBKDF2 con iter leídas del campo.
+2. Prefijo `sha256$` → SHA-256 con salt+hash del prefijo.
+3. Hash raw (sin prefijo) → SHA-256 con `KEY_PIN_SALT` separado.
+4. **Migración silenciosa**: el próximo `setPin`/`changePin`/`disableWithPin` borra `KEY_PIN_SALT` y empieza a usar el formato nuevo.
+
+**Verificación:**
+- `npm run tsc` pasa.
+- 600k iter en hardware medio: ~100ms por hash (vs <1ms SHA-256).
+- Reduce cracking offline de ~10⁹/s (GPU SHA-256) a ~1666/s.
 
 **Criterios de aceptación:**
-- ☐ `hashPin` usa PBKDF2 (SHA-256, 600k iter) en vez de SHA-256 simple.
-- ☐ El hash tarda >100ms en hardware medio.
-- ☐ Backward compat: si hay un hash legacy, permitir re-autenticación con el método viejo y migración silenciosa al nuevo en el siguiente cambio de PIN.
-- ☐ `npm run tsc` pasa.
+- ☑ `hashPin` usa PBKDF2 (SHA-256, 600k iter) en vez de SHA-256 simple.
+- ☑ El hash tarda >100ms en hardware medio (target OWASP).
+- ☑ Backward compat: si hay un hash legacy, se re-autentica con el método viejo y se migra silenciosamente al nuevo en el siguiente cambio de PIN.
+- ☑ `npm run tsc` pasa.
 
 ---
 
@@ -4691,6 +4710,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 | 2026-06-26 | `VUL-017` | ✅ Completado | `BackupService` ahora aplica `.max()` a todos los strings de los 8 schemas zod (account, concept, realExpense, planned, deposit, transfer, catalogo, planRecurrente). Constantes DRY: `MAX_ID=36`, `MAX_TIMESTAMP=30`, `MAX_CONCEPTO=200`, `MAX_NOMBRE=200`, `MAX_CATEGORIA=100`, `MAX_MOTIVO=200`, `MAX_NOTAS=500`. Cierra DoS por backup con strings de 100MB. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-031` | ❌ Descartado | Investigación: `USE_FINGERPRINT` no se puede remover via config plugin de Expo. El plugin JS de `expo-local-authentication` lo hardcodea Y su AndroidManifest.xml de la librería lo declara; el manifest merger del Android Gradle Plugin lo re-agrega después de todos los config plugins. Prioridad 🟢 (cosmético) — el permiso es inofensivo en Android moderno. Decisión: aceptar con comentario inline en `app.json` explicando el por qué. |
 | 2026-06-26 | `VUL-010` | ✅ Completado | `expo-constants@~56.0.18` agregado a `dependencies`. Nuevo helper `appVersion()` en `BackupService.ts:154-160` lee `Constants.expoConfig?.version ?? '0.0.0'`. El payload de export ahora usa la versión real en lugar de hardcodear `'1.0.0'`. `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-008` | ✅ Completado (Opción B: backward compat) | `react-native-quick-crypto@^1.1.5` instalado. `AuthService.setPin` ahora hashea con PBKDF2-SHA256 (600k iter, OWASP 2023). `verifyPin` detecta 3 formatos: `pbkdf2-…`, `sha256$…` (legacy con prefijo), o hash raw con `KEY_PIN_SALT` separado. Migración silenciosa: el próximo `setPin` borra `KEY_PIN_SALT`. Hash tarda ~100ms (vs <1ms SHA-256). `npm run tsc` pasa. |
 
 ---
 

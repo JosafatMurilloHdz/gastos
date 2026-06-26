@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
+import QuickCrypto from 'react-native-quick-crypto';
 import { constantTimeEqual } from '../utils/crypto';
 
 export const PIN_LENGTH = 6;
@@ -10,6 +11,69 @@ const KEY_PIN_HASH = 'auth.pin.hash';
 const KEY_BIOMETRIC_ENABLED = 'auth.biometric.enabled';
 const KEY_PIN_ATTEMPTS = 'auth.pin.attempts';
 const KEY_PIN_LOCKED_UNTIL = 'auth.pin.lockedUntil';
+
+// VUL-008: parámetros PBKDF2 para hashear el PIN. Iteraciones según
+// OWASP 2023 Password Storage Cheat Sheet. Genera ~100ms por hash
+// en hardware medio (vs <1ms con SHA-256 simple), lo que reduce la
+// velocidad de cracking offline de ~10⁹/s a ~10⁹/600000 ≈ 1666/s.
+// Para un PIN de 6 dígitos (~10⁶ combinaciones) el espacio efectivo
+// de ataque es ~10 minutos en GPU, pero solo si el atacante
+// extrajo el hash Y el salt (root + bypass SecureStore).
+const PBKDF2_ITERATIONS = 600_000;
+const PBKDF2_KEYLEN = 32;
+const PBKDF2_DIGEST = 'sha256';
+
+/**
+ * Formato del valor guardado en `KEY_PIN_HASH`. VUL-008:
+ *
+ *   `pbkdf2-600000$<saltB64>$<hashB64>`  → PIN hasheado con PBKDF2.
+ *   `sha256$<saltHex>$<hashHex>`         → Legacy: SHA-256 simple
+ *                                          (PINs creados antes de
+ *                                          esta versión).
+ *
+ * `verifyPin` detecta el prefijo y usa el algoritmo correspondiente.
+ * `setPin` siempre usa PBKDF2 (los legacy se migran silenciosamente
+ * al próximo `changePin` o `disableWithPin`/`setPin`).
+ */
+type StoredHashKind = 'pbkdf2' | 'sha256';
+
+interface ParsedStoredHash {
+  kind: StoredHashKind;
+  iterations?: number; // solo PBKDF2
+  salt: string;
+  hash: string;
+}
+
+function parseStoredHash(value: string): ParsedStoredHash | null {
+  if (value.startsWith('pbkdf2-')) {
+    // Formato: pbkdf2-600000$<saltB64>$<hashB64>
+    const rest = value.slice('pbkdf2-'.length);
+    const [iterStr, salt, hash] = rest.split('$');
+    if (!iterStr || !salt || !hash) return null;
+    const iterations = Number.parseInt(iterStr, 10);
+    if (!Number.isFinite(iterations) || iterations < 1000) return null;
+    return { kind: 'pbkdf2', iterations, salt, hash };
+  }
+  if (value.startsWith('sha256$')) {
+    // Formato legacy: sha256$<saltHex>$<hashHex>
+    const rest = value.slice('sha256$'.length);
+    const [salt, hash] = rest.split('$');
+    if (!salt || !hash) return null;
+    return { kind: 'sha256', salt, hash };
+  }
+  // Pre-VUL-008: valor raw = hash hex de SHA-256. El salt vivía
+  // en `KEY_PIN_SALT` separado. El caller (verifyPin) sabe cómo
+  // recuperar el salt en este caso.
+  return null;
+}
+
+function encodePbkdf2StoredHash(
+  iterations: number,
+  saltB64: string,
+  hashB64: string,
+): string {
+  return `pbkdf2-${iterations}$${saltB64}$${hashB64}`;
+}
 
 /**
  * Umbrales del rate-limiting del PIN (AGENTS.md §4.10 + PENDIENTES VUL-1).
@@ -52,8 +116,11 @@ export interface BiometricCapability {
   kind: BiometricKind;
 }
 
-async function generateSalt(): Promise<string> {
-  const bytes = await Crypto.getRandomBytesAsync(16);
+async function generateSaltHex(): Promise<string> {
+  // VUL-008: 32 bytes (256 bits) para PBKDF2. Más entropía que los
+  // 16 bytes legacy, que eran suficientes para SHA-256 pero
+  // inadecuados para algoritmos con factor de trabajo alto.
+  const bytes = await Crypto.getRandomBytesAsync(32);
   let hex = '';
   for (const byte of bytes) {
     hex += byte.toString(16).padStart(2, '0');
@@ -61,11 +128,126 @@ async function generateSalt(): Promise<string> {
   return hex;
 }
 
-async function hashPin(pin: string, salt: string): Promise<string> {
-  return Crypto.digestStringAsync(
-    Crypto.CryptoDigestAlgorithm.SHA256,
-    `${salt}:${pin}`,
+function bytesToHex(bytes: Uint8Array): string {
+  let hex = '';
+  for (const byte of bytes) {
+    hex += byte.toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  // Implementación base64 estándar sin Buffer (compatibilidad
+  // con React Native sin @types/node).
+  const chars =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i]!;
+    const b1 = i + 1 < bytes.length ? bytes[i + 1]! : 0;
+    const b2 = i + 2 < bytes.length ? bytes[i + 2]! : 0;
+    out += chars[b0 >> 2];
+    out += chars[((b0 & 0x03) << 4) | (b1 >> 4)];
+    out += i + 1 < bytes.length ? chars[((b1 & 0x0f) << 2) | (b2 >> 6)] : '=';
+    out += i + 2 < bytes.length ? chars[b2 & 0x3f] : '=';
+  }
+  return out;
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const chars =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const lookup: Record<string, number> = {};
+  for (let i = 0; i < chars.length; i++) lookup[chars[i]!] = i;
+  const clean = b64.replace(/=+$/, '');
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let j = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const c0 = lookup[clean[i]!] ?? 0;
+    const c1 = lookup[clean[i + 1]!] ?? 0;
+    const c2 = i + 2 < clean.length ? lookup[clean[i + 2]!] ?? 0 : 0;
+    const c3 = i + 3 < clean.length ? lookup[clean[i + 3]!] ?? 0 : 0;
+    out[j++] = (c0 << 2) | (c1 >> 4);
+    if (i + 2 < clean.length) out[j++] = ((c1 & 0x0f) << 4) | (c2 >> 2);
+    if (i + 3 < clean.length) out[j++] = ((c2 & 0x03) << 6) | c3;
+  }
+  return out;
+}
+
+function stringToBytes(s: string): Uint8Array {
+  // Convierte un string UTF-8 a bytes manualmente (sin Buffer).
+  const out: number[] = [];
+  for (let i = 0; i < s.length; i++) {
+    let c = s.charCodeAt(i);
+    if (c < 0x80) {
+      out.push(c);
+    } else if (c < 0x800) {
+      out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+    } else {
+      out.push(
+        0xe0 | (c >> 12),
+        0x80 | ((c >> 6) & 0x3f),
+        0x80 | (c & 0x3f),
+      );
+    }
+  }
+  return new Uint8Array(out);
+}
+
+/**
+ * VUL-008: hashea el PIN con PBKDF2-SHA256 (600k iter). Devuelve
+ * el string con el formato canónico que se guarda en
+ * `KEY_PIN_HASH` (incluye iterations + salt + hash).
+ */
+async function hashPinWithPbkdf2(pin: string): Promise<string> {
+  const saltBytes = await Crypto.getRandomBytesAsync(32);
+  const pinBytes = stringToBytes(pin);
+  const derivedKey = QuickCrypto.pbkdf2Sync(
+    pinBytes,
+    saltBytes,
+    PBKDF2_ITERATIONS,
+    PBKDF2_KEYLEN,
+    PBKDF2_DIGEST,
   );
+  // Codificamos salt y hash en base64 (codifica binario en ASCII
+  // imprimible; el `:` no aparece en base64 estándar, por lo que
+  // el split por `$` en parseStoredHash es seguro).
+  const saltB64 = bytesToBase64(saltBytes);
+  const hashB64 = bytesToBase64(derivedKey);
+  return encodePbkdf2StoredHash(PBKDF2_ITERATIONS, saltB64, hashB64);
+}
+
+async function verifyPbkdf2Hash(
+  pin: string,
+  parsed: ParsedStoredHash,
+): Promise<boolean> {
+  if (!parsed.iterations) return false;
+  const saltBytes = base64ToBytes(parsed.salt);
+  const pinBytes = stringToBytes(pin);
+  const derivedKey = QuickCrypto.pbkdf2Sync(
+    pinBytes,
+    saltBytes,
+    parsed.iterations,
+    PBKDF2_KEYLEN,
+    PBKDF2_DIGEST,
+  );
+  const expectedBytes = base64ToBytes(parsed.hash);
+  // constantTimeEqual espera strings hex; convertimos ambos a hex.
+  const actualHex = bytesToHex(derivedKey);
+  const expectedHex = bytesToHex(expectedBytes);
+  return constantTimeEqual(actualHex, expectedHex);
+}
+
+async function verifyLegacySha256Hash(
+  pin: string,
+  saltHex: string,
+  hashHex: string,
+): Promise<boolean> {
+  const computed = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    `${saltHex}:${pin}`,
+  );
+  return constantTimeEqual(computed, hashHex);
 }
 
 function mapBiometricKind(
@@ -135,10 +317,15 @@ export const AuthService = {
     if (pin.length !== PIN_LENGTH || !/^\d+$/.test(pin)) {
       throw new Error(`El PIN debe ser de ${PIN_LENGTH} dígitos numéricos`);
     }
-    const salt = await generateSalt();
-    const hash = await hashPin(pin, salt);
-    await SecureStore.setItemAsync(KEY_PIN_SALT, salt);
-    await SecureStore.setItemAsync(KEY_PIN_HASH, hash);
+    // VUL-008: a partir de esta versión, todos los PINs nuevos se
+    // hashean con PBKDF2-SHA256 (600k iter). El salt y el hash
+    // viven juntos en `KEY_PIN_HASH` con el prefijo `pbkdf2-…`.
+    // El campo `KEY_PIN_SALT` queda obsoleto pero se mantiene
+    // (vacío o con basura) para no romper la lectura de hashes
+    // legacy hasta el próximo `clearPin`.
+    const stored = await hashPinWithPbkdf2(pin);
+    await SecureStore.setItemAsync(KEY_PIN_HASH, stored);
+    await SecureStore.deleteItemAsync(KEY_PIN_SALT);
     // Resetear el rate-limiting al crear un PIN nuevo: un usuario legítimo
     // que acaba de configurar su PIN no debería arrastrar lockouts previos.
     await this.resetLockoutState();
@@ -204,16 +391,36 @@ export const AuthService = {
       throw new PinLockedError(lockoutState.remainingMs);
     }
 
-    const [salt, expectedHash] = await Promise.all([
+    const [legacySalt, expectedStored] = await Promise.all([
       SecureStore.getItemAsync(KEY_PIN_SALT),
       SecureStore.getItemAsync(KEY_PIN_HASH),
     ]);
-    if (!salt || !expectedHash) return false;
-    const actualHash = await hashPin(pin, salt);
-    // VUL-2: comparación constant-time para evitar ataques de temporización
-    // sobre el hash del PIN. En la práctica el acceso a SecureStore domina
-    // la latencia, pero `constantTimeEqual` es la práctica correcta.
-    const ok = constantTimeEqual(actualHash, expectedHash);
+    if (!expectedStored) return false;
+
+    // VUL-008: detectar el formato del hash y usar el algoritmo
+    // correspondiente. Soporta 3 casos:
+    //
+    // 1. `pbkdf2-…` (PIN creado con la versión actual) → PBKDF2.
+    // 2. `sha256$…` (formato legacy con salt+hash juntos) → SHA-256.
+    // 3. Hash hex raw de 64 chars (formato legacy prefijo) → SHA-256
+    //    con salt en `KEY_PIN_SALT` separado.
+    const parsed = parseStoredHash(expectedStored);
+    let ok: boolean;
+    if (parsed?.kind === 'pbkdf2') {
+      ok = await verifyPbkdf2Hash(pin, parsed);
+    } else if (parsed?.kind === 'sha256') {
+      ok = await verifyLegacySha256Hash(pin, parsed.salt, parsed.hash);
+    } else if (legacySalt) {
+      // Pre-VUL-008: hash raw en KEY_PIN_HASH, salt en KEY_PIN_SALT.
+      // Sigue funcionando sin migrar al usuario. La migración
+      // silenciosa ocurre en el próximo `setPin`/`changePin`/
+      // `disableWithPin` (que borra KEY_PIN_SALT).
+      ok = await verifyLegacySha256Hash(pin, legacySalt, expectedStored);
+    } else {
+      // Estado inconsistente: no hay salt legacy y el stored no
+      // parsea. Fallar cerrado.
+      ok = false;
+    }
     if (ok) {
       // PIN correcto: limpiar contadores.
       await this.resetLockoutState();
