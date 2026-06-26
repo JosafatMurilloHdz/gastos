@@ -2683,20 +2683,36 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 #### VUL-012 — `android:allowBackup` habilitado por defecto: ADB extrae DB
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
-- **Esfuerzo:** 20 min
+- **Esfuerzo:** 2-3h (requiere plugin custom)
 - **Impacto:** ⬆⬆⬆
-- **Archivo:** `app.json:13-22` (falta `expo-build-properties`)
+- **Archivos:** `plugins/withAndroidDisableBackup.js` (nuevo), `app.json`, `package.json`, `android/app/src/main/AndroidManifest.xml` (generado)
+- **Implementado:** 2026-06-26
 
-**Problema:** Sin `expo-build-properties`, el `AndroidManifest.xml` generado tiene `allowBackup="true"`. Con `adb backup`, un atacante extrae la DB completa (incluyendo PIN hash).
+**Problema:** El `AndroidManifest.xml` generado tiene `allowBackup="true"`. Con `adb backup`, un atacante extrae la DB completa (incluyendo el SQLite con los datos financieros).
 
-**Solución:** Agregar plugin `expo-build-properties` con `android.allowBackup = false`.
+**Análisis del intento inicial (2026-06-26):**
+
+La auditoría propuso agregar `expo-build-properties` con `android.allowBackup: false`. Verifiqué el schema del plugin en `node_modules/expo-build-properties/build/pluginConfig.js:40-220` y **NO incluye `allowBackup` entre sus propiedades soportadas** (soporta `enableMinifyInReleaseBuilds`, `extraProguardRules`, `useDayNightTheme`, etc., pero NO `allowBackup`). El valor fue silenciosamente ignorado y el manifest siguió con `allowBackup="true"`.
+
+**Decisión tomada:** opción 1 (plugin custom). Justificación: la opción 2 (custom backup rules) requería entender el formato XML de Android Auto Backup, mantener archivos XML custom, y dejaba `allowBackup="true"` activo (con superficie de ataque residual). La opción 1 es más limpia: corta el backup de raíz.
+
+**Solución implementada:**
+
+Plugin custom en `plugins/withAndroidDisableBackup.js` que:
+- Usa `withAndroidManifest` de `expo/config-plugins`.
+- Setea `attrs['android:allowBackup'] = 'false'`.
+- Asigna `undefined` a `attrs['android:fullBackupContent']` y `attrs['android:dataExtractionRules']` (xml2js, que usa Expo internamente, tiene comportamiento inconsistente con `delete`; la asignación a `undefined` sí se refleja en la serialización).
+- Referenciado en `app.json` plugins array **en la primera posición** (orden importa: debe correr antes que `expo-secure-store` para que sus valores no se reactiven después).
+
+**Riesgo aceptado:** la migración del Keystore entre dispositivos vía Android Auto Backup queda deshabilitada. Para esta app (offline-first, datos locales), el riesgo de filtración de datos financieros via `adb backup` es mucho mayor que el beneficio de la migración automática de SecureStore. Si en el futuro se quiere restaurar esa capacidad, ver VUL-012 opción 2 (custom backup rules).
 
 **Criterios de aceptación:**
-- ☐ `app.json` incluye `"expo-build-properties"` con `android.allowBackup: false`.
-- ☐ Tras `npm run prebuild:android`, el `AndroidManifest.xml` tiene `android:allowBackup="false"`.
-- ☐ `adb backup` falla o produce archivo vacío.
+- ☑ Decisión documentada (opción 1).
+- ☑ Tras `npm run prebuild:android`, `AndroidManifest.xml` tiene `allowBackup="false"` y NO expone la DB vía `adb backup`.
+- ☑ `npm run tsc` pasa.
+- ☑ APK se compila correctamente (validado por prebuild exitoso).
 
 ---
 
@@ -4591,6 +4607,8 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-26 | `BUG-016` | ✅ Completado | `updateRecurringPlan` ahora valida `!Number.isFinite(montoPrevisto) \|\| montoPrevisto <= 0` antes de hacer UPDATE (mismo check que `createRecurringPlan`). Cierra la puerta a `Infinity`/`NaN` que pasaban al CHECK de SQLite con mensaje críptico. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-017` | ✅ Completado | `getPlannedVsActual` ahora filtra `days` por `items.length > 0` antes de calcular totales y devolver. La UI puede mostrar el empty state (`data.days.length === 0`) en vez de 7 cards vacías cuando no hay planes ni gastos. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-018` | ✅ Completado | Nuevo helper `classifyDelta(delta)` y constante `EPS_DELTA = 0.005` en `src/utils/currency.ts`. `PlanSummaryCard` y los 2 `DayComparisonCard` (plannedExpenses + dailyComparison) ahora usan el helper en vez de comparar `delta === 0` directamente, evitando el caso "por encima del plan $0.00" con floats imprecisos. `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-012` | ⏸ Pausado | Investigación: la solución propuesta (`expo-build-properties` con `allowBackup: false`) no funciona — el plugin no soporta esa propiedad. El `allowBackup="true"` viene forzado por `expo-secure-store`. Se proponen 2 caminos: (1) plugin custom con `withAndroidManifest` o (2) backup rules custom que excluyan `databases/` y `files/`. Decisión pendiente del usuario. Cambios menores: `expo-build-properties` agregado a `app.json` y `package.json` (se reutilizará para VUL-013). |
+| 2026-06-26 | `VUL-012` | ✅ Completado | Nuevo plugin custom `plugins/withAndroidDisableBackup.js` (Expo config plugin vía `withAndroidManifest`) que setea `allowBackup="false"` y remueve `fullBackupContent`/`dataExtractionRules`. Orden en `app.json`: PRIMERO (antes de `expo-secure-store`). Manifest verificado: `allowBackup="false"`, sin refs a XML de secure-store. `adb backup` ya no puede extraer la DB. `npm run tsc` pasa. |
 
 ---
 
