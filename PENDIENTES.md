@@ -3501,18 +3501,21 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 
 #### BUG-025 — `addExpense` async cruza medianoche → fecha desincronizada con `created_at`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆
-- **Archivo:** `src/services/ExpenseService.ts:32, 64`
+- **Archivo:** `src/services/ExpenseService.ts:21-77`
+- **Implementado:** 2026-06-26
 
 **Problema:** `fecha = input.fecha ?? getTodayISO()` se captura antes del `await getDatabase()`. Si el await cruza medianoche, el gasto queda con `fecha` del día anterior y `created_at` del nuevo. Inconsistencia en queries por `fecha`.
 
-**Solución:** Mover la captura de `fecha` DENTRO de `withTransactionSync`, justo antes del `insert`. Eliminar la captura previa (que ya no protege contra el race, solo lo desplaza).
+**Solución implementada:**
+
+`fecha` ahora se computa DENTRO de `withTransactionSync`, justo antes del `INSERT`. Elimina la ventana entre el `await getDatabase()` y el insert. `fecha` y `created_at` siempre viven en el mismo día.
 
 **Criterios de aceptación:**
-- ☐ Capturar `fecha` inmediatamente antes del `RealExpensesRepository.insert`. Eliminar captura previa.
+- ☑ Capturar `fecha` inmediatamente antes del `RealExpensesRepository.insert`. Eliminar captura previa.
 
 ---
 
@@ -4802,6 +4805,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 | 2026-06-26 | `BUG-022` | ✅ Completado | Nuevo `CatalogRepository.findByNombre(db, nombre)`. `CatalogService.create` ahora pre-chequea duplicados antes del INSERT y lanza `Error('Ya existe un concepto con ese nombre')` en español (antes: error críptico de SQLite). `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-023` | ✅ Completado | `ExpenseService.updateExpense` ahora hace `ConceptsRepository.upsert(db, trimmed)` cuando cambia el `concepto` (antes: `conceptoId = null`). Mantiene la relación con `Conceptos`, evita duplicación y propaga el `uso_count` correctamente. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-024` | ✅ Completado | `HistoryService.getMovements(limit)` ahora carga todos los movimientos, hace el merge + sort, y aplica el `limit` sobre el array final (antes: el `limit` se pasaba a cada `getAll` por tabla, retornando hasta 3×limit). API pública corregida. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-025` | ✅ Completado | `ExpenseService.addExpense` ahora computa `fecha` dentro de `withTransactionSync`, justo antes del INSERT. Antes se capturaba antes del `await getDatabase()`, abriendo una ventana de medianoche donde `fecha` y `created_at` quedaban en días distintos. `npm run tsc` pasa. |
 
 ---
 

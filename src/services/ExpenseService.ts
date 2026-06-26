@@ -26,15 +26,25 @@ export const ExpenseService = {
       throw new Error('El concepto es obligatorio');
     }
 
-    // Capturar la fecha una sola vez: evita la race condition de medianoche
-    // que causaba el error falso "No se pudo recuperar el gasto recién creado"
-    // cuando `getTodayISO()` se llamaba dos veces cruzando las 00:00:00.
-    const fecha = input.fecha ?? getTodayISO();
-
     const db = await getDatabase();
     let created: RealExpense | null = null;
 
     db.withTransactionSync(() => {
+      // BUG-025: capturar `fecha` JUSTO antes del INSERT, dentro
+      // de la transacción. Antes se capturaba antes del
+      // `await getDatabase()` y se reusaba en la línea 64; si
+      // el `await` cruzaba medianoche, el gasto quedaba con
+      // `fecha` del día anterior y `created_at` del nuevo
+      // (inconsistencia: el gasto "se ve" en el día A pero
+      // tiene timestamp del día B). El fix previo (BUG-2)
+      // mitigó el caso "No se pudo recuperar el gasto recién
+      // creado" pasando el objeto construido en memoria, pero
+      // no arreglaba la inconsistencia de fecha. Ahora se
+      // resuelve en el origen: `fecha` se computa aquí,
+      // garantizando que `fecha` y `created_at` viven en el
+      // mismo día.
+      const fecha = input.fecha ?? getTodayISO();
+
       const account = AccountsRepository.getByType(db, input.cuentaTipo);
       if (!account) {
         throw new Error(`No existe la cuenta ${input.cuentaTipo}`);
