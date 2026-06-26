@@ -168,8 +168,11 @@ const s = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   arrow: {
-    width: 32,
-    height: 32,
+    // AC-002: 44x44 (Apple HIG / Material Design mínimo). Antes
+    // 32x32 → celdas del calendario eran más pequeñas que el resto
+    // de los touch targets de la app.
+    width: 44,
+    height: 44,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',

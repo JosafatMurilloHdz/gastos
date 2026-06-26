@@ -4022,18 +4022,22 @@ Cada celda del calendario ahora tiene `accessibilityRole="button"`, `accessibili
 
 #### AC-002 — Touch targets de DateNavigator (36px) y MonthCalendar (32px) bajo 44px
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆
-- **Archivos:** `DateNavigator.tsx:62-68`, `MonthCalendar.tsx:143-149`
+- **Archivos:** `DateNavigator.tsx:62-71`, `MonthCalendar.tsx:170-179`
+- **Implementado:** 2026-06-26
 
 **Problema:** Apple HIG y Material Design piden mínimo 44x44. 36/32 está por debajo.
 
-**Solución:** Subir a 44x44 manteniendo glyph visual más pequeño con padding interno.
+**Solución implementada:**
+
+- `DateNavigator.arrow`: 36x36 → 44x44.
+- `MonthCalendar.arrow`: 32x32 → 44x44.
 
 **Criterios de aceptación:**
-- ☐ Touch targets ≥ 44x44 dp.
+- ☑ Touch targets ≥ 44x44 dp.
 
 ---
 
@@ -4878,6 +4882,7 @@ Separado en 2 `useEffect`:
 | 2026-06-26 | `UX1-012` | ✅ Completado (con limitación) | `shareBackup` retorna `action: 'shared' \| 'dismissed' \| 'unavailable'`. `BackupSection.handleExport` no muestra alerta si `dismissed`. Limitación: `expo-sharing@56.0.18` retorna `void` desde `shareAsync` (no expone la acción del usuario), así que solo retornamos `'shared'` cuando el sheet se abre. El caso `'dismissed'` queda en el contrato para una versión futura. `npm run tsc` pasa. |
 | 2026-06-26 | `UX1-013` | ✅ Completado | `EditExpenseSheet`: separados `useEffect` en "load on open" (`deps: [visible, expense]`) y "reset on close" (`deps: [visible]`). El reset limpia `error`, `showDatePicker`, `isDeleting` al cerrar. Intención explícita y robusta a cambios futuros. `npm run tsc` pasa. |
 | 2026-06-26 | `AC-001` | ✅ Completado | `MonthCalendar`: cada celda ahora con `accessibilityRole="button"`, `accessibilityLabel` (fecha + monto + estado), `accessibilityHint` y `accessibilityState.selected`. TalkBack lee "Lunes 5 de junio, gastado $250, hoy, seleccionado". Celdas vacías → ", sin gastos". `npm run tsc` pasa. |
+| 2026-06-26 | `AC-002` | ✅ Completado | `DateNavigator.arrow`: 36x36 → 44x44. `MonthCalendar.arrow`: 32x32 → 44x44. Cumple Apple HIG y Material Design (mínimo 44x44 dp). `npm run tsc` pasa. |
 
 ---
 

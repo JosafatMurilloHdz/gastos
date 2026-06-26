@@ -60,8 +60,10 @@ const s = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   arrow: {
-    width: 36,
-    height: 36,
+    // AC-002: 44x44 (Apple HIG / Material Design mínimo). Antes
+    // 36x36 → usuarios con manos grandes fallaban el tap.
+    width: 44,
+    height: 44,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
