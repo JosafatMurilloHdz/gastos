@@ -3602,18 +3602,21 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 
 #### NEC-016 — `useConceptSuggestions` no se suscribe a `DataSync`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 10 min
 - **Impacto:** ⬆⬆
-- **Archivo:** `src/hooks/useConceptSuggestions.ts:1-22`
+- **Archivo:** `src/hooks/useConceptSuggestions.ts`
+- **Implementado:** 2026-06-26
 
 **Problema:** Si el usuario registra un gasto con un concepto nuevo, el autocomplete no lo refleja hasta que tipea y dispara el `useEffect` de `search`.
 
-**Solución:** Agregar `useEffect(() => subscribeDataChanged(() => { refresh().catch(() => {}); }), [refresh])` como en los otros hooks.
+**Solución implementada:**
+
+Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` deps `[limit, search]`). Nuevo `useEffect` que se suscribe a `DataSync` y llama a `refresh()` en cada mutación. Mismo patrón que `useAccounts`, `useMovementsByRange`, etc.
 
 **Criterios de aceptación:**
-- ☐ Tras registrar un gasto con concepto nuevo, el autocomplete lo muestra sin re-tipear.
+- ☑ Tras registrar un gasto con concepto nuevo, el autocomplete lo muestra sin re-tipear.
 
 ---
 
@@ -4817,6 +4820,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 | 2026-06-26 | `BUG-024` | ✅ Completado | `HistoryService.getMovements(limit)` ahora carga todos los movimientos, hace el merge + sort, y aplica el `limit` sobre el array final (antes: el `limit` se pasaba a cada `getAll` por tabla, retornando hasta 3×limit). API pública corregida. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-025` | ✅ Completado | `ExpenseService.addExpense` ahora computa `fecha` dentro de `withTransactionSync`, justo antes del INSERT. Antes se capturaba antes del `await getDatabase()`, abriendo una ventana de medianoche donde `fecha` y `created_at` quedaban en días distintos. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-026` | ✅ Completado | `useMovementsByRange` ahora acepta `{ enabled: boolean }` (3er arg). `useMonthCalendar` pasa `{ enabled: preloadedMovements === undefined }`. Cuando hay `preloadedMovements`: skip del query SQL, skip de `useFocusEffect`, skip de la suscripción a `DataSync`. Antes había doble fetch y doble refresh por mutación. `npm run tsc` pasa. |
+| 2026-06-26 | `NEC-016` | ✅ Completado | `useConceptSuggestions` ahora se suscribe a `DataSync` (refactor del `useEffect` para extraer `refresh` con `useCallback`). Mismo patrón que `useAccounts`/`useMovementsByRange`. Tras registrar un gasto con concepto nuevo, el autocomplete lo refleja sin re-tipear. `npm run tsc` pasa. |
 
 ---
 
