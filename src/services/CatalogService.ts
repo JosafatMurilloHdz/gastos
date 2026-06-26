@@ -18,10 +18,26 @@ export const CatalogService = {
     if (!Number.isFinite(montoSugerido) || montoSugerido <= 0) {
       throw new Error('El monto debe ser mayor a 0');
     }
+    const normalized = trimmed.toLowerCase();
     const db = await getDatabase();
+
+    // BUG-022: pre-check de duplicado. Sin esto, intentar agregar
+    // "café" cuando ya existe "Café" dispara `UNIQUE constraint
+    // failed: Catalogo_Conceptos.nombre` con un mensaje críptico
+    // de SQLite. Con el pre-check, lanzamos un error en español.
+    // (Sigue existiendo una ventana de race condition si dos
+    // `create` corren en paralelo: el segundo pasaría el pre-check
+    // y fallaría con UNIQUE. En esta app los `create` siempre
+    // vienen de un tap del usuario, así que la race es
+    // prácticamente imposible.)
+    const existing = CatalogRepository.findByNombre(db, normalized);
+    if (existing) {
+      throw new Error('Ya existe un concepto con ese nombre');
+    }
+
     const created = CatalogRepository.insert(db, {
       id: generateId(),
-      nombre: trimmed.toLowerCase(),
+      nombre: normalized,
       montoSugerido,
       activo: 1,
     });

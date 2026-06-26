@@ -3440,18 +3440,22 @@ Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleT
 
 #### BUG-022 — `CatalogService.create` sin pre-check de duplicado
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆
-- **Archivo:** `src/services/CatalogService.ts:13-30`
+- **Archivos:** `src/services/CatalogService.ts:13-39`, `src/repositories/CatalogRepository.ts:60-67`
+- **Implementado:** 2026-06-26
 
 **Problema:** `INSERT` directo. Si ya existe "Café", intentar agregar "CAFÉ" falla con error SQLite `UNIQUE constraint failed`, no un mensaje en español.
 
-**Solución:** Pre-check `CatalogRepository.findByNombre(db, trimmed.toLowerCase())` antes del insert. Lanzar `Error('Ya existe un concepto con ese nombre')`.
+**Solución implementada:**
+
+- Nuevo `CatalogRepository.findByNombre(db, nombre)` para pre-check.
+- `CatalogService.create` ahora pre-chequea antes de insertar y lanza `Error('Ya existe un concepto con ese nombre')` en español.
 
 **Criterios de aceptación:**
-- ☐ Intentar agregar "Café" cuando ya existe "café" lanza error claro en español.
+- ☑ Intentar agregar "Café" cuando ya existe "café" lanza error claro en español.
 
 ---
 
@@ -4789,6 +4793,7 @@ Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleT
 | 2026-06-26 | `BUG-019` | ✅ Completado | `AccountService.deposit` y `AccountService.transfer` ahora trimean `concepto` y normalizan `null` para strings vacíos o whitespace-only. Defensa en profundidad: el servicio no debe confiar en que el caller trimee. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-020` | ✅ Completado | `AccountCard.handleDeposit` y `handleTransfer` ahora tienen guard sincrónico `if (isSaving) return` al inicio. Cierra la ventana de doble-tap antes del re-render que deshabilita el Pressable. Doble-tap → 1 solo depósito/transferencia. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-021` | ✅ Completado | `useMonthCalendar.monthStart` y `monthEnd` ahora con `useMemo` deps `[year, month]`. Strings estables entre renders del padre; `dailyTotals` no se re-computa O(n) innecesariamente. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-022` | ✅ Completado | Nuevo `CatalogRepository.findByNombre(db, nombre)`. `CatalogService.create` ahora pre-chequea duplicados antes del INSERT y lanza `Error('Ya existe un concepto con ese nombre')` en español (antes: error críptico de SQLite). `npm run tsc` pasa. |
 
 ---
 

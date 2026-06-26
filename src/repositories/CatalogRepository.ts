@@ -53,8 +53,20 @@ export const CatalogRepository = {
   setActivo(db: SQLiteDatabase, id: string, activo: 0 | 1): void {
     db.runSync(
       'UPDATE Catalogo_Conceptos SET activo = ?, updated_at = ? WHERE id = ?',
-      [activo, toTimestampISO(), id],
+      [activo, toTimestampISO()],
     );
+  },
+
+  // BUG-022: pre-check de duplicado. La UNIQUE constraint de
+  // `nombre` en el schema atrapa el duplicado, pero con un
+  // mensaje críptico de SQLite. `findByNombre` permite al
+  // service lanzar un error en español antes de llegar al SQL.
+  findByNombre(db: SQLiteDatabase, nombre: string): CatalogoConcepto | null {
+    const row = db.getFirstSync<CatalogoRow>(
+      'SELECT id, nombre, monto_sugerido, activo, created_at, updated_at FROM Catalogo_Conceptos WHERE nombre = ?',
+      [nombre],
+    );
+    return row ? toCatalogo(row) : null;
   },
 
   remove(db: SQLiteDatabase, id: string): void {
