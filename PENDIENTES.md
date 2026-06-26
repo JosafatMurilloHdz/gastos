@@ -3740,19 +3740,24 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 
 #### MEJ-019 — `TRANSFERS` hardcoded en `AccountCard.tsx:16-24` desincronizado del service
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆
-- **Archivos:** `src/features/accounts/components/AccountCard.tsx:16-24`
+- **Archivos:** `src/domain/transferRules.ts` (nuevo), `src/features/accounts/components/AccountCard.tsx`, `src/services/AccountService.ts`
+- **Implementado:** 2026-06-26
 
 **Problema:** Las reglas de transferencia viven en el componente. El service `AccountService.transfer` solo bloquea `TARJETA_CREDITO` como origen. Si alguien intenta EFECTIVO→AHORRO desde código, el service lo permite sin que la UI lo muestre.
 
-**Solución:** Mover `TRANSFERS` a `src/domain/transferRules.ts` (o constante del service). Componente y service consumen del mismo lugar.
+**Solución implementada:**
+
+- Nuevo `src/domain/transferRules.ts` con `TRANSFER_RULES` (fuente única de verdad), `getTransfersFrom(from)` y `isTransferAllowed(from, to)`.
+- `AccountCard` ahora usa `getTransfersFrom(account.tipo)` en vez de su constante local.
+- `AccountService.transfer` ahora valida con `isTransferAllowed(origenTipo, destinoTipo)` en vez del check genérico `origen === 'TARJETA_CREDITO'`. Cualquier combinación no listada (ej. `EFECTIVO → AHORRO`) se rechaza con error en español.
 
 **Criterios de aceptación:**
-- ☐ `src/domain/transferRules.ts` exporta `TRANSFER_RULES`.
-- ☐ `AccountCard` y `AccountService.transfer` lo consultan.
+- ☑ `src/domain/transferRules.ts` exporta `TRANSFER_RULES`.
+- ☑ `AccountCard` y `AccountService.transfer` lo consultan.
 
 ---
 
@@ -4847,6 +4852,7 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 | 2026-06-26 | `NEC-015` | ✅ Completado | `useAccounts`/`useCatalog`/`useConceptSuggestions` ya no importan `database/` ni `repositories/`. Nuevos métodos `AccountService.getAllAccounts()` y `CatalogService.getTopSuggestions(limit, search?)` (re-exports). Regla de capas de AGENTS.md §3 ahora respetada por los 3 hooks de datos. `npm run tsc` pasa. |
 | 2026-06-26 | `NEC-017` | ✅ Completado | `HistoryScreen` ya no usa `useState`+`useEffect` para `prevSummary` ni `topConceptsState`. Ambos ahora derivados con `useMemo` desde `useMovementsByRange`. Antes: 3 queries SQL distintas (range summary, top concepts, movements), no se actualizaban con DataSync. Ahora: 2 queries (movements de range + movements de prevRange), reactividad automática via DataSync. `npm run tsc` pasa. |
 | 2026-06-26 | `MEJ-018` | ✅ Completado | Nuevo `useResource<T>(fetcher, initialData, deps, options?)` factory en `src/hooks/useResource.ts`. 5 hooks (`useAccounts`, `useCatalog`, `useRecurringPlans`, `usePlannedVsActual`, `useMovementsByRange`) refactorizados para usarlo. -78 líneas netas; centraliza la lógica de focus/DataSync/skipFetch. `useMovementsByRange` preserva la opción `enabled` (BUG-026) vía `skipFetch` del factory. `npm run tsc` pasa. |
+| 2026-06-26 | `MEJ-019` | ✅ Completado | Nuevo `src/domain/transferRules.ts` con `TRANSFER_RULES`, `getTransfersFrom(from)` y `isTransferAllowed(from, to)`. `AccountCard` usa `getTransfersFrom`; `AccountService.transfer` valida con `isTransferAllowed`. Antes el service permitía `EFECTIVO → AHORRO` (combinación no listada en la UI) → ahora rechazado. Fuente única de verdad. `npm run tsc` pasa. |
 
 ---
 

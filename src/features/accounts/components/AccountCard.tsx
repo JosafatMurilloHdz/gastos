@@ -5,6 +5,7 @@ import { useTheme, radii, spacing, typography } from '../../../theme';
 import { formatCurrency, parseAmount } from '../../../utils/currency';
 import { ACCOUNT_LABELS } from '../../../constants';
 import { TransferSheet } from '../../../components/TransferSheet';
+import { getTransfersFrom } from '../../../domain/transferRules';
 import type { Account, AccountType } from '../../../types/models';
 import { AccountService } from '../../../services/AccountService';
 
@@ -12,16 +13,6 @@ export interface AccountCardProps {
   account: Account;
   onSaved: () => Promise<void>;
 }
-
-const TRANSFERS: Record<AccountType, Array<{ to: AccountType; label: string }>> = {
-  EFECTIVO: [],
-  TARJETA_DEBITO: [
-    { to: 'AHORRO', label: 'Para ahorro' },
-    { to: 'TARJETA_CREDITO', label: 'Pagar crédito' },
-  ],
-  TARJETA_CREDITO: [],
-  AHORRO: [{ to: 'TARJETA_DEBITO', label: 'Mover a débito' }],
-};
 
 export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.Element {
   const { colors } = useTheme();
@@ -37,7 +28,10 @@ export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.E
   const balanceColor = isDebt ? colors.danger : colors.accent;
   const inputLabel = isCredit ? 'Pagar deuda' : 'Agregar saldo';
   const buttonLabel = isCredit ? 'Pagar' : 'Agregar';
-  const transfers = TRANSFERS[account.tipo] ?? [];
+  // MEJ-019: las reglas de transferencia ahora viven en
+  // `domain/transferRules.ts` (fuente única de verdad). El service
+  // también las consulta via `isTransferAllowed`.
+  const transfers = getTransfersFrom(account.tipo);
 
   function openTransferSheet(destino: AccountType) {
     setSheetDestino(destino);

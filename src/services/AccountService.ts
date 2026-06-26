@@ -2,6 +2,7 @@ import { getDatabase } from '../database/connection';
 import { AccountsRepository } from '../repositories/AccountsRepository';
 import { DepositsRepository } from '../repositories/DepositsRepository';
 import { TransfersRepository } from '../repositories/TransfersRepository';
+import { isTransferAllowed } from '../domain/transferRules';
 import { notifyDataChanged } from './DataSync';
 import { generateId } from '../utils/id';
 import { getTodayISO } from '../utils/date';
@@ -44,11 +45,16 @@ export const AccountService = {
   },
 
   async transfer(input: TransferInput): Promise<void> {
-    if (input.origenTipo === input.destinoTipo) {
-      throw new Error('Origen y destino deben ser distintos');
-    }
-    if (input.origenTipo === 'TARJETA_CREDITO') {
-      throw new Error('No se puede transferir desde tarjeta de crédito');
+    // MEJ-019: validación contra las reglas de dominio
+    // (alineadas con la UI). Antes solo bloqueaba
+    // `origen === 'TARJETA_CREDITO'` y `origen === destino`;
+    // ahora bloquea cualquier combinación no listada en
+    // `TRANSFER_RULES` (ej. EFECTIVO→AHORRO era válido en el
+    // service aunque invisible en la UI).
+    if (!isTransferAllowed(input.origenTipo, input.destinoTipo)) {
+      throw new Error(
+        `No se permite transferir de ${input.origenTipo} a ${input.destinoTipo}`,
+      );
     }
     if (!Number.isFinite(input.monto) || input.monto <= 0) {
       throw new Error('El monto debe ser mayor a 0');
