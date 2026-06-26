@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
 import { getTodayISO, type MonthCell } from '../utils/date';
@@ -23,7 +23,7 @@ export interface MonthCalendarProps {
   onSelectDay: (dateISO: string) => void;
 }
 
-export function MonthCalendar({
+function MonthCalendarImpl({
   year,
   month,
   grid,
@@ -35,7 +35,10 @@ export function MonthCalendar({
   onSelectDay,
 }: MonthCalendarProps): React.JSX.Element {
   const { colors } = useTheme();
-  const today = getTodayISO();
+  // PERF-002: `today` ahora se memoiza. Antes se llamaba a
+  // `getTodayISO()` en cada render. Con la memoización, solo se
+  // computa una vez por mount del componente.
+  const today = useMemo(() => getTodayISO(), []);
 
   return (
     <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -126,6 +129,12 @@ export function MonthCalendar({
     </View>
   );
 }
+
+// PERF-002: el componente se re-renderiza cada vez que el padre
+// (HistoryScreen) cambia estado (focus, period, range, etc.).
+// React.memo evita el re-render si las props no cambiaron
+// (comparación shallow). Reduce trabajo de 42 celdas inline.
+export const MonthCalendar = React.memo(MonthCalendarImpl);
 
 const s = StyleSheet.create({
   card: {
