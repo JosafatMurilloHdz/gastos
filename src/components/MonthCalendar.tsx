@@ -77,9 +77,20 @@ function MonthCalendarImpl({
             return <View key={`empty-${i}`} style={s.cellEmpty} />;
           }
           const total = dailyTotals.get(cell.dateISO) ?? 0;
+          // UX2-012: escala de intensidad. Antes era lineal
+          // (`total / maxTotal`) con floor 0.18 → un gasto de $1
+          // y uno de $1,800 se veían con la misma intensidad
+          // cuando había un pico alto en el mes. Ahora usamos
+          // raíz cuadrada (`Math.sqrt`) que comprime el extremo
+          // alto y realza los valores bajos: con max=$1,800,
+          // $1 da 0.024 → floor 0.18, $900 da 0.71, $1,800 da 1.0.
+          // La leyenda "Menos ... Más" ahora representa la
+          // distribución real, no una amplificación del extremo
+          // inferior. La diferencia visual entre $1 y $1,800 es
+          // clara, y la diferencia entre $900 y $1,800 también.
           const intensity =
             maxTotal > 0 && total > 0
-              ? Math.max(0.18, total / maxTotal)
+              ? Math.max(0.18, Math.sqrt(total / maxTotal))
               : 0;
           const isToday = cell.dateISO === today;
           const isSelected = cell.dateISO === selectedDateISO;

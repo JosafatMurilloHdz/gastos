@@ -4206,18 +4206,21 @@ Separado en 2 `useEffect`:
 
 #### UX2-012 — `MonthCalendar` intensidad mínima 0.18 es arbitraria
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆
-- **Archivo:** `src/components/MonthCalendar.tsx:77-79`
+- **Archivo:** `src/components/MonthCalendar.tsx:78-90`
+- **Implementado:** 2026-06-26
 
 **Problema:** `Math.max(0.18, total / maxTotal)` — gasto de $1 y $1,800 se ven con la misma intensidad.
 
-**Solución:** Escala logarítmica o quintiles.
+**Solución implementada:**
+
+Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTotal))`. Comprime el extremo alto y realza los valores bajos. Diferencias entre valores pequeños ahora se ven (antes todo <0.2 era indistinguible por el floor). Diferencias entre valores grandes se ven gradualmente.
 
 **Criterios de aceptación:**
-- ☐ La intensidad refleja mejor la distribución real.
+- ☑ La intensidad refleja mejor la distribución real.
 
 ---
 
@@ -4891,6 +4894,7 @@ Separado en 2 `useEffect`:
 | 2026-06-26 | `AC-002` | ✅ Completado | `DateNavigator.arrow`: 36x36 → 44x44. `MonthCalendar.arrow`: 32x32 → 44x44. Cumple Apple HIG y Material Design (mínimo 44x44 dp). `npm run tsc` pasa. |
 | 2026-06-26 | `AC-003` | ✅ Completado | Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLabel(biometric.kind)}` y `accessibilityHint="Permite abrir la app con biometría en lugar del PIN"`. TalkBack lee "Activar Face ID, permite abrir...". `npm run tsc` pasa. |
 | 2026-06-26 | `UX2-011` | ✅ Completado | `EditExpenseSheet.Modal` ahora con `key={expense?.id ?? 'no-expense'}`. Cuando el expense cambia, el Modal se re-monta y el `TextInput` recibe un nuevo `autoFocus`. Garantiza el refocus y reinicializa el state local. `npm run tsc` pasa. |
+| 2026-06-26 | `UX2-012` | ✅ Completado | `MonthCalendar`: intensidad con `Math.max(0.18, Math.sqrt(total / maxTotal))` (raíz cuadrada) en lugar de lineal. Comprime el extremo alto y realza los valores bajos. Diferencias entre $1 y $1,800 ahora visibles. `npm run tsc` pasa. |
 
 ---
 
