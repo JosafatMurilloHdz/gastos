@@ -4186,18 +4186,21 @@ Separado en 2 `useEffect`:
 
 #### UX2-011 — `EditExpenseSheet` no refocusa input al reabrir
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 5 min
 - **Impacto:** ⬆
-- **Archivo:** `src/components/EditExpenseSheet.tsx:275`
+- **Archivo:** `src/components/EditExpenseSheet.tsx:249-250`
+- **Implementado:** 2026-06-26
 
 **Problema:** `autoFocus` no se re-dispara al reabrir para un gasto diferente.
 
-**Solución:** Agregar `key={expense.id}` al Modal o forzar `autoFocus={visible}`.
+**Solución implementada:**
+
+`Modal` ahora con `key={expense?.id ?? 'no-expense'}`. Cuando el expense cambia (caso raro pero posible: el padre pasa otro expense sin cerrar el sheet primero), el Modal se re-monta y el `TextInput` recibe un nuevo `autoFocus`. El useEffect "load on open" también se vuelve a ejecutar, reinicializando el state local.
 
 **Criterios de aceptación:**
-- ☐ Re-abrir el sheet enfoca el input del concepto.
+- ☑ Re-abrir el sheet enfoca el input del concepto.
 
 ---
 
@@ -4887,6 +4890,7 @@ Separado en 2 `useEffect`:
 | 2026-06-26 | `AC-001` | ✅ Completado | `MonthCalendar`: cada celda ahora con `accessibilityRole="button"`, `accessibilityLabel` (fecha + monto + estado), `accessibilityHint` y `accessibilityState.selected`. TalkBack lee "Lunes 5 de junio, gastado $250, hoy, seleccionado". Celdas vacías → ", sin gastos". `npm run tsc` pasa. |
 | 2026-06-26 | `AC-002` | ✅ Completado | `DateNavigator.arrow`: 36x36 → 44x44. `MonthCalendar.arrow`: 32x32 → 44x44. Cumple Apple HIG y Material Design (mínimo 44x44 dp). `npm run tsc` pasa. |
 | 2026-06-26 | `AC-003` | ✅ Completado | Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLabel(biometric.kind)}` y `accessibilityHint="Permite abrir la app con biometría en lugar del PIN"`. TalkBack lee "Activar Face ID, permite abrir...". `npm run tsc` pasa. |
+| 2026-06-26 | `UX2-011` | ✅ Completado | `EditExpenseSheet.Modal` ahora con `key={expense?.id ?? 'no-expense'}`. Cuando el expense cambia, el Modal se re-monta y el `TextInput` recibe un nuevo `autoFocus`. Garantiza el refocus y reinicializa el state local. `npm run tsc` pasa. |
 
 ---
 
