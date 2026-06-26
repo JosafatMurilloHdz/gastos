@@ -4043,18 +4043,21 @@ Cada celda del calendario ahora tiene `accessibilityRole="button"`, `accessibili
 
 #### AC-003 — Switch de biometría sin `accessibilityLabel`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 5 min
 - **Impacto:** ⬆
-- **Archivo:** `src/features/security/SecuritySettingsScreen.tsx:340-347`
+- **Archivo:** `src/features/security/SecuritySettingsScreen.tsx:382-393`
+- **Implementado:** 2026-06-26
 
 **Problema:** TalkBack no asocia el Switch con el Text adyacente.
 
-**Solución:** `accessibilityLabel={`Activar biometría (${getBiometricLabel(biometric.kind)})`}` y `accessibilityHint`.
+**Solución implementada:**
+
+Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLabel(biometric.kind)}` (dinámico: "Activar Face ID", "Activar Huella", etc.) y `accessibilityHint="Permite abrir la app con biometría en lugar del PIN"`.
 
 **Criterios de aceptación:**
-- ☐ TalkBack lee "Activar biometría (Face ID), permite abrir la app sin escribir el PIN".
+- ☑ TalkBack lee "Activar Face ID, permite abrir la app con biometría en lugar del PIN".
 
 ---
 
@@ -4883,6 +4886,7 @@ Separado en 2 `useEffect`:
 | 2026-06-26 | `UX1-013` | ✅ Completado | `EditExpenseSheet`: separados `useEffect` en "load on open" (`deps: [visible, expense]`) y "reset on close" (`deps: [visible]`). El reset limpia `error`, `showDatePicker`, `isDeleting` al cerrar. Intención explícita y robusta a cambios futuros. `npm run tsc` pasa. |
 | 2026-06-26 | `AC-001` | ✅ Completado | `MonthCalendar`: cada celda ahora con `accessibilityRole="button"`, `accessibilityLabel` (fecha + monto + estado), `accessibilityHint` y `accessibilityState.selected`. TalkBack lee "Lunes 5 de junio, gastado $250, hoy, seleccionado". Celdas vacías → ", sin gastos". `npm run tsc` pasa. |
 | 2026-06-26 | `AC-002` | ✅ Completado | `DateNavigator.arrow`: 36x36 → 44x44. `MonthCalendar.arrow`: 32x32 → 44x44. Cumple Apple HIG y Material Design (mínimo 44x44 dp). `npm run tsc` pasa. |
+| 2026-06-26 | `AC-003` | ✅ Completado | Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLabel(biometric.kind)}` y `accessibilityHint="Permite abrir la app con biometría en lugar del PIN"`. TalkBack lee "Activar Face ID, permite abrir...". `npm run tsc` pasa. |
 
 ---
 

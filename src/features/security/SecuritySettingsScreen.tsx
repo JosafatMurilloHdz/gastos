@@ -383,6 +383,13 @@ export function SecuritySettingsScreen(): React.JSX.Element {
             value={isBiometricEnabled && biometric.available}
             onValueChange={handleBiometricToggle}
             disabled={!biometric.available || busyToggle}
+            // AC-003: label y hint accesibles para que TalkBack
+            // asocie el Switch con el Text adyacente y describa
+            // el efecto. Sin esto, un usuario con screen reader
+            // solo escucha "interruptor, activado/desactivado"
+            // sin saber qué controla.
+            accessibilityLabel={`Activar ${getBiometricLabel(biometric.kind)}`}
+            accessibilityHint="Permite abrir la app con biometría en lugar del PIN"
             trackColor={{ false: colors.border, true: colors.accent }}
             thumbColor={isDark ? colors.textPrimary : '#FFFFFF'}
           />
