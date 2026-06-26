@@ -85,6 +85,16 @@ export const PlanningService = {
       update.concepto = input.concepto.trim().toLowerCase();
     }
     if (input.montoPrevisto !== undefined) {
+      // BUG-016: validar que el monto sea finito y > 0, igual que en
+      // `createRecurringPlan` (línea 58). Sin este check, un Infinity/NaN
+      // pasa al UPDATE y termina persistido en SQLite (el CHECK constraint
+      // del schema lo atrapa con un mensaje críptico, no en español).
+      if (
+        !Number.isFinite(input.montoPrevisto) ||
+        input.montoPrevisto <= 0
+      ) {
+        throw new Error('El monto debe ser mayor a 0');
+      }
       update.montoPrevisto = input.montoPrevisto;
     }
     if (input.diasSemana !== undefined) {

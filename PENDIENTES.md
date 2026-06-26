@@ -3152,18 +3152,18 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 #### BUG-016 — `updateRecurringPlan` no valida `Infinity`/`NaN`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 10 min
 - **Impacto:** ⬆⬆
-- **Archivo:** `src/services/PlanningService.ts:87-89`
+- **Archivo:** `src/services/PlanningService.ts:87-97`
 
 **Problema:** Copia `input.montoPrevisto` sin validar. El CHECK constraint atrapa `Infinity` con mensaje críptico de SQLite, no en español.
 
 **Solución:** Misma validación que BUG-014: `if (!Number.isFinite(input.montoPrevisto) || input.montoPrevisto <= 0) throw new Error('El monto debe ser mayor a 0')`.
 
 **Criterios de aceptación:**
-- ☐ `updateRecurringPlan(id, { montoPrevisto: Infinity })` lanza error en español.
+- ☑ `updateRecurringPlan(id, { montoPrevisto: Infinity })` lanza error en español.
 
 ---
 
@@ -4588,6 +4588,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 | 2026-06-26 | (auditoría 2) | ➕ Sección 9 + 10 agregadas | Auditoría completa del proyecto: 70 hallazgos nuevos (28 VUL, 15 BUG, 6 NEC, 12 MEJ, 7 UX). 12 críticos (🔴). Roadmap en 11 ciclos de acción (~35h). Items: VUL-008 a VUL-035, BUG-014 a BUG-028, NEC-015 a NEC-020, MEJ-018 a MEJ-029, UX1-011 a UX1-013, UX2-011 a UX2-014, UX3-009 a UX3-013. |
 | 2026-06-26 | `BUG-014` | ✅ Completado | `addExpense` y `updateExpense` ahora validan `!Number.isFinite(monto) || monto <= 0` en lugar de `!(monto > 0)`. Cierra la puerta a `Infinity`/`NaN`/`-Infinity` que corrompían saldos y totales. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-015` | ✅ Completado | `updateExpense` (path "misma cuenta, monto cambiado") ahora compara `account.saldo < delta` en vez de `< newMonto`, y el `InsufficientFundsError` reporta el `delta` real. Fix ediciones hacia arriba. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-016` | ✅ Completado | `updateRecurringPlan` ahora valida `!Number.isFinite(montoPrevisto) \|\| montoPrevisto <= 0` antes de hacer UPDATE (mismo check que `createRecurringPlan`). Cierra la puerta a `Infinity`/`NaN` que pasaban al CHECK de SQLite con mensaje críptico. `npm run tsc` pasa. |
 
 ---
 
