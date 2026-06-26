@@ -210,23 +210,31 @@ export function RootNavigator({
   const { colors, isDark } = useTheme();
   const navigationRef = useNavigationContainerRef<Record<string, object | undefined>>();
 
-  const navTheme: Theme = {
-    dark: isDark,
-    colors: {
-      primary: colors.accent,
-      background: colors.bg,
-      card: colors.tabBarBg,
-      text: colors.textPrimary,
-      border: colors.tabBarBorder,
-      notification: colors.accent,
-    },
-    fonts: {
-      regular: { fontFamily: 'System', fontWeight: '400' },
-      medium: { fontFamily: 'System', fontWeight: '500' },
-      bold: { fontFamily: 'System', fontWeight: '700' },
-      heavy: { fontFamily: 'System', fontWeight: '800' },
-    },
-  };
+  // PERF-005: `navTheme` ahora con `useMemo` deps `[colors, isDark]`.
+  // Antes se construía en cada render; `NavigationContainer` re-aplica
+  // el tema a toda su jerarquía y puede causar re-mounts de
+  // pantallas. Con useMemo, la referencia es estable entre renders
+  // del RootNavigator (cambia solo cuando cambia el tema).
+  const navTheme: Theme = useMemo(
+    () => ({
+      dark: isDark,
+      colors: {
+        primary: colors.accent,
+        background: colors.bg,
+        card: colors.tabBarBg,
+        text: colors.textPrimary,
+        border: colors.tabBarBorder,
+        notification: colors.accent,
+      },
+      fonts: {
+        regular: { fontFamily: 'System', fontWeight: '400' },
+        medium: { fontFamily: 'System', fontWeight: '500' },
+        bold: { fontFamily: 'System', fontWeight: '700' },
+        heavy: { fontFamily: 'System', fontWeight: '800' },
+      },
+    }),
+    [colors, isDark],
+  );
 
   return (
     <NavigationContainer ref={navigationRef} theme={navTheme}>
