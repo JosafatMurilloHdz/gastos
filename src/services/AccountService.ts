@@ -17,6 +17,13 @@ export const AccountService = {
     if (!Number.isFinite(monto) || monto <= 0) {
       throw new Error('El monto a agregar debe ser mayor a 0');
     }
+    // BUG-019: defensa en profundidad. `AccountCard` ya trimea
+    // antes de invocar, pero el servicio no debe confiar en el
+    // caller. Trim del concepto y rechazo de string vacío.
+    const conceptoTrim = concepto?.trim();
+    const conceptoNorm: string | null =
+      conceptoTrim && conceptoTrim.length > 0 ? conceptoTrim : null;
+
     const db = await getDatabase();
 
     db.withTransactionSync(() => {
@@ -30,7 +37,7 @@ export const AccountService = {
         cuentaTipo: tipo,
         monto,
         fecha: getTodayISO(),
-        concepto: concepto ?? null,
+        concepto: conceptoNorm,
       });
     });
     notifyDataChanged();
@@ -46,6 +53,13 @@ export const AccountService = {
     if (!Number.isFinite(input.monto) || input.monto <= 0) {
       throw new Error('El monto debe ser mayor a 0');
     }
+    // BUG-019: misma defensa en profundidad que `deposit`. Trim
+    // del concepto y rechazo de string vacío. Evita conceptos
+    // guardados como `"   "` (solo whitespace).
+    const conceptoTrim = input.concepto?.trim();
+    const conceptoNorm: string | null =
+      conceptoTrim && conceptoTrim.length > 0 ? conceptoTrim : null;
+
     const db = await getDatabase();
 
     db.withTransactionSync(() => {
@@ -80,7 +94,7 @@ export const AccountService = {
         destinoTipo: input.destinoTipo,
         monto: input.monto,
         fecha: input.fecha ?? getTodayISO(),
-        concepto: input.concepto ?? null,
+        concepto: conceptoNorm,
       });
     });
     notifyDataChanged();

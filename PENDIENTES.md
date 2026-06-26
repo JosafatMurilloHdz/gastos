@@ -3376,19 +3376,22 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 
 #### BUG-019 — `AccountService.deposit` no hace `trim()` en `concepto`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 10 min
 - **Impacto:** ⬆
-- **Archivo:** `src/services/AccountService.ts:28-34`
+- **Archivos:** `src/services/AccountService.ts:12-37, 39-87`
+- **Implementado:** 2026-06-26
 
 **Problema:** El servicio no hace `trim()`. Si un caller pasa `"  Nómina  "`, se guarda con espacios. `AccountCard` lo trimea antes de invocar, pero la defensa en profundidad falta.
 
-**Solución:** `const conceptoTrim = concepto?.trim(); ... concepto: conceptoTrim && conceptoTrim.length > 0 ? conceptoTrim : null`.
+**Solución implementada:**
+
+- `deposit` y `transfer` ahora trimean `concepto` y normalizan `null` para strings vacíos o whitespace-only. Defensa en profundidad: el servicio no debe confiar en que el caller trimee.
 
 **Criterios de aceptación:**
-- ☐ `deposit(tipo, 1000, '   ')` guarda `concepto: null`.
-- ☐ `deposit(tipo, 1000, '  Nómina  ')` guarda `concepto: 'Nómina'`.
+- ☑ `deposit(tipo, 1000, '   ')` guarda `concepto: null`.
+- ☑ `deposit(tipo, 1000, '  Nómina  ')` guarda `concepto: 'Nómina'`.
 
 ---
 
@@ -4774,6 +4777,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 | 2026-06-26 | `VUL-018` | ✅ Completado | `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto, vulnerable a clock-skew) reemplazado por `KEY_PIN_FIRST_LOCKOUT` (timestamp del primer lockout). La duración del lockout se calcula dinámicamente con `cumulativeLockoutMs(attempts)` y se compara contra `Date.now()` con `Math.max(0, ...)` para defender contra rewind. Backward compat: si el usuario tiene la key legacy, derivamos el anchor implícito. Rewind sigue bloqueado; advance desbloquea antes de tiempo (atenuante). `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-019` | ✅ Completado | `useImmersiveMode` reescrito con: (1) debounce de 1s antes de re-ocultar la barra tras el swipe, (2) fallback en cleanup con `setTimeout(100ms)` si la primera llamada falla, (3) setting persistente `app.ui.immersiveMode` en SecureStore que el usuario puede desactivar desde Ajustes. El hook re-lee el setting en `AppState='active'` para aplicar el toggle sin reiniciar. Nuevo Switch en `SecuritySettingsScreen` debajo del de biometría. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-020` | ✅ Completado (palabra mágica `RESTAURAR`) | `RestoreConfirmSheet` ahora exige escribir literalmente `RESTAURAR` antes de habilitar el botón "Aceptar". Mismo patrón que `ResetConfirmSheet` con `BORRAR`. Decisión documentada en AGENTS.md §4.11. Justificación: consistencia con el patrón destructivo existente, menor fricción que un PIN de 6 dígitos. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-019` | ✅ Completado | `AccountService.deposit` y `AccountService.transfer` ahora trimean `concepto` y normalizan `null` para strings vacíos o whitespace-only. Defensa en profundidad: el servicio no debe confiar en que el caller trimee. `npm run tsc` pasa. |
 
 ---
 
