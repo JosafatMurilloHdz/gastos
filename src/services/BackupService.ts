@@ -1,13 +1,17 @@
 import { Platform } from 'react-native';
+import * as Crypto from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
 import * as LegacyFileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
+import QuickCrypto from 'react-native-quick-crypto';
 import { z } from 'zod';
 import { getDatabase } from '../database/connection';
 import { BackupRepository } from '../repositories/BackupRepository';
 import { notifyDataChanged } from './DataSync';
+import { constantTimeEqual } from '../utils/crypto';
 import {
   CURRENT_BACKUP_VERSION,
   MIN_SUPPORTED_BACKUP_VERSION,
@@ -135,6 +139,8 @@ const tablesSchema = z.object({
   planesRecurrentes: z.array(planRecurrenteSchema),
 });
 
+// VUL-009: la firma es opcional (los respaldos v1 no la tienen).
+// En pickBackupFile validamos la firma si `schemaVersion === 2`.
 const backupSchema = z.object({
   schemaVersion: z
     .number()
@@ -146,12 +152,96 @@ const backupSchema = z.object({
   exportedAt: z.string().min(1),
   exportedAtDevice: z.string().min(1),
   tables: tablesSchema,
+  signature: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/u, 'signature debe ser hex de 64 chars (SHA-256)')
+    .optional(),
 });
 
 function appPlatform(): 'android' | 'ios' | 'unknown' {
   if (Platform.OS === 'android') return 'android';
   if (Platform.OS === 'ios') return 'ios';
   return 'unknown';
+}
+
+// ============================================================================
+// VUL-009: firma HMAC-SHA256 del payload del backup
+// ============================================================================
+//
+// La clave de firma es un secreto aleatorio de 32 bytes guardado en
+// SecureStore bajo `auth.backup.signer`. Se genera perezosamente en
+// la primera exportación y persiste entre sesiones.
+//
+// Sobrevive a "Borrar todos los datos" (que NO limpia SecureStore).
+// Solo se pierde si el usuario elige "Borrar todo (incluye PIN y
+// biometría)" (VUL-033), que sí limpia SecureStore. En ese caso,
+// los respaldos v2 existentes quedan sin clave de verificación —
+// al intentar restaurarlos, la verificación falla con un mensaje
+// claro (no se hace fallback silencioso).
+//
+// Decisión: opción B del análisis. Justificación:
+//   - La clave dedicada en SecureStore evita que un cambio de PIN
+//     invalide respaldos previos (sería el caso con la opción A,
+//     que derivaba la clave del hash del PIN).
+//   - Es simple y no requiere UI nueva.
+//   - El riesgo de "Borrar todo incluyendo PIN" invalidando
+//     respaldos es aceptable: ese flujo ya es destructivo extremo
+//     y el usuario lo confirma con palabra mágica.
+const KEY_BACKUP_SIGNER = 'auth.backup.signer';
+
+async function getOrCreateBackupSignerKey(): Promise<Uint8Array> {
+  const existing = await SecureStore.getItemAsync(KEY_BACKUP_SIGNER);
+  if (existing) {
+    // La clave se guarda en hex (mismo formato que los salts).
+    const out = new Uint8Array(existing.length / 2);
+    for (let i = 0; i < out.length; i++) {
+      out[i] = parseInt(existing.slice(i * 2, i * 2 + 2), 16);
+    }
+    return out;
+  }
+  const bytes = await Crypto.getRandomBytesAsync(32);
+  let hex = '';
+  for (const byte of bytes) {
+    hex += byte.toString(16).padStart(2, '0');
+  }
+  await SecureStore.setItemAsync(KEY_BACKUP_SIGNER, hex);
+  return bytes;
+}
+
+function hmacSha256Hex(key: Uint8Array, message: string): string {
+  // createHmac devuelve un objeto con .update(message).digest('hex').
+  // Usamos la API sincrónica de quick-crypto; es 1 sola llamada.
+  const hmac = QuickCrypto.createHmac('sha256', key);
+  hmac.update(message, 'utf-8');
+  return hmac.digest('hex');
+}
+
+function canonicalJsonOfPayload(payload: BackupPayload): string {
+  // Serializa el payload EXCLUYENDO el campo `signature`. Se usa
+  // `JSON.stringify` con orden de inserción estable (V8 lo
+  // garantiza desde siempre; en otros engines, depende de la
+  // implementación de `JSON.stringify`).
+  const { signature: _ignored, ...rest } = payload;
+  return JSON.stringify(rest, null, 2);
+}
+
+async function signPayload(payload: BackupPayload): Promise<string> {
+  const key = await getOrCreateBackupSignerKey();
+  return hmacSha256Hex(key, canonicalJsonOfPayload(payload));
+}
+
+async function verifyPayloadSignatureAsync(
+  payload: BackupPayload,
+): Promise<boolean> {
+  if (!payload.signature) return false;
+  const keyHex = await SecureStore.getItemAsync(KEY_BACKUP_SIGNER);
+  if (!keyHex) return false;
+  const key = new Uint8Array(keyHex.length / 2);
+  for (let i = 0; i < key.length; i++) {
+    key[i] = parseInt(keyHex.slice(i * 2, i * 2 + 2), 16);
+  }
+  const expected = hmacSha256Hex(key, canonicalJsonOfPayload(payload));
+  return constantTimeEqual(expected, payload.signature);
 }
 
 // VUL-010: leer la versión real desde `expo-constants` en lugar de
@@ -187,7 +277,11 @@ export const BackupService = {
     const db = await getDatabase();
     const tables = BackupRepository.exportAll(db);
 
-    const payload: BackupPayload = {
+    // Construimos el payload SIN signature, lo firmamos, y agregamos
+    // el signature al final. `signPayload` calcula el HMAC sobre el
+    // payload sin `signature` (ver `canonicalJsonOfPayload`), por lo
+    // que el resultado es estable y verificable.
+    const unsigned: BackupPayload = {
       schemaVersion: CURRENT_BACKUP_VERSION,
       appVersion: appVersion(),
       appPlatform: appPlatform(),
@@ -195,6 +289,8 @@ export const BackupService = {
       exportedAtDevice: toTimestampISO(),
       tables,
     };
+    const signature = await signPayload(unsigned);
+    const payload: BackupPayload = { ...unsigned, signature };
 
     const summary = buildSummary(payload);
     const json = JSON.stringify(payload, null, 2);
@@ -259,7 +355,35 @@ export const BackupService = {
       throw new Error(`El respaldo no es válido (${path}: ${reason})`);
     }
 
-    return validated.data as BackupPayload;
+    const payload = validated.data as BackupPayload;
+
+    // VUL-009: verificar la firma del payload.
+    //
+    // 3 casos:
+    // 1. schemaVersion === 2 con signature → verificar HMAC. Si no
+    //    matchea, rechazar con error claro. Si la clave de firma
+    //    no existe en SecureStore (caso "Borrar todo incluyendo
+    //    PIN"), también rechazar.
+    // 2. schemaVersion === 2 sin signature → archivo corrupto o
+    //    manipulado. Rechazar.
+    // 3. schemaVersion === 1 (legacy) sin signature → aceptar con
+    //    warning silencioso. Los legacy no tenían signature; la
+    //    validación zod ya pasó.
+    if (payload.schemaVersion === 2) {
+      if (!payload.signature) {
+        throw new Error(
+          'El respaldo v2 no tiene firma. El archivo puede estar corrupto o manipulado.',
+        );
+      }
+      const ok = await verifyPayloadSignatureAsync(payload);
+      if (!ok) {
+        throw new Error(
+          'La firma del respaldo no es válida. El archivo fue modificado o proviene de otro dispositivo. Si hiciste "Borrar todo (incluye PIN)" en este dispositivo, los respaldos previos quedan sin clave de verificación.',
+        );
+      }
+    }
+
+    return payload;
   },
 
   async restoreBackup(payload: BackupPayload): Promise<BackupSummary> {

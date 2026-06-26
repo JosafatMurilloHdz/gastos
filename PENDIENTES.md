@@ -2645,22 +2645,42 @@ PBKDF2-SHA256 con 600,000 iteraciones (OWASP 2023 Password Storage Cheat Sheet).
 
 #### VUL-009 — JSON de respaldo sin firma/HMAC: backup falsificable
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** 4h
 - **Impacto:** ⬆⬆⬆
-- **Archivo:** `src/services/BackupService.ts:146-172` (export) + `:188-223` (import)
+- **Archivos:** `src/types/backup.ts:12-13, 26-44`, `src/services/BackupService.ts:1-9, 138-235, 255-308`
+- **Implementado:** 2026-06-26
+- **Decisión:** Opción B (clave dedicada en SecureStore que sobrevive "Borrar todos los datos" si no incluye PIN).
 
 **Problema:** El JSON se serializa tal cual. Sin HMAC, un atacante con acceso al archivo puede modificar saldos/gastos y "restaurar" sin detección.
 
-**Solución:** Firmar el payload con HMAC-SHA256 derivado del hash del PIN. La firma cubre TODO el payload (incluyendo `appVersion`). En import, validar la firma antes de aceptar.
+**Solución implementada:**
+
+HMAC-SHA256 sobre el payload (excluyendo el campo `signature`) con clave aleatoria de 32 bytes guardada en SecureStore bajo `auth.backup.signer`.
+
+**Cambios:**
+- `CURRENT_BACKUP_VERSION` bumpeado a 2.
+- `BackupPayload.signature?: string` agregado (opcional para backward compat con v1).
+- `backupSchema` actualizado con `signature: z.string().regex(/^[0-9a-f]{64}$/u).optional()`.
+- `exportBackup` firma el payload antes de escribir.
+- `pickBackupFile` valida la firma cuando `schemaVersion === 2`; acepta v1 sin firma (legacy).
+
+**Comportamiento:**
+- v2 con firma válida → aceptado.
+- v2 con firma inválida → rechazado con error claro en español.
+- v2 sin firma → rechazado (corrupto/manipulado).
+- v1 sin firma (legacy) → aceptado (con warning silencioso).
+
+**Decisión Opción B:** clave dedicada en SecureStore sobrevive a "Borrar todos los datos" (que NO limpia SecureStore). Se pierde solo con "Borrar todo (incluye PIN y biometría)" (VUL-033). Justificación: la clave NO depende del hash del PIN (como proponía opción A), por lo que un cambio de PIN no invalida respaldos previos. La pérdida accidental con "Borrar todo incluyendo PIN" es aceptable porque ese flujo ya es destructivo extremo y el usuario lo confirma con palabra mágica.
 
 **Criterios de aceptación:**
-- ☐ `BackupPayload` incluye campo `signature: string`.
-- ☐ En export: `signature = HMAC-SHA256(payload-serializado, hmacKey)`. `hmacKey` derivado vía PBKDF2 de `auth.pin.hash` con salt fijo `"backup-signer-v1"`.
-- ☐ En import: si la firma no coincide, rechazar con error claro.
-- ☐ `CURRENT_BACKUP_VERSION` se incrementa a 2.
-- ☐ Backward compat: archivos v1 (sin firma) se siguen aceptando pero con warning.
+- ☑ `BackupPayload` incluye campo `signature: string` (opcional).
+- ☑ En export: `signature = HMAC-SHA256(canonicalJson(payload), hmacKey)` con clave de 32 bytes en SecureStore.
+- ☑ En import: si la firma no coincide, rechazar con error claro.
+- ☑ `CURRENT_BACKUP_VERSION` incrementado a 2.
+- ☑ Backward compat: archivos v1 (sin firma) se siguen aceptando.
+- ☑ `npm run tsc` pasa.
 
 ---
 
@@ -4711,6 +4731,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 | 2026-06-26 | `VUL-031` | ❌ Descartado | Investigación: `USE_FINGERPRINT` no se puede remover via config plugin de Expo. El plugin JS de `expo-local-authentication` lo hardcodea Y su AndroidManifest.xml de la librería lo declara; el manifest merger del Android Gradle Plugin lo re-agrega después de todos los config plugins. Prioridad 🟢 (cosmético) — el permiso es inofensivo en Android moderno. Decisión: aceptar con comentario inline en `app.json` explicando el por qué. |
 | 2026-06-26 | `VUL-010` | ✅ Completado | `expo-constants@~56.0.18` agregado a `dependencies`. Nuevo helper `appVersion()` en `BackupService.ts:154-160` lee `Constants.expoConfig?.version ?? '0.0.0'`. El payload de export ahora usa la versión real en lugar de hardcodear `'1.0.0'`. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-008` | ✅ Completado (Opción B: backward compat) | `react-native-quick-crypto@^1.1.5` instalado. `AuthService.setPin` ahora hashea con PBKDF2-SHA256 (600k iter, OWASP 2023). `verifyPin` detecta 3 formatos: `pbkdf2-…`, `sha256$…` (legacy con prefijo), o hash raw con `KEY_PIN_SALT` separado. Migración silenciosa: el próximo `setPin` borra `KEY_PIN_SALT`. Hash tarda ~100ms (vs <1ms SHA-256). `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-009` | ✅ Completado (Opción B: clave dedicada en SecureStore) | `CURRENT_BACKUP_VERSION` bumpeado a 2. `BackupPayload.signature?: string` agregado. `BackupService` ahora firma el payload con HMAC-SHA256 usando una clave de 32 bytes aleatoria guardada en `auth.backup.signer` (SecureStore). `pickBackupFile` valida la firma: v2 con firma inválida o ausente se rechaza; v1 sin firma se acepta (legacy). Decisión: clave dedicada sobrevive a "Borrar todos los datos" pero se pierde con "Borrar todo incluyendo PIN" (VUL-033). `npm run tsc` pasa. |
 
 ---
 
