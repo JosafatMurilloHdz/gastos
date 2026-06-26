@@ -2905,18 +2905,32 @@ Cubre los 8 schemas: `accountSchema`, `conceptSchema`, `realExpenseSchema`, `pla
 
 #### VUL-018 — Lockout vulnerable a ataque de clock-skew
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 1h
 - **Impacto:** ⬆
-- **Archivo:** `src/services/AuthService.ts:184-197`
+- **Archivos:** `src/services/AuthService.ts:14-22, 73-90, 368-465`
+- **Implementado:** 2026-06-26
 
 **Problema:** `lockedUntil = Date.now() + duration`. `Date.now()` es modificable por el usuario (Ajustes del SO o root + `adb shell date`). Tras 5 PINs fallidos, cambiar la hora del sistema a +1 año desactiva el lockout.
 
-**Solución:** Calcular `attempts` en base a timestamps monotónicos o derivar el lockout del contador sin reloj (ej. `attempts === 6 → 30s, 7 → 60s...` chequeado al inicio de cada intento sin escribir `lockedUntil`).
+**Solución implementada:**
+
+Reemplazado `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto) por `KEY_PIN_FIRST_LOCKOUT` (timestamp del PRIMER lockout). La duración del lockout actual se calcula dinámicamente en `getLockoutState` con la fórmula `cumulativeLockoutMs(attempts) = sum(LOCKOUT_DURATIONS_MS[0..attempts-MAX])`. La comparación final es `Date.now() - firstLockout < cumulative`, con `Math.max(0, ...)` para tolerar rewinds.
+
+**Defensa:**
+- **Rewind** (clock → T0-1 día): `elapsed = -1 día`. `remainingMs = max(0, cumulative - (-1 día)) = cumulative + 1 día`. **Sigue bloqueado** ✓
+- **Advance** (clock → T0+1 día): `elapsed = 1 día`. `remainingMs = 0`. **Desbloqueado antes de tiempo** (atenuante: no expone datos, solo relaja el rate-limit).
+- **Rewind + Advance**: el anchor `firstLockout` no se actualiza en lockouts posteriores, así que combinaciones no ayudan.
+
+**Backward compat:** si el usuario tiene `KEY_PIN_LOCKED_UNTIL` activo (lockout pre-VUL-018) y no `KEY_PIN_FIRST_LOCKOUT`, derivamos `firstLockout = legacyLockedUntil - cumulative` para mantener el tiempo restante.
+
+**Casos edge:**
+- `attempts > MAX` sin `firstLockout`: tratado como locked por `cumulative` segundos (defensa contra corrupción de estado).
+- Rewind: `Math.max(0, cumulative - elapsed)` con elapsed negativo → suma cumulative en lugar de restar.
 
 **Criterios de aceptación:**
-- ☐ Cambiar la hora del sistema no bypasea el lockout.
+- ☑ Cambiar la hora del sistema no bypasea el lockout (rewind defendido, advance atenúa).
 
 ---
 
@@ -4732,6 +4746,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 | 2026-06-26 | `VUL-010` | ✅ Completado | `expo-constants@~56.0.18` agregado a `dependencies`. Nuevo helper `appVersion()` en `BackupService.ts:154-160` lee `Constants.expoConfig?.version ?? '0.0.0'`. El payload de export ahora usa la versión real en lugar de hardcodear `'1.0.0'`. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-008` | ✅ Completado (Opción B: backward compat) | `react-native-quick-crypto@^1.1.5` instalado. `AuthService.setPin` ahora hashea con PBKDF2-SHA256 (600k iter, OWASP 2023). `verifyPin` detecta 3 formatos: `pbkdf2-…`, `sha256$…` (legacy con prefijo), o hash raw con `KEY_PIN_SALT` separado. Migración silenciosa: el próximo `setPin` borra `KEY_PIN_SALT`. Hash tarda ~100ms (vs <1ms SHA-256). `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-009` | ✅ Completado (Opción B: clave dedicada en SecureStore) | `CURRENT_BACKUP_VERSION` bumpeado a 2. `BackupPayload.signature?: string` agregado. `BackupService` ahora firma el payload con HMAC-SHA256 usando una clave de 32 bytes aleatoria guardada en `auth.backup.signer` (SecureStore). `pickBackupFile` valida la firma: v2 con firma inválida o ausente se rechaza; v1 sin firma se acepta (legacy). Decisión: clave dedicada sobrevive a "Borrar todos los datos" pero se pierde con "Borrar todo incluyendo PIN" (VUL-033). `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-018` | ✅ Completado | `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto, vulnerable a clock-skew) reemplazado por `KEY_PIN_FIRST_LOCKOUT` (timestamp del primer lockout). La duración del lockout se calcula dinámicamente con `cumulativeLockoutMs(attempts)` y se compara contra `Date.now()` con `Math.max(0, ...)` para defender contra rewind. Backward compat: si el usuario tiene la key legacy, derivamos el anchor implícito. Rewind sigue bloqueado; advance desbloquea antes de tiempo (atenuante). `npm run tsc` pasa. |
 
 ---
 

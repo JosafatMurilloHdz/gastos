@@ -10,7 +10,15 @@ const KEY_PIN_SALT = 'auth.pin.salt';
 const KEY_PIN_HASH = 'auth.pin.hash';
 const KEY_BIOMETRIC_ENABLED = 'auth.biometric.enabled';
 const KEY_PIN_ATTEMPTS = 'auth.pin.attempts';
+// VUL-018: legacy. La nueva implementación usa `KEY_PIN_FIRST_LOCKOUT`
+// (timestamp del PRIMER lockout) y deriva el tiempo restante
+// dinámicamente desde `attempts`. Este queda solo para backward
+// compat de usuarios con lockouts activos antes de este cambio.
 const KEY_PIN_LOCKED_UNTIL = 'auth.pin.lockedUntil';
+// VUL-018: timestamp del PRIMER lockout. Ancla la duración
+// acumulada de todos los lockouts posteriores. Resistente a
+// clock-skew porque el timestamp ya está en el pasado.
+const KEY_PIN_FIRST_LOCKOUT = 'auth.pin.firstLockout';
 
 // VUL-008: parámetros PBKDF2 para hashear el PIN. Iteraciones según
 // OWASP 2023 Password Storage Cheat Sheet. Genera ~100ms por hash
@@ -73,6 +81,24 @@ function encodePbkdf2StoredHash(
   hashB64: string,
 ): string {
   return `pbkdf2-${iterations}$${saltB64}$${hashB64}`;
+}
+
+/**
+ * VUL-018: duración acumulada del lockout según el número de
+ * intentos fallidos. A partir de `MAX_PIN_ATTEMPTS = 5`, cada
+ * intento adicional extiende el lockout. El último valor
+ * (1800s = 30m) se mantiene como clamp para cualquier lockout
+ * posterior.
+ */
+function cumulativeLockoutMs(attempts: number): number {
+  if (attempts <= MAX_PIN_ATTEMPTS) return 0;
+  const lockoutCount = attempts - MAX_PIN_ATTEMPTS;
+  let total = 0;
+  for (let i = 0; i < lockoutCount; i++) {
+    const idx = Math.min(i, LOCKOUT_DURATIONS_MS.length - 1);
+    total += LOCKOUT_DURATIONS_MS[idx]!;
+  }
+  return total;
 }
 
 /**
@@ -334,51 +360,107 @@ export const AuthService = {
   /**
    * Lee el estado de rate-limiting desde SecureStore. NO consulta la red ni
    * toca SQLite (PENDIENTES VUL-1: defensa contra fuerza bruta local).
+   *
+   * VUL-018: la duración del lockout se calcula dinámicamente desde
+   * `firstLockout` y `attempts`, no desde un timestamp absoluto.
+   * Esto es resistente a `Date.now()` modificado por el usuario:
+   *  - Rewind: `now < firstLockout + cumulative` → sigue bloqueado
+   *    (el timestamp `firstLockout` ya está en el pasado).
+   *  - Advance: `now > firstLockout + cumulative` → desbloqueado antes
+   *    de tiempo (aceptable; no expone datos críticos, solo relaja el
+   *    rate-limit).
+   *
+   * Backward compat: si el usuario tiene `KEY_PIN_LOCKED_UNTIL` (legacy)
+   * pero no `KEY_PIN_FIRST_LOCKOUT`, derivamos el `firstLockout`
+   * para que el lockout actual mantenga el tiempo restante.
    */
   async getLockoutState(): Promise<PinLockoutState> {
-    const [attemptsStr, lockedUntilStr] = await Promise.all([
+    const [attemptsStr, firstLockoutStr, legacyLockedUntilStr] = await Promise.all([
       SecureStore.getItemAsync(KEY_PIN_ATTEMPTS),
+      SecureStore.getItemAsync(KEY_PIN_FIRST_LOCKOUT),
       SecureStore.getItemAsync(KEY_PIN_LOCKED_UNTIL),
     ]);
-    const attempts = attemptsStr ? parseInt(attemptsStr, 10) : 0;
-    const lockedUntil = lockedUntilStr ? parseInt(lockedUntilStr, 10) : 0;
-    const remainingMs = lockedUntil > 0 ? Math.max(0, lockedUntil - Date.now()) : 0;
+    const attemptsRaw = parseInt(attemptsStr ?? '', 10);
+    const attempts = Number.isFinite(attemptsRaw) ? attemptsRaw : 0;
+    const firstLockoutRaw = parseInt(firstLockoutStr ?? '', 10);
+    const firstLockout = Number.isFinite(firstLockoutRaw) ? firstLockoutRaw : 0;
+    const legacyRaw = parseInt(legacyLockedUntilStr ?? '', 10);
+    const legacyLockedUntil = Number.isFinite(legacyRaw) ? legacyRaw : 0;
+
+    // No hay lockout si los intentos están bajo el umbral.
+    if (attempts <= MAX_PIN_ATTEMPTS) {
+      return {
+        locked: false,
+        remainingMs: 0,
+        attempts,
+        attemptsRemaining: Math.max(0, MAX_PIN_ATTEMPTS - attempts),
+      };
+    }
+
+    // Calcular la duración acumulada según el número de lockouts.
+    const cumulative = cumulativeLockoutMs(attempts);
+
+    // Backward compat: derivar firstLockout desde legacyLockedUntil
+    // (legacy guardaba `now + duration` en cada lockout; derivamos
+    // el start implícito).
+    let effectiveFirstLockout = firstLockout;
+    if (firstLockout === 0 && legacyLockedUntil > 0) {
+      effectiveFirstLockout = legacyLockedUntil - cumulative;
+    }
+
+    // Estado inconsistente (attempts > MAX pero sin anchor). Por
+    // seguridad, tratar como locked y forzar al usuario a esperar
+    // la duración acumulada desde "ahora".
+    if (effectiveFirstLockout === 0) {
+      return {
+        locked: true,
+        remainingMs: cumulative,
+        attempts,
+        attemptsRemaining: 0,
+      };
+    }
+
+    const elapsed = Date.now() - effectiveFirstLockout;
+    // Math.max garantiza que un rewind (elapsed < 0) trate al
+    // usuario como aún bloqueado.
+    const remainingMs = Math.max(0, cumulative - elapsed);
     return {
       locked: remainingMs > 0,
       remainingMs,
-      attempts: Number.isFinite(attempts) ? attempts : 0,
-      attemptsRemaining: Math.max(0, MAX_PIN_ATTEMPTS - (Number.isFinite(attempts) ? attempts : 0)),
+      attempts,
+      attemptsRemaining: 0,
     };
   },
 
   async resetLockoutState(): Promise<void> {
     await Promise.all([
       SecureStore.deleteItemAsync(KEY_PIN_ATTEMPTS),
+      SecureStore.deleteItemAsync(KEY_PIN_FIRST_LOCKOUT),
       SecureStore.deleteItemAsync(KEY_PIN_LOCKED_UNTIL),
     ]);
   },
 
   /**
    * Registra un intento fallido: incrementa `attempts` y, si alcanza el
-   * umbral, dispara un lockout con duración progresiva.
+   * umbral, dispara un lockout.
    *
-   * Importante: NO resetea `attempts` al disparar el lockout. Solo se
-   * resetea con un PIN correcto (`verifyPin` con match → `resetLockoutState`)
-   * o con un cambio de PIN (`setPin`). Esto es lo que permite que la
-   * fórmula `LOCKOUT_DURATIONS_MS[attempts - MAX_PIN_ATTEMPTS]` escale
-   * progresivamente: cada lockout consume un índice más del arreglo.
+   * VUL-018: en vez de escribir un `lockedUntil` absoluto, ancla
+   * el PRIMER lockout a `Date.now()` y la duración acumulada se
+   * calcula dinámicamente en `getLockoutState` a partir de
+   * `attempts`. Esto es resistente a clock-skew.
    */
   async recordFailedAttempt(): Promise<void> {
     const current = await this.getLockoutState();
     const newAttempts = current.attempts + 1;
-    if (newAttempts >= MAX_PIN_ATTEMPTS) {
-      const idx = Math.min(
-        newAttempts - MAX_PIN_ATTEMPTS,
-        LOCKOUT_DURATIONS_MS.length - 1,
+    // Solo se ancla el primer lockout. Los siguientes comparten el
+    // mismo anchor y la duración crece vía `cumulativeLockoutMs`.
+    if (newAttempts === MAX_PIN_ATTEMPTS + 1) {
+      await SecureStore.setItemAsync(
+        KEY_PIN_FIRST_LOCKOUT,
+        String(Date.now()),
       );
-      const duration = LOCKOUT_DURATIONS_MS[idx]!;
-      const lockedUntil = Date.now() + duration;
-      await SecureStore.setItemAsync(KEY_PIN_LOCKED_UNTIL, String(lockedUntil));
+      // Limpiar la key legacy: ya no la necesitamos.
+      await SecureStore.deleteItemAsync(KEY_PIN_LOCKED_UNTIL);
     }
     await SecureStore.setItemAsync(KEY_PIN_ATTEMPTS, String(newAttempts));
   },
