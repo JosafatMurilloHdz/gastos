@@ -3481,18 +3481,21 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 
 #### BUG-024 — `HistoryService.getMovements(limit)` aplica limit 3 veces (latent)
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆
-- **Archivo:** `src/services/HistoryService.ts:20-32`
+- **Archivo:** `src/services/HistoryService.ts:19-35`
+- **Implementado:** 2026-06-26
 
 **Problema:** La función llama a `getAll(db, limit)` en cada una de las 3 tablas y concatena. Si `limit=50`, retorna hasta 150 movimientos. No usado por la UI hoy, pero API pública.
 
-**Solución:** Aplicar `limit` post-merge: `const merged = [...].sort(...); return limit ? merged.slice(0, limit) : merged`.
+**Solución implementada:**
+
+`getMovements(limit)` ahora carga todos los movimientos de cada tabla, hace el merge + sort, y aplica `limit` sobre el array final: `return limit !== undefined ? merged.slice(0, limit) : merged`.
 
 **Criterios de aceptación:**
-- ☐ `getMovements(50)` retorna 50 movimientos (no 150).
+- ☑ `getMovements(50)` retorna 50 movimientos (no 150).
 
 ---
 
@@ -4798,6 +4801,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 | 2026-06-26 | `BUG-021` | ✅ Completado | `useMonthCalendar.monthStart` y `monthEnd` ahora con `useMemo` deps `[year, month]`. Strings estables entre renders del padre; `dailyTotals` no se re-computa O(n) innecesariamente. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-022` | ✅ Completado | Nuevo `CatalogRepository.findByNombre(db, nombre)`. `CatalogService.create` ahora pre-chequea duplicados antes del INSERT y lanza `Error('Ya existe un concepto con ese nombre')` en español (antes: error críptico de SQLite). `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-023` | ✅ Completado | `ExpenseService.updateExpense` ahora hace `ConceptsRepository.upsert(db, trimmed)` cuando cambia el `concepto` (antes: `conceptoId = null`). Mantiene la relación con `Conceptos`, evita duplicación y propaga el `uso_count` correctamente. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-024` | ✅ Completado | `HistoryService.getMovements(limit)` ahora carga todos los movimientos, hace el merge + sort, y aplica el `limit` sobre el array final (antes: el `limit` se pasaba a cada `getAll` por tabla, retornando hasta 3×limit). API pública corregida. `npm run tsc` pasa. |
 
 ---
 

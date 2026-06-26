@@ -19,16 +19,24 @@ export interface TopConceptItem {
 export const HistoryService = {
   async getMovements(limit?: number): Promise<Movement[]> {
     const db = await getDatabase();
-    const expenses = RealExpensesRepository.getAll(db, limit);
-    const deposits = DepositsRepository.getAll(db, limit);
-    const transfers = TransfersRepository.getAll(db, limit);
+    // BUG-024: limit se aplica DESPUÉS del merge + sort. Antes
+    // pasábamos `limit` a cada `getAll(db, limit)`, que retornaba
+    // hasta 3*limit movimientos en total (3 tablas). Ahora
+    // cargamos todos los movimientos de cada tabla y aplicamos
+    // el limit sobre el array final ya ordenado. No usado por
+    // la UI hoy (la lista usa `getMovementsByRange`), pero es
+    // API pública del service y un bug-trap para integraciones
+    // futuras.
+    const expenses = RealExpensesRepository.getAll(db);
+    const deposits = DepositsRepository.getAll(db);
+    const transfers = TransfersRepository.getAll(db);
     const merged: Movement[] = [
       ...expenses.map((e) => ({ ...e, type: 'EXPENSE' as const })),
       ...deposits.map((d) => ({ ...d, type: 'DEPOSIT' as const })),
       ...transfers.map((t) => ({ ...t, type: 'TRANSFER' as const })),
     ];
     merged.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return merged;
+    return limit !== undefined ? merged.slice(0, limit) : merged;
   },
 
   /**
