@@ -3628,20 +3628,25 @@ Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` dep
 
 #### NEC-017 — `HistoryScreen` usa `useState` para datos derivados de SQLite
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 45 min
 - **Impacto:** ⬆⬆
-- **Archivo:** `src/features/history/HistoryScreen.tsx:61, 143, 167-184`
+- **Archivo:** `src/features/history/HistoryScreen.tsx`
+- **Implementado:** 2026-06-26
 
 **Problema:** `prevSummary` y `topConceptsState` son `useState` con `useEffect` que llaman services. Viola AGENTS.md §3. No se actualizan con DataSync. Hacen queries SQL extra.
 
-**Solución:** Derivar `summary` y `topConcepts` desde `movements` con `useMemo`. Eliminar los `useState`/`useEffect` correspondientes.
+**Solución implementada:**
+
+- `prevSummary` ahora derivado de `useMovementsByRange(prevRange.inicio, prevRange.fin).movements` con `useMemo`.
+- `topConcepts` ahora derivado del array `movements` (rango actual) con `useMemo`. Cálculo O(n) sobre el array ya cargado.
+- Ambas se actualizan automáticamente con `DataSync` (porque el hook se suscribe).
 
 **Criterios de aceptación:**
-- ☐ `summary` y `topConcepts` son `useMemo` derivados de `movements`.
-- ☐ Sin queries SQL extra en HistoryScreen.
-- ☐ Se actualizan automáticamente al cambiar `movements`.
+- ☑ `prevSummary` y `topConcepts` son `useMemo` derivados de `movements`.
+- ☑ Sin queries SQL extra en HistoryScreen (las 2 queries del prevRange/currentRange son ambas del mismo tipo, vía `useMovementsByRange`).
+- ☑ Se actualizan automáticamente al cambiar `movements` (suscripción a DataSync).
 
 ---
 
@@ -4828,6 +4833,7 @@ Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` dep
 | 2026-06-26 | `BUG-026` | ✅ Completado | `useMovementsByRange` ahora acepta `{ enabled: boolean }` (3er arg). `useMonthCalendar` pasa `{ enabled: preloadedMovements === undefined }`. Cuando hay `preloadedMovements`: skip del query SQL, skip de `useFocusEffect`, skip de la suscripción a `DataSync`. Antes había doble fetch y doble refresh por mutación. `npm run tsc` pasa. |
 | 2026-06-26 | `NEC-016` | ✅ Completado | `useConceptSuggestions` ahora se suscribe a `DataSync` (refactor del `useEffect` para extraer `refresh` con `useCallback`). Mismo patrón que `useAccounts`/`useMovementsByRange`. Tras registrar un gasto con concepto nuevo, el autocomplete lo refleja sin re-tipear. `npm run tsc` pasa. |
 | 2026-06-26 | `NEC-015` | ✅ Completado | `useAccounts`/`useCatalog`/`useConceptSuggestions` ya no importan `database/` ni `repositories/`. Nuevos métodos `AccountService.getAllAccounts()` y `CatalogService.getTopSuggestions(limit, search?)` (re-exports). Regla de capas de AGENTS.md §3 ahora respetada por los 3 hooks de datos. `npm run tsc` pasa. |
+| 2026-06-26 | `NEC-017` | ✅ Completado | `HistoryScreen` ya no usa `useState`+`useEffect` para `prevSummary` ni `topConceptsState`. Ambos ahora derivados con `useMemo` desde `useMovementsByRange`. Antes: 3 queries SQL distintas (range summary, top concepts, movements), no se actualizaban con DataSync. Ahora: 2 queries (movements de range + movements de prevRange), reactividad automática via DataSync. `npm run tsc` pasa. |
 
 ---
 

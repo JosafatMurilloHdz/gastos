@@ -58,7 +58,6 @@ export function HistoryScreen(): React.JSX.Element {
   const { colors } = useTheme();
   const [period, setPeriod] = useState<Period>('day');
   const [refDate, setRefDate] = useState<string>(getTodayISO());
-  const [prevSummary, setPrevSummary] = useState<RangeSummary | null>(null);
 
   const range = useMemo(
     () => getRangeForPeriod(period, refDate),
@@ -77,9 +76,20 @@ export function HistoryScreen(): React.JSX.Element {
     [range],
   );
 
+  // NEC-017: usamos `useMovementsByRange` para el rango actual Y
+  // para el rango previo (en vez de un `useState` + `useEffect` que
+  // llama a `HistoryService.getRangeSummary`). El mismo hook
+  // garantiza suscripción a DataSync y al focus, así que
+  // `prevSummary` se actualiza automáticamente cuando el usuario
+  // registra un gasto en otra tab. Ventaja extra: el código de
+  // derivación (gastado/depositado) se unifica con `summary`.
   const { movements, isLoading } = useMovementsByRange(
     range.inicio,
     range.fin,
+  );
+  const { movements: prevMovements } = useMovementsByRange(
+    prevRange.inicio,
+    prevRange.fin,
   );
 
   const calendarRefDate = refDate;
@@ -140,20 +150,6 @@ export function HistoryScreen(): React.JSX.Element {
     </Pressable>
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const prev = await HistoryService.getRangeSummary(
-        prevRange.inicio,
-        prevRange.fin,
-      );
-      if (!cancelled) setPrevSummary(prev);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [prevRange.inicio, prevRange.fin]);
-
   const summary = useMemo<RangeSummary>(() => {
     let gastado = 0;
     let depositado = 0;
@@ -164,24 +160,46 @@ export function HistoryScreen(): React.JSX.Element {
     return { gastado, depositado, neto: depositado - gastado };
   }, [movements]);
 
-  const [topConceptsState, setTopConceptsState] = useState<
-    Awaited<ReturnType<typeof HistoryService.getTopConceptsByRange>>
-  >([]);
+  // NEC-017: derivar `prevSummary` desde `prevMovements` con
+  // `useMemo`, en vez de `useState` + `useEffect` que llamaba a
+  // `HistoryService.getRangeSummary`. Reactividad automática via
+  // DataSync (el `useMovementsByRange` del rango previo se
+  // suscribe igual que el del rango actual).
+  const prevSummary = useMemo<RangeSummary | null>(() => {
+    if (prevMovements.length === 0 && !prevRange) {
+      return null;
+    }
+    let gastado = 0;
+    let depositado = 0;
+    for (const m of prevMovements) {
+      if (m.type === 'EXPENSE') gastado += m.monto;
+      else if (m.type === 'DEPOSIT') depositado += m.monto;
+    }
+    return { gastado, depositado, neto: depositado - gastado };
+  }, [prevMovements]);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const list = await HistoryService.getTopConceptsByRange(
-        range.inicio,
-        range.fin,
-        5,
-      );
-      if (!cancelled) setTopConceptsState(list);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [range.inicio, range.fin]);
+  // NEC-017: derivar `topConcepts` desde `movements` con
+  // `useMemo`, en vez de `useState` + `useEffect` que llamaba a
+  // `HistoryService.getTopConceptsByRange`. Reactividad
+  // automática via DataSync. La query extra de
+  // `getTopConceptsByRange` se elimina; el cálculo O(n) es
+  // insignificante comparado con el query SQL que se ahorra.
+  const topConcepts = useMemo<
+    Array<{ nombre: string; monto: number; count: number }>
+  >(() => {
+    const map = new Map<string, { monto: number; count: number }>();
+    for (const m of movements) {
+      if (m.type !== 'EXPENSE') continue;
+      const key = m.concepto;
+      const current = map.get(key) ?? { monto: 0, count: 0 };
+      current.monto += m.monto;
+      current.count += 1;
+      map.set(key, current);
+    }
+    return Array.from(map, ([nombre, v]) => ({ nombre, monto: v.monto, count: v.count }))
+      .sort((a, b) => b.monto - a.monto)
+      .slice(0, 5);
+  }, [movements]);
 
   const barChartData = useMemo(() => {
     if (period === 'day') return null;
@@ -338,7 +356,7 @@ export function HistoryScreen(): React.JSX.Element {
               />
             ) : null}
 
-            <TopConcepts items={topConceptsState} title="Top conceptos" />
+            <TopConcepts items={topConcepts} title="Top conceptos" />
 
             <View style={[s.divider, { borderTopColor: colors.border }]}>
               <Text style={[s.dividerText, { color: colors.textSecondary }]}>
