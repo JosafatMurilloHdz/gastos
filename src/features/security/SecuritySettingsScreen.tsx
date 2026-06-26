@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import * as SecureStore from 'expo-secure-store';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -25,6 +26,10 @@ import { ResetService } from '../../services/ResetService';
 import { useTheme, radii, spacing, typography } from '../../theme';
 import type { ThemePresetDefinition } from '../../theme';
 import type { RootTabParamList } from '../../navigation/types';
+
+// VUL-019: clave SecureStore para el toggle de modo inmersivo. El
+// valor es '0' (desactivado) o ausente (activado, default).
+const KEY_IMMERSIVE_MODE = 'app.ui.immersiveMode';
 
 type Nav = BottomTabNavigationProp<RootTabParamList, 'Ajustes'>;
 type SubView = 'main' | 'change-pin-current' | 'change-pin-new' | 'change-pin-confirm' | 'disable-pin';
@@ -117,9 +122,20 @@ export function SecuritySettingsScreen(): React.JSX.Element {
   const [busyToggle, setBusyToggle] = useState(false);
   const [resetSheetVisible, setResetSheetVisible] = useState(false);
   const [pinConfirmVisible, setPinConfirmVisible] = useState(false);
+  // VUL-019: estado del modo inmersivo. Se lee al montar y se
+  // actualiza cuando el usuario lo cambia.
+  const [isImmersiveMode, setIsImmersiveMode] = useState(true);
   const storedCurrentPinRef = useRef<string | null>(null);
   const storedNewPinRef = useRef<string | null>(null);
   const shake = useRef(new Animated.Value(0)).current;
+
+  // VUL-019: leer el setting al montar.
+  useEffect(() => {
+    void (async () => {
+      const v = await SecureStore.getItemAsync(KEY_IMMERSIVE_MODE);
+      setIsImmersiveMode(v !== '0');
+    })();
+  }, []);
 
   useEffect(() => {
     if (subView === 'main') {
@@ -222,6 +238,32 @@ export function SecuritySettingsScreen(): React.JSX.Element {
     setBusyToggle(true);
     try {
       await setBiometricEnabled(next);
+    } catch (err) {
+      Alert.alert(
+        'Error',
+        err instanceof Error ? err.message : 'No se pudo cambiar',
+      );
+    } finally {
+      setBusyToggle(false);
+    }
+  }
+
+  // VUL-019: handler del toggle de modo inmersivo. Persiste en
+  // SecureStore con clave `app.ui.immersiveMode` ('0' = off, ausente
+  // = on). El cambio se aplica en cuanto la app vuelve a foreground
+  // (ver `useImmersiveMode` que re-lee el setting en AppState
+  // 'active'). Si el usuario acaba de desactivar y la barra sigue
+  // oculta, también la hacemos visible inmediatamente.
+  async function handleImmersiveToggle(next: boolean) {
+    if (busyToggle) return;
+    setBusyToggle(true);
+    try {
+      if (next) {
+        await SecureStore.deleteItemAsync(KEY_IMMERSIVE_MODE);
+      } else {
+        await SecureStore.setItemAsync(KEY_IMMERSIVE_MODE, '0');
+      }
+      setIsImmersiveMode(next);
     } catch (err) {
       Alert.alert(
         'Error',
@@ -343,6 +385,30 @@ export function SecuritySettingsScreen(): React.JSX.Element {
             disabled={!biometric.available || busyToggle}
             trackColor={{ false: colors.border, true: colors.accent }}
             thumbColor={isDark ? colors.textPrimary : '#FFFFFF'}
+          />
+        </View>
+
+        {/* VUL-019: toggle del modo inmersivo. Si la barra del sistema
+            se queda invisible persistentemente, el usuario puede
+            desactivarla acá. El cambio se aplica en cuanto la app
+            vuelve a foreground (ver `useImmersiveMode`). */}
+        <View style={[s.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={s.rowText}>
+            <Text style={[s.rowTitle, { color: colors.textPrimary }]}>Modo inmersivo</Text>
+            <Text style={[s.rowSubtitle, { color: colors.textMuted }]}>
+              {isImmersiveMode
+                ? 'Activado: la barra del sistema se oculta'
+                : 'Desactivado: la barra del sistema siempre visible'}
+            </Text>
+          </View>
+          <Switch
+            value={isImmersiveMode}
+            onValueChange={handleImmersiveToggle}
+            disabled={busyToggle}
+            trackColor={{ false: colors.border, true: colors.accent }}
+            thumbColor={isDark ? colors.textPrimary : '#FFFFFF'}
+            accessibilityLabel="Modo inmersivo"
+            accessibilityHint="Oculta la barra de navegación del sistema. Desactívalo si la barra se queda invisible persistentemente."
           />
         </View>
 

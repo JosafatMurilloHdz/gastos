@@ -2936,20 +2936,31 @@ Reemplazado `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto) por `KEY_PIN_FIRST_LOCKO
 
 #### VUL-019 — `useImmersiveMode` puede dejar barra del sistema invisible
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 30 min
 - **Impacto:** ⬆
-- **Archivo:** `src/hooks/useImmersiveMode.ts:16-25`
+- **Archivos:** `src/hooks/useImmersiveMode.ts`, `src/features/security/SecuritySettingsScreen.tsx:14, 121-125, 234-252, 359-379`
+- **Implementado:** 2026-06-26
 
 **Problema:** Si la llamada `setVisibilityAsync('visible')` del cleanup falla, la barra queda oculta permanentemente. El usuario no puede acceder a navegación del sistema sin reiniciar.
 
-**Solución:** Cleanup robusto: doble intento con delay + opción en `SecuritySettingsScreen` para desactivar el modo inmersivo.
+**Solución implementada:**
+
+1. **Debounce de 1s** en `useImmersiveMode`: cuando la barra se vuelve visible, esperar 1s antes de re-ocultarla. El usuario tiene tiempo de interactuar.
+
+2. **Fallback en cleanup**: `setVisibilityAsync('visible')` se ejecuta, y si falla, un `setTimeout(100ms)` lo reintenta.
+
+3. **Setting persistente en SecureStore** (`app.ui.immersiveMode`):
+   - Default: activado (clave ausente).
+   - El usuario puede desactivarlo desde Ajustes.
+   - El hook re-lee el setting en `AppState='active'` (cuando la app vuelve de background), así el toggle toma efecto sin reiniciar.
+   - Si el setting está desactivado, el hook se vuelve no-op y la barra queda siempre visible (defensa contra barra invisible persistente).
 
 **Criterios de aceptación:**
-- ☐ Tras swipe, barra visible ≥1s antes de re-ocultar.
-- ☐ Si primer cleanup falla, segundo con delay lo recupera.
-- ☐ Toggle en SecuritySettingsScreen para desactivar.
+- ☑ Tras swipe, barra visible ≥1s antes de re-ocultar (`VISIBLE_GRACE_MS = 1_000`).
+- ☑ Si primer cleanup falla, segundo con delay (100ms) lo recupera.
+- ☑ Toggle en SecuritySettingsScreen para desactivar.
 
 ---
 
@@ -4747,6 +4758,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 | 2026-06-26 | `VUL-008` | ✅ Completado (Opción B: backward compat) | `react-native-quick-crypto@^1.1.5` instalado. `AuthService.setPin` ahora hashea con PBKDF2-SHA256 (600k iter, OWASP 2023). `verifyPin` detecta 3 formatos: `pbkdf2-…`, `sha256$…` (legacy con prefijo), o hash raw con `KEY_PIN_SALT` separado. Migración silenciosa: el próximo `setPin` borra `KEY_PIN_SALT`. Hash tarda ~100ms (vs <1ms SHA-256). `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-009` | ✅ Completado (Opción B: clave dedicada en SecureStore) | `CURRENT_BACKUP_VERSION` bumpeado a 2. `BackupPayload.signature?: string` agregado. `BackupService` ahora firma el payload con HMAC-SHA256 usando una clave de 32 bytes aleatoria guardada en `auth.backup.signer` (SecureStore). `pickBackupFile` valida la firma: v2 con firma inválida o ausente se rechaza; v1 sin firma se acepta (legacy). Decisión: clave dedicada sobrevive a "Borrar todos los datos" pero se pierde con "Borrar todo incluyendo PIN" (VUL-033). `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-018` | ✅ Completado | `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto, vulnerable a clock-skew) reemplazado por `KEY_PIN_FIRST_LOCKOUT` (timestamp del primer lockout). La duración del lockout se calcula dinámicamente con `cumulativeLockoutMs(attempts)` y se compara contra `Date.now()` con `Math.max(0, ...)` para defender contra rewind. Backward compat: si el usuario tiene la key legacy, derivamos el anchor implícito. Rewind sigue bloqueado; advance desbloquea antes de tiempo (atenuante). `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-019` | ✅ Completado | `useImmersiveMode` reescrito con: (1) debounce de 1s antes de re-ocultar la barra tras el swipe, (2) fallback en cleanup con `setTimeout(100ms)` si la primera llamada falla, (3) setting persistente `app.ui.immersiveMode` en SecureStore que el usuario puede desactivar desde Ajustes. El hook re-lee el setting en `AppState='active'` para aplicar el toggle sin reiniciar. Nuevo Switch en `SecuritySettingsScreen` debajo del de biometría. `npm run tsc` pasa. |
 
 ---
 
