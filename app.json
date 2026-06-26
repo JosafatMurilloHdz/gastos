@@ -17,6 +17,16 @@
       },
       "permissions": [
         "android.permission.USE_BIOMETRIC",
+        // VUL-031: USE_FINGERPRINT (deprecated en Android 9 / API 28)
+        // persiste en el manifest porque:
+        // 1. expo-local-authentication lo hardcodea en su plugin JS.
+        // 2. Su AndroidManifest.xml de la librería lo declara.
+        // 3. El Android Gradle Plugin's manifest merger lo agrega de
+        //    vuelta después de correr todos los config plugins.
+        // Es inofensivo en Android moderno (ignorado por OEMs) y de
+        // prioridad baja; removerlo requiere patch-package sobre la
+        // librería. Decisión: aceptar el ruido. Ver PENDIENTES.md
+        // VUL-031 para el análisis completo.
         "android.permission.USE_FINGERPRINT"
       ]
     },

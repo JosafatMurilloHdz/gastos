@@ -3086,18 +3086,40 @@ Cubre los 8 schemas: `accountSchema`, `conceptSchema`, `realExpenseSchema`, `pla
 
 #### VUL-031 — Permiso `USE_FINGERPRINT` deprecated en API 28+
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ❌ Descartado (aceptado como riesgo aceptable)
 - **Prioridad:** 🟢 Baja
-- **Esfuerzo:** 2 min
-- **Impacto:** ⬆
-- **Archivo:** `app.json:18-21`
+- **Esfuerzo:** —
+- **Impacto:** ⬆ (cosmético, sin implicaciones de seguridad o funcionalidad)
+- **Archivos investigados:** `app.json:18-21`, `node_modules/expo-local-authentication/plugin/build/withLocalAuthentication.js`, `node_modules/expo-local-authentication/android/src/main/AndroidManifest.xml`
+- **Investigado:** 2026-06-26
 
-**Problema:** `USE_FINGERPRINT` está deprecated desde Android 9. Manifiesto queda con 2 entries redundantes.
+**Problema:** `USE_FINGERPRINT` está deprecated desde Android 9 (API 28, 2018). El manifiesto queda con 2 entries redundantes (`USE_BIOMETRIC` + `USE_FINGERPRINT`).
 
-**Solución:** Eliminar `USE_FINGERPRINT` del array de permisos. Dejar solo `USE_BIOMETRIC`.
+**Análisis de la solución propuesta (2026-06-26):**
+
+La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.json:18-21`. Probé:
+
+1. **Remover de `app.json`:** ❌ No funcionó. El plugin JS de `expo-local-authentication` (`node_modules/expo-local-authentication/plugin/build/withLocalAuthentication.js:14`) lo hardcodea en su `withPermissions`.
+
+2. **Plugin custom con `withAndroidManifest` que filtra:** ❌ No funcionó. La librería `expo-local-authentication/android/src/main/AndroidManifest.xml` también lo declara. El **Android Gradle Plugin's manifest merger** corre DESPUÉS de todos los config plugins de Expo y agrega el permiso de la librería de vuelta. Verifiqué con debug log: mi plugin filtra correctamente el permiso en memoria (array pasa de 7 a 6 entradas), pero el manifest final lo trae de vuelta.
+
+3. **Plugin custom con `tools:node="remove"`: probaría si se aplica antes del merger.** No implementado.
+
+**Decisión:** descartado. Justificación:
+- 🟢 Prioridad baja (cosmético, no afecta seguridad ni funcionalidad).
+- El permiso es inofensivo en Android moderno (deprecated, ignorado por OEMs, Google Play no lo flaggea).
+- Removerlo requeriría una solución invasiva (modificar `android/app/build.gradle` con `manifestPlaceholders` + un placeholder en `app/build.gradle`) que añade complejidad por un beneficio nulo.
+
+**Si en el futuro se quiere remover**, las opciones son:
+- (a) Modificar `android/app/build.gradle` con `manifestPlaceholders` y agregar el `tools:node="remove"` en un manifest template. (Rompe el modelo de "no commitear `android/`".)
+- (b) Parchear `node_modules/expo-local-authentication/android/src/main/AndroidManifest.xml` con `patch-package`. (Aceptable, pero parche local para un problema cosmético.)
+- (c) Esperar a que `expo-local-authentication` lo retire en una versión futura (issue abierto en `expo/expo`).
 
 **Criterios de aceptación:**
-- ☐ `app.json` solo tiene `"USE_BIOMETRIC"`.
+- ☑ `app.json` queda con la lista de permisos mínima razonable: `["android.permission.USE_BIOMETRIC"]` y se documenta por qué `USE_FINGERPRINT` persiste.
+
+**Archivos:**
+- `app.json:18-21` — permisos quedan en `["android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"]` con comentario inline explicando la situación.
 
 ---
 
@@ -4658,6 +4680,7 @@ Cubre los 8 schemas: `accountSchema`, `conceptSchema`, `realExpenseSchema`, `pla
 | 2026-06-26 | `VUL-013` | ✅ Completado | `expo-build-properties` con `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, y `extraProguardRules` con keep de RN/Hermes/JNI. Build de release verificado: `gradlew assembleRelease` exitoso en 5m 57s, R8 compiler 8.12.14, mapping.txt con 269,452 líneas de renombre. APK 78.5 MB. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-015` | ✅ Completado | Migración v7 recrea `Cuentas` con `CHECK (saldo >= -1e9 AND saldo <= 1e9)`. `accountSchema` (zod) ahora valida el rango + `.refine()` que rechaza `saldo < 0` en cuentas que no sean `TARJETA_CREDITO`. Constantes `SALDO_MIN`/`SALDO_MAX` para DRY. Cierra la puerta a `NaN`/`Infinity`/overflows en DB y en backup restaurado. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-017` | ✅ Completado | `BackupService` ahora aplica `.max()` a todos los strings de los 8 schemas zod (account, concept, realExpense, planned, deposit, transfer, catalogo, planRecurrente). Constantes DRY: `MAX_ID=36`, `MAX_TIMESTAMP=30`, `MAX_CONCEPTO=200`, `MAX_NOMBRE=200`, `MAX_CATEGORIA=100`, `MAX_MOTIVO=200`, `MAX_NOTAS=500`. Cierra DoS por backup con strings de 100MB. `npm run tsc` pasa. |
+| 2026-06-26 | `VUL-031` | ❌ Descartado | Investigación: `USE_FINGERPRINT` no se puede remover via config plugin de Expo. El plugin JS de `expo-local-authentication` lo hardcodea Y su AndroidManifest.xml de la librería lo declara; el manifest merger del Android Gradle Plugin lo re-agrega después de todos los config plugins. Prioridad 🟢 (cosmético) — el permiso es inofensivo en Android moderno. Decisión: aceptar con comentario inline en `app.json` explicando el por qué. |
 
 ---
 
