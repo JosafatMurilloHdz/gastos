@@ -45,6 +45,12 @@ export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.E
   }
 
   async function handleDeposit() {
+    // BUG-020: guard contra doble-tap. El `disabled` del Pressable
+    // depende del re-render después de `setIsSaving(true)`, pero
+    // un doble-tap rapidísimo puede llegar antes del re-render
+    // y disparar 2 depósitos. La verificación sincrónica de
+    // `isSaving` cierra la ventana.
+    if (isSaving) return;
     const monto = parseAmount(amount);
     if (!Number.isFinite(monto) || monto <= 0) {
       Alert.alert('Monto inválido', 'Ingresa un monto mayor a 0');
@@ -66,10 +72,21 @@ export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.E
   }
 
   async function handleTransfer(monto: number) {
+    // BUG-020: misma defensa. La prop `onConfirm` se pasa al
+    // `TransferSheet`; verificamos isSaving antes de iniciar.
+    if (isSaving) return;
     if (!sheetDestino) return;
-    await AccountService.transfer({ origenTipo: account.tipo, destinoTipo: sheetDestino, monto });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    await onSaved();
+    setIsSaving(true);
+    try {
+      await AccountService.transfer({ origenTipo: account.tipo, destinoTipo: sheetDestino, monto });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      await onSaved();
+    } catch (err) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      Alert.alert('Error', err instanceof Error ? err.message : 'No se pudo registrar la transferencia');
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (

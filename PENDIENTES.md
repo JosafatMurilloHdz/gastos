@@ -3397,18 +3397,21 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 
 #### BUG-020 — `AccountCard` permite doble-tap → doble depósito
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 15 min
 - **Impacto:** ⬆⬆
-- **Archivo:** `src/features/accounts/components/AccountCard.tsx:107-115`
+- **Archivo:** `src/features/accounts/components/AccountCard.tsx:47-86`
+- **Implementado:** 2026-06-26
 
-**Problema:** El Pressable del botón "Agregar" tiene `disabled={isSaving}` pero un doble-tap rápido puede llegar antes del re-render. El servicio no tiene guard de "ya hay una mutación en vuelo".
+**Problema:** El Pressable del botón "Agregar" solo tiene `disabled={isSaving}` pero un doble-tap rápido puede llegar antes del re-render. El servicio no tiene guard de "ya hay una mutación en vuelo" a nivel de feature.
 
-**Solución:** En el componente: `if (isSaving) return` al inicio de `handleDeposit`. Alternativa en el servicio: `Set<inFlight>` que rechace llamadas concurrentes.
+**Solución implementada:**
+
+Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleTransfer`. Cierra la ventana entre el primer tap y el re-render del Pressable que deshabilita el botón.
 
 **Criterios de aceptación:**
-- ☐ Doble-tap rápido en "Agregar" resulta en 1 solo depósito, no 2.
+- ☑ Doble-tap rápido en "Agregar" resulta en 1 solo depósito, no 2.
 
 ---
 
@@ -4778,6 +4781,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 | 2026-06-26 | `VUL-019` | ✅ Completado | `useImmersiveMode` reescrito con: (1) debounce de 1s antes de re-ocultar la barra tras el swipe, (2) fallback en cleanup con `setTimeout(100ms)` si la primera llamada falla, (3) setting persistente `app.ui.immersiveMode` en SecureStore que el usuario puede desactivar desde Ajustes. El hook re-lee el setting en `AppState='active'` para aplicar el toggle sin reiniciar. Nuevo Switch en `SecuritySettingsScreen` debajo del de biometría. `npm run tsc` pasa. |
 | 2026-06-26 | `VUL-020` | ✅ Completado (palabra mágica `RESTAURAR`) | `RestoreConfirmSheet` ahora exige escribir literalmente `RESTAURAR` antes de habilitar el botón "Aceptar". Mismo patrón que `ResetConfirmSheet` con `BORRAR`. Decisión documentada en AGENTS.md §4.11. Justificación: consistencia con el patrón destructivo existente, menor fricción que un PIN de 6 dígitos. `npm run tsc` pasa. |
 | 2026-06-26 | `BUG-019` | ✅ Completado | `AccountService.deposit` y `AccountService.transfer` ahora trimean `concepto` y normalizan `null` para strings vacíos o whitespace-only. Defensa en profundidad: el servicio no debe confiar en que el caller trimee. `npm run tsc` pasa. |
+| 2026-06-26 | `BUG-020` | ✅ Completado | `AccountCard.handleDeposit` y `handleTransfer` ahora tienen guard sincrónico `if (isSaving) return` al inicio. Cierra la ventana de doble-tap antes del re-render que deshabilita el Pressable. Doble-tap → 1 solo depósito/transferencia. `npm run tsc` pasa. |
 
 ---
 
