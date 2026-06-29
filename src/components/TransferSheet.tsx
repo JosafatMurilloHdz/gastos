@@ -1,18 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Alert,
-  Animated,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
-import { useSheetSpring } from '../hooks/useSheetSpring';
+import { Sheet } from './Sheet';
 import { ACCOUNT_LABELS } from '../constants';
 import { formatCurrency, parseAmount } from '../utils/currency';
 import type { AccountType } from '../types/models';
@@ -37,7 +26,6 @@ export function TransferSheet({
   const { colors } = useTheme();
   const [amount, setAmount] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { translateY } = useSheetSpring(visible);
 
   useEffect(() => {
     if (visible) setAmount('');
@@ -69,70 +57,53 @@ export function TransferSheet({
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <Pressable style={[s.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={s.flex}
+    <Sheet visible={visible} onClose={onClose}>
+      <Text style={[s.title, { color: colors.textPrimary }]}>
+        Transferir a {ACCOUNT_LABELS[destinoTipo]}
+      </Text>
+      <Text style={[s.subtitle, { color: colors.textSecondary }]}>
+        Desde {ACCOUNT_LABELS[origenTipo]}
+      </Text>
+      <Text style={[s.saldo, { color: colors.textMuted }]}>
+        Saldo disponible: {formatCurrency(origenSaldo)}
+      </Text>
+      <TextInput
+        value={amount}
+        onChangeText={setAmount}
+        keyboardType="decimal-pad"
+        placeholder="0.00"
+        placeholderTextColor={colors.textMuted}
+        style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
+        autoFocus
+        editable={!isLoading}
+      />
+      <View style={s.actions}>
+        <Pressable
+          onPress={onClose}
+          style={({ pressed }) => [
+            s.cancelButton,
+            { backgroundColor: colors.surfaceAlt },
+            pressed && s.pressed,
+          ]}
         >
-          <Animated.View style={{ transform: [{ translateY }] }}>
-          <Pressable style={[s.sheet, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
-            <View style={[s.handle, { backgroundColor: colors.border }]} />
-            <Text style={[s.title, { color: colors.textPrimary }]}>
-              Transferir a {ACCOUNT_LABELS[destinoTipo]}
-            </Text>
-            <Text style={[s.subtitle, { color: colors.textSecondary }]}>
-              Desde {ACCOUNT_LABELS[origenTipo]}
-            </Text>
-            <Text style={[s.saldo, { color: colors.textMuted }]}>
-              Saldo disponible: {formatCurrency(origenSaldo)}
-            </Text>
-            <TextInput
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
-              placeholder="0.00"
-              placeholderTextColor={colors.textMuted}
-              style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
-              autoFocus
-              editable={!isLoading}
-            />
-            <View style={s.actions}>
-              <Pressable
-                onPress={onClose}
-                style={({ pressed }) => [
-                  s.cancelButton,
-                  { backgroundColor: colors.surfaceAlt },
-                  pressed && s.pressed,
-                ]}
-              >
-                <Text style={[s.cancelText, { color: colors.textPrimary }]}>Cancelar</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => void handleConfirm()}
-                disabled={isLoading}
-                style={({ pressed }) => [
-                  s.confirmButton,
-                  { backgroundColor: colors.accent },
-                  pressed && s.pressed,
-                  isLoading && s.disabled,
-                ]}
-              >
-                <Text style={[s.confirmText, { color: colors.chipActiveText }]}>
-                  {isLoading ? '…' : 'Confirmar'}
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </Pressable>
-    </Modal>
+          <Text style={[s.cancelText, { color: colors.textPrimary }]}>Cancelar</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => void handleConfirm()}
+          disabled={isLoading}
+          style={({ pressed }) => [
+            s.confirmButton,
+            { backgroundColor: colors.accent },
+            pressed && s.pressed,
+            isLoading && s.disabled,
+          ]}
+        >
+          <Text style={[s.confirmText, { color: colors.chipActiveText }]}>
+            {isLoading ? '…' : 'Confirmar'}
+          </Text>
+        </Pressable>
+      </View>
+    </Sheet>
   );
 }
 

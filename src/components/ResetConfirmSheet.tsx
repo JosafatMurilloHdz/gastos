@@ -1,18 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Alert,
-  Animated,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
-import { useSheetSpring } from '../hooks/useSheetSpring';
+import { Sheet } from './Sheet';
 
 export interface ResetConfirmSheetProps {
   visible: boolean;
@@ -30,7 +19,6 @@ export function ResetConfirmSheet({
   const { colors } = useTheme();
   const [confirmText, setConfirmText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { translateY } = useSheetSpring(visible);
 
   useEffect(() => {
     if (visible) setConfirmText('');
@@ -55,76 +43,59 @@ export function ResetConfirmSheet({
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <Pressable style={[s.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={s.flex}
+    <Sheet visible={visible} onClose={onClose}>
+      <Text style={[s.title, { color: colors.danger }]}>Borrar todos los datos</Text>
+      <Text style={[s.warning, { color: colors.textPrimary }]}>
+        Esta acción es permanente y no se puede deshacer. Se eliminarán:
+      </Text>
+      <View style={s.bulletList}>
+        <Text style={[s.bullet, { color: colors.textSecondary }]}>• Las 4 cuentas y sus saldos</Text>
+        <Text style={[s.bullet, { color: colors.textSecondary }]}>• Todos los gastos, depósitos y transferencias</Text>
+        <Text style={[s.bullet, { color: colors.textSecondary }]}>• El historial de conceptos</Text>
+        <Text style={[s.bullet, { color: colors.textSecondary }]}>• La planificación de gastos</Text>
+      </View>
+      <Text style={[s.prompt, { color: colors.textPrimary }]}>
+        Para confirmar, escribe{' '}
+        <Text style={[s.required, { color: colors.danger }]}>{REQUIRED_TEXT}</Text>:
+      </Text>
+      <TextInput
+        value={confirmText}
+        onChangeText={setConfirmText}
+        placeholder={REQUIRED_TEXT}
+        placeholderTextColor={colors.textMuted}
+        style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
+        autoFocus
+        autoCapitalize="characters"
+        autoCorrect={false}
+        editable={!isLoading}
+      />
+      <View style={s.actions}>
+        <Pressable
+          onPress={onClose}
+          style={({ pressed }) => [
+            s.cancelButton,
+            { backgroundColor: colors.surfaceAlt },
+            pressed && s.pressed,
+          ]}
         >
-          <Animated.View style={{ transform: [{ translateY }] }}>
-          <Pressable style={[s.sheet, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
-            <View style={[s.handle, { backgroundColor: colors.border }]} />
-            <Text style={[s.title, { color: colors.danger }]}>Borrar todos los datos</Text>
-            <Text style={[s.warning, { color: colors.textPrimary }]}>
-              Esta acción es permanente y no se puede deshacer. Se eliminarán:
-            </Text>
-            <View style={s.bulletList}>
-              <Text style={[s.bullet, { color: colors.textSecondary }]}>• Las 4 cuentas y sus saldos</Text>
-              <Text style={[s.bullet, { color: colors.textSecondary }]}>• Todos los gastos, depósitos y transferencias</Text>
-              <Text style={[s.bullet, { color: colors.textSecondary }]}>• El historial de conceptos</Text>
-              <Text style={[s.bullet, { color: colors.textSecondary }]}>• La planificación de gastos</Text>
-            </View>
-            <Text style={[s.prompt, { color: colors.textPrimary }]}>
-              Para confirmar, escribe{' '}
-              <Text style={[s.required, { color: colors.danger }]}>{REQUIRED_TEXT}</Text>:
-            </Text>
-            <TextInput
-              value={confirmText}
-              onChangeText={setConfirmText}
-              placeholder={REQUIRED_TEXT}
-              placeholderTextColor={colors.textMuted}
-              style={[s.input, { color: colors.textPrimary, backgroundColor: colors.inputBg }]}
-              autoFocus
-              autoCapitalize="characters"
-              autoCorrect={false}
-              editable={!isLoading}
-            />
-            <View style={s.actions}>
-              <Pressable
-                onPress={onClose}
-                style={({ pressed }) => [
-                  s.cancelButton,
-                  { backgroundColor: colors.surfaceAlt },
-                  pressed && s.pressed,
-                ]}
-              >
-                <Text style={[s.cancelText, { color: colors.textPrimary }]}>Cancelar</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => void handleConfirm()}
-                disabled={!isConfirmed || isLoading}
-                style={({ pressed }) => [
-                  s.confirmButton,
-                  { backgroundColor: colors.danger },
-                  pressed && s.pressed,
-                  (!isConfirmed || isLoading) && s.disabled,
-                ]}
-              >
-                <Text style={[s.confirmText, { color: '#FFFFFF' }]}>
-                  {isLoading ? 'Borrando…' : 'Borrar todo'}
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </Pressable>
-    </Modal>
+          <Text style={[s.cancelText, { color: colors.textPrimary }]}>Cancelar</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => void handleConfirm()}
+          disabled={!isConfirmed || isLoading}
+          style={({ pressed }) => [
+            s.confirmButton,
+            { backgroundColor: colors.danger },
+            pressed && s.pressed,
+            (!isConfirmed || isLoading) && s.disabled,
+          ]}
+        >
+          <Text style={[s.confirmText, { color: '#FFFFFF' }]}>
+            {isLoading ? 'Borrando…' : 'Borrar todo'}
+          </Text>
+        </Pressable>
+      </View>
+    </Sheet>
   );
 }
 

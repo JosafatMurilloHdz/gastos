@@ -1,19 +1,7 @@
 import React, { useState } from 'react';
-import {
-  Alert,
-  Animated,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
-import { useSheetSpring } from '../hooks/useSheetSpring';
+import { Sheet } from './Sheet';
 import type { BackupSummary } from '../types/backup';
 
 // VUL-020: palabra mágica de confirmación para restaurar. Mismo
@@ -38,7 +26,6 @@ export function RestoreConfirmSheet({
   const { colors } = useTheme();
   const [isLoading, setIsLoading] = useState(false);
   const [confirmText, setConfirmText] = useState('');
-  const { translateY } = useSheetSpring(visible);
 
   const isConfirmEnabled = confirmText.trim() === REQUIRED_TEXT;
 
@@ -66,24 +53,8 @@ export function RestoreConfirmSheet({
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <Pressable style={[s.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={s.flex}
-        >
-          <Animated.View style={{ transform: [{ translateY }] }}>
-          <Pressable
-            style={[s.sheet, { backgroundColor: colors.surface }]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View style={[s.handle, { backgroundColor: colors.border }]} />
-            <Text style={[s.title, { color: colors.danger }]}>Restaurar respaldo</Text>
+    <Sheet visible={visible} onClose={onClose}>
+      <Text style={[s.title, { color: colors.danger }]}>Restaurar respaldo</Text>
             <Text style={[s.warning, { color: colors.textPrimary }]}>
               Esta acción reemplazará TODOS los datos actuales por los del archivo.
               No se puede deshacer.
@@ -173,11 +144,7 @@ export function RestoreConfirmSheet({
                 </Text>
               </Pressable>
             </View>
-          </Pressable>
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </Pressable>
-    </Modal>
+    </Sheet>
   );
 }
 
