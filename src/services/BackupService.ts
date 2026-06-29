@@ -252,7 +252,9 @@ function appVersion(): string {
   return Constants.expoConfig?.version ?? '0.0.0';
 }
 
-function buildSummary(payload: BackupPayload): BackupSummary {
+// MEJ-020: exportada para que `BackupSection` la reuse (estaba
+// duplicada byte-a-byte).
+export function buildSummary(payload: BackupPayload): BackupSummary {
   const counts = {
     cuentas: payload.tables.cuentas.length,
     conceptos: payload.tables.conceptos.length,

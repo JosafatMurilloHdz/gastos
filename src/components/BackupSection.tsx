@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import { useTheme, radii, spacing, typography } from '../theme';
 import { useBackup } from '../hooks/useBackup';
 import { RestoreConfirmSheet } from './RestoreConfirmSheet';
-import { BackupService } from '../services/BackupService';
+import { BackupService, buildSummary } from '../services/BackupService';
 import type { BackupPayload, BackupSummary } from '../types/backup';
 
 export function BackupSection(): React.JSX.Element {
@@ -45,33 +45,6 @@ export function BackupSection(): React.JSX.Element {
       'Respaldo generado',
       `Se generó el archivo "${result.fileName}" con ${result.summary.totalRows} registros. Si no se abrió la hoja de compartir, búscalo en la carpeta de archivos recientes de tu dispositivo.`,
     );
-  }
-
-  function buildSummary(payload: BackupPayload): BackupSummary {
-    return {
-      schemaVersion: payload.schemaVersion,
-      appVersion: payload.appVersion,
-      exportedAt: payload.exportedAt,
-      totalRows:
-        payload.tables.cuentas.length +
-        payload.tables.conceptos.length +
-        payload.tables.gastosReales.length +
-        payload.tables.gastosPrevistos.length +
-        payload.tables.depositos.length +
-        payload.tables.transferencias.length +
-        payload.tables.catalogoConceptos.length +
-        payload.tables.planesRecurrentes.length,
-      counts: {
-        cuentas: payload.tables.cuentas.length,
-        conceptos: payload.tables.conceptos.length,
-        gastosReales: payload.tables.gastosReales.length,
-        gastosPrevistos: payload.tables.gastosPrevistos.length,
-        depositos: payload.tables.depositos.length,
-        transferencias: payload.tables.transferencias.length,
-        catalogoConceptos: payload.tables.catalogoConceptos.length,
-        planesRecurrentes: payload.tables.planesRecurrentes.length,
-      },
-    };
   }
 
   async function handlePickRestore() {

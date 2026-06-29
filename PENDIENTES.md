@@ -3763,18 +3763,22 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 
 #### MEJ-020 — `buildSummary` duplicado en `BackupService` y `BackupSection`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 5 min
 - **Impacto:** ⬆
-- **Archivos:** `src/components/BackupSection.tsx:39-64`, `src/services/BackupService.ts:125-143`
+- **Archivos:** `src/services/BackupService.ts:255`, `src/components/BackupSection.tsx:6, 50`
+- **Implementado:** 2026-06-26
 
 **Problema:** Función `buildSummary` copiada byte-a-byte.
 
-**Solución:** Exportar desde `BackupService`, reimportar en `BackupSection`.
+**Solución implementada:**
+
+- `buildSummary` ahora exportada desde `BackupService`.
+- `BackupSection` la importa y elimina la copia local (~25 líneas).
 
 **Criterios de aceptación:**
-- ☐ Una sola definición de `buildSummary`.
+- ☑ Una sola definición de `buildSummary`.
 
 ---
 
@@ -4895,6 +4899,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 | 2026-06-26 | `AC-003` | ✅ Completado | Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLabel(biometric.kind)}` y `accessibilityHint="Permite abrir la app con biometría en lugar del PIN"`. TalkBack lee "Activar Face ID, permite abrir...". `npm run tsc` pasa. |
 | 2026-06-26 | `UX2-011` | ✅ Completado | `EditExpenseSheet.Modal` ahora con `key={expense?.id ?? 'no-expense'}`. Cuando el expense cambia, el Modal se re-monta y el `TextInput` recibe un nuevo `autoFocus`. Garantiza el refocus y reinicializa el state local. `npm run tsc` pasa. |
 | 2026-06-26 | `UX2-012` | ✅ Completado | `MonthCalendar`: intensidad con `Math.max(0.18, Math.sqrt(total / maxTotal))` (raíz cuadrada) en lugar de lineal. Comprime el extremo alto y realza los valores bajos. Diferencias entre $1 y $1,800 ahora visibles. `npm run tsc` pasa. |
+| 2026-06-26 | `MEJ-020` | ✅ Completado | `buildSummary` exportada desde `BackupService`; `BackupSection` la importa. Eliminada la copia local de ~25 líneas. Fuente única de verdad. `npm run tsc` pasa. |
 
 ---
 
