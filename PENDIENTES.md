@@ -4900,6 +4900,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 | 2026-06-26 | `UX2-011` | ✅ Completado | `EditExpenseSheet.Modal` ahora con `key={expense?.id ?? 'no-expense'}`. Cuando el expense cambia, el Modal se re-monta y el `TextInput` recibe un nuevo `autoFocus`. Garantiza el refocus y reinicializa el state local. `npm run tsc` pasa. |
 | 2026-06-26 | `UX2-012` | ✅ Completado | `MonthCalendar`: intensidad con `Math.max(0.18, Math.sqrt(total / maxTotal))` (raíz cuadrada) en lugar de lineal. Comprime el extremo alto y realza los valores bajos. Diferencias entre $1 y $1,800 ahora visibles. `npm run tsc` pasa. |
 | 2026-06-26 | `MEJ-020` | ✅ Completado | `buildSummary` exportada desde `BackupService`; `BackupSection` la importa. Eliminada la copia local de ~25 líneas. Fuente única de verdad. `npm run tsc` pasa. |
+| 2026-06-26 | `NEC-018` | ✅ Completado (Opción B) | AGENTS.md §3 actualizado: quitados placeholders `Button.tsx`/`TextField.tsx`/`Chip.tsx`; añadidos `EditExpenseSheet.tsx`/`PinConfirmModal.tsx` que existían pero no estaban listados. Sin impacto en código. `npm run tsc` pasa. |
 
 ---
 

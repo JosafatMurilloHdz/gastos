@@ -99,10 +99,8 @@ gastos/
     │   ├── useSheetSpring.ts         # Hook de Spring con rebote (overshoot) para Sheets
     │   └── useAppLock.tsx            # AuthProvider + estado de bloqueo (capa UI)
     ├── components/                  # UI genérica reutilizable
-    │   ├── Button.tsx    │   ├── SmallButton.tsx
-    │   ├── FormField.tsx
-    │   ├── ConfirmDeleteModal.tsx    │   ├── TextField.tsx
-    │   ├── Chip.tsx
+    │   ├── SmallButton.tsx            # Botón compacto con variantes (default, ghost, danger)
+    │   ├── FormField.tsx             # Input con label + error
     │   ├── Header.tsx
     │   ├── PeriodSelector.tsx
     │   ├── DateNavigator.tsx
@@ -111,9 +109,12 @@ gastos/
     │   ├── MonthCalendar.tsx
     │   ├── BarChart.tsx
     │   ├── TopConcepts.tsx
+    │   ├── ConfirmDeleteModal.tsx
+    │   ├── PinConfirmModal.tsx        # Confirmación con PIN (reusa PinPad)
     │   ├── TransferSheet.tsx
-    │   ├── ResetConfirmSheet.tsx
-    │   ├── RestoreConfirmSheet.tsx
+    │   ├── ResetConfirmSheet.tsx      # Palabra mágica "BORRAR"
+    │   ├── RestoreConfirmSheet.tsx    # Palabra mágica "RESTAURAR"
+    │   ├── EditExpenseSheet.tsx       # Edición de gasto (reusa AmountKeypad + PaymentMethodToggle + MonthCalendar)
     │   └── BackupSection.tsx
     ├── features/                    # Pantallas/funcionalidades de negocio
     │   ├── quickExpense/
