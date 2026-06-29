@@ -21,7 +21,7 @@ import {
 } from '../../utils/date';
 import { useTheme, radii, spacing, typography } from '../../theme';
 import type { RootTabParamList } from '../../navigation/types';
-import { DayComparisonCard } from './components/DayComparisonCard';
+import { DayComparisonCard } from '../../components/DayComparisonCard';
 
 type Nav = BottomTabNavigationProp<RootTabParamList, 'Comparativa'>;
 

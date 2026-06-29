@@ -21,7 +21,7 @@ import {
   isDateInRange,
 } from '../../utils/date';
 import { formatCurrency } from '../../utils/currency';
-import { DayComparisonCard } from './components/DayComparisonCard';
+import { DayComparisonCard } from '../../components/DayComparisonCard';
 import { RecurringPlanForm } from './components/RecurringPlanForm';
 import type { PlanRecurrente } from '../../types/models';
 import type { RootTabParamList } from '../../navigation/types';

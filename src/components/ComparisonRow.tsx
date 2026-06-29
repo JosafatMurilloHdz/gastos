@@ -1,8 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme, radii, spacing, typography } from '../../../theme';
-import { formatCurrency } from '../../../utils/currency';
-import type { PlannedVsActualItem } from '../../../types/models';
+import { useTheme, radii, spacing, typography } from '../theme';
+import { formatCurrency } from '../utils/currency';
+import type { PlannedVsActualItem } from '../types/models';
 
 export interface ComparisonRowProps {
   item: PlannedVsActualItem;
@@ -18,6 +18,10 @@ export interface ComparisonRowProps {
  * La barra de "real" se superpone a la de "planeado" usando position
  * absolute sobre el mismo track, para que se vea claramente si el real
  * se pasó del planeado (la barra real sobresale visualmente).
+ *
+ * MEJ-022: movido desde `src/features/dailyComparison/components/`
+ * a `src/components/` para que el `DayComparisonCard` consolidado
+ * (que vive en `src/components/`) pueda reutilizarlo.
  */
 export function ComparisonRow({ item }: ComparisonRowProps): React.JSX.Element {
   const { colors } = useTheme();

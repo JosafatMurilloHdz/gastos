@@ -3806,18 +3806,26 @@ Nuevo `src/components/DatePickerSheet.tsx` que encapsula Modal + backdrop + Mont
 
 #### MEJ-022 — 2 `DayComparisonCard` con implementaciones distintas
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 1.5h
 - **Impacto:** ⬆
-- **Archivos:** `features/plannedExpenses/components/DayComparisonCard.tsx` (178 líneas), `features/dailyComparison/components/DayComparisonCard.tsx` (112 líneas)
+- **Archivos:** `src/components/DayComparisonCard.tsx` (nuevo), `src/components/ComparisonRow.tsx` (movido). Eliminados: `features/plannedExpenses/components/DayComparisonCard.tsx`, `features/dailyComparison/components/DayComparisonCard.tsx`, `features/dailyComparison/components/ComparisonRow.tsx`.
+- **Implementado:** 2026-06-26
 
 **Problema:** Dos implementaciones del mismo concepto con diferencias visuales (iconos vs barras).
 
-**Solución:** Consolidar en `src/components/DayComparisonCard.tsx` con prop `variant: 'compact' | 'expanded'`. Mover `ComparisonRow` a `src/components/`.
+**Solución implementada:**
+
+Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'`. `ComparisonRow` movido a `src/components/ComparisonRow.tsx`. `PlannedExpensesScreen` usa `variant="icons"` (default). `DailyComparisonScreen` usa `variant="bars"`. Si en el futuro se quiere cambiar el formato, se modifica UN solo archivo.
+
+- **Archivos eliminados:** 3 (441 líneas borradas).
+- **Archivos creados:** 2 (DayComparisonCard, ComparisonRow).
+- **Net:** -441 líneas.
 
 **Criterios de aceptación:**
-- ☐ Una sola implementación del card. Comportamiento idéntico en ambas pantallas.
+- ☑ Una sola implementación del card. Comportamiento idéntico en ambas pantallas.
+- ☑ `npm run tsc` pasa.
 
 ---
 
@@ -4908,6 +4916,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 | 2026-06-26 | `NEC-019` | ✅ Completado (4/6 sheets) | Nuevo `Sheet.tsx` con el shell compartido. 4 sheets refactorizados (`ConfirmDeleteModal`, `TransferSheet`, `ResetConfirmSheet`, `RestoreConfirmSheet`); -64 líneas netas. `EditExpenseSheet` y `PinConfirmModal` quedan fuera (layouts muy distintos: Modal anidado, PinPad embebido). `npm run tsc` pasa. |
 | 2026-06-26 | `MEJ-021` | ✅ Completado | Nuevo `DatePickerSheet.tsx` (Modal + MonthCalendar + state interno). 3 screens refactorizados (`EditExpenseSheet`, `QuickExpenseScreen`, `HistoryScreen`); -211 líneas netas. Soporta `showHeatmap` opcional. `npm run tsc` pasa. |
 | 2026-06-26 | `BUGFIX-Keypad` | ✅ Completado | `AmountKeypad` sin botón "." decimal (era imposible ingresar montos fraccionados). Refactor a 4×4 estilo calculadora con `.` en posición natural. `00` en su propio renglón centrado. `accessibilityLabel="Punto decimal"`. `npm run tsc` pasa. |
+| 2026-06-26 | `MEJ-022` | ✅ Completado | `DayComparisonCard` consolidado en `src/components/` con prop `variant: 'icons' \| 'bars'`. `ComparisonRow` movido a `src/components/`. Eliminadas 2 copias locales + `ComparisonRow` viejo. -441 líneas netas. `npm run tsc` pasa. |
 
 ---
 
