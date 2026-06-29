@@ -69,7 +69,13 @@ export function Sheet({
         accessibilityLabel="Cerrar"
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          // UX-fix 2026-06-26: antes el KAV estaba deshabilitado en
+          // Android (`behavior=undefined`), lo que dejaba los inputs
+          // (TextInput de TransferSheet, EditExpenseSheet, etc.)
+          // tapados por el teclado. `behavior="height"` reduce el
+          // alto del contenedor padre cuando aparece el teclado,
+          // forzando a los hijos a reorganizarse.
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.flex}
         >
           <Animated.View style={{ transform: [{ translateY }] }}>

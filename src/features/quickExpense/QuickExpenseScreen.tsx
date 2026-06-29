@@ -99,11 +99,17 @@ export function QuickExpenseScreen(): React.JSX.Element {
       <Header title="Nuevo gasto" />
       <KeyboardAvoidingView
         style={s.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // UX-fix 2026-06-26: `behavior="height"` en Android
+        // ajusta el alto del contenedor padre al aparecer el
+        // teclado, evitando que tape el input de concepto.
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
           contentContainerStyle={s.scroll}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+          contentInsetAdjustmentBehavior="automatic"
         >
           <View style={s.amountWrap}>
             <Text style={[s.amountLabel, { color: colors.textSecondary }]}>Monto</Text>

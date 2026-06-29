@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -106,7 +108,21 @@ export function CatalogScreen(): React.JSX.Element {
         title="Catálogo"
         onBack={() => navigation.navigate('Inicio')}
       />
-      <ScrollView contentContainerStyle={s.scroll}>
+      <KeyboardAvoidingView
+        style={s.flex}
+        // UX-fix 2026-06-26: `behavior="height"` en Android
+        // para que el ScrollView pueda reorganizarse sobre el
+        // teclado cuando el usuario edita el form de nuevo
+        // catálogo.
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={s.scroll}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+          contentInsetAdjustmentBehavior="automatic"
+        >
         <View style={[s.infoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[s.infoTitle, { color: colors.textSecondary }]}>¿Cómo funciona?</Text>
           <Text style={[s.infoText, { color: colors.textPrimary }]}>
@@ -163,7 +179,8 @@ export function CatalogScreen(): React.JSX.Element {
             />
           ))
         )}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
       <ConfirmDeleteModal
         visible={deleteTarget !== null}
         title="Eliminar concepto"
@@ -177,6 +194,7 @@ export function CatalogScreen(): React.JSX.Element {
 
 const s = StyleSheet.create({
   safe: { flex: 1 },
+  flex: { flex: 1 },
   scroll: {
     padding: spacing.lg,
     gap: spacing.lg,

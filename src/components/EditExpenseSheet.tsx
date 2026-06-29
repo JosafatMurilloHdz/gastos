@@ -251,7 +251,11 @@ function buildPickerStateForDate(fechaISO: string): DatePickerState {
         onPress={onClose}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          // UX-fix 2026-06-26: antes `behavior=undefined` en Android
+          // deshabilitaba el ajuste del teclado. `height` reduce el
+          // alto del contenedor padre, forzando a los inputs a
+          // reorganizarse.
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={s.flex}
         >
           <Animated.View style={{ transform: [{ translateY }] }}>
@@ -263,6 +267,9 @@ function buildPickerStateForDate(fechaISO: string): DatePickerState {
               <ScrollView
                 contentContainerStyle={s.scroll}
                 keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                automaticallyAdjustKeyboardInsets
+                contentInsetAdjustmentBehavior="automatic"
               >
                 <Text style={[s.title, { color: colors.textPrimary }]}>
                   Editar gasto
