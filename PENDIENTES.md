@@ -3784,19 +3784,23 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 
 #### MEJ-021 — 3 screens implementan su propio `DatePicker` con `MonthCalendar`
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** 1.5h
 - **Impacto:** ⬆
-- **Archivos:** `QuickExpenseScreen.tsx:68-71, 82-114, 256-296`, `EditExpenseSheet.tsx:45-54, 71-72, 92-119, 390-431`, `HistoryScreen.tsx:101-111, 380-407`
+- **Archivos:** `src/components/DatePickerSheet.tsx` (nuevo, ~120 líneas), `src/components/EditExpenseSheet.tsx`, `src/features/quickExpense/QuickExpenseScreen.tsx`, `src/features/history/HistoryScreen.tsx`
+- **Implementado:** 2026-06-26
 
 **Problema:** ~70 líneas duplicadas en 3 implementaciones.
 
-**Solución:** Extraer `<DatePickerSheet visible initialDate onClose onSelect />`.
+**Solución implementada:**
+
+Nuevo `src/components/DatePickerSheet.tsx` que encapsula Modal + backdrop + MonthCalendar + estado interno (year/month/grid/handlers de prev/next). Soporta `showHeatmap` opcional (para `HistoryScreen` que muestra el heatmap de gastos). 3 screens refactorizados para usarlo: -211 líneas netas.
 
 **Criterios de aceptación:**
-- ☐ `src/components/DatePickerSheet.tsx` exporta el componente.
-- ☐ Los 3 screens lo usan.
+- ☑ `src/components/DatePickerSheet.tsx` exporta el componente.
+- ☑ Los 3 screens lo usan.
+- ☑ `npm run tsc` pasa.
 
 ---
 

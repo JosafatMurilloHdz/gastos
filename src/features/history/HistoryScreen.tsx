@@ -17,11 +17,11 @@ import { SummaryCard } from '../../components/SummaryCard';
 import { BarChart } from '../../components/BarChart';
 import { TopConcepts } from '../../components/TopConcepts';
 import { MonthCalendar } from '../../components/MonthCalendar';
+import { DatePickerSheet } from '../../components/DatePickerSheet';
 import { EditExpenseSheet } from '../../components/EditExpenseSheet';
 import { MovementItem } from './components/MovementItem';
 import { DaySummary } from './components/DaySummary';
 import { useMovementsByRange } from '../../hooks/useMovementsByRange';
-import { useMonthCalendar } from '../../hooks/useMonthCalendar';
 import { HistoryService, type RangeSummary } from '../../services/HistoryService';
 import { useTheme, radii, spacing, typography } from '../../theme';
 import {
@@ -96,27 +96,31 @@ export function HistoryScreen(): React.JSX.Element {
   );
 
   const calendarRefDate = refDate;
-  const calendarYear = parseISO(calendarRefDate).getFullYear();
-  const calendarMonth = parseISO(calendarRefDate).getMonth();
-  // NEC-9: cuando el período activo es el mes que muestra el calendario,
-  // los `movements` ya cargados cubren exactamente ese rango. Pasarlos
-  // como `preloadedMovements` evita la query duplicada que el calendario
-  // haría internamente. Para otros períodos (semana, día, año), las
-  // movements NO cubren el mes completo del calendario, así que dejamos
-  // que el calendario haga su propia query.
-  const calendarPreloadedMovements = period === 'month' ? movements : undefined;
-  const {
-    grid: calendarGrid,
-    dailyTotals: calendarDailyTotals,
-    maxTotal: calendarMaxTotal,
-  } = useMonthCalendar(calendarYear, calendarMonth, calendarPreloadedMovements);
+  // MEJ-021: el state interno del date picker (year/month/grid/
+  // handlers de prev/next) ahora vive dentro de `DatePickerSheet`.
+  // Para el heatmap del mes del `refDate` actual, calculamos
+  // `dailyTotals` + `maxTotal` desde `movements` (ya cargados).
+  // Esto preserva la optimización de NEC-9 (no query extra) sin
+  // necesitar el hook `useMonthCalendar` con su state duplicado.
+  const calendarHeatmap = useMemo(() => {
+    const d = parseISO(calendarRefDate);
+    const year = d.getFullYear();
+    const month = d.getMonth();
+    const monthStart = toDateISO(new Date(year, month, 1));
+    const monthEnd = toDateISO(new Date(year, month + 1, 0));
+    const dailyTotals = new Map<string, number>();
+    let maxTotal = 0;
+    for (const m of movements) {
+      if (m.type !== 'EXPENSE') continue;
+      if (m.fecha < monthStart || m.fecha > monthEnd) continue;
+      dailyTotals.set(m.fecha, (dailyTotals.get(m.fecha) ?? 0) + m.monto);
+      if ((dailyTotals.get(m.fecha) ?? 0) > maxTotal) {
+        maxTotal = dailyTotals.get(m.fecha)!;
+      }
+    }
+    return { dailyTotals, maxTotal };
+  }, [calendarRefDate, movements]);
 
-  function handleCalendarPrev() {
-    setRefDate((d) => addMonthsISO(d, -1));
-  }
-  function handleCalendarNext() {
-    setRefDate((d) => addMonthsISO(d, 1));
-  }
   function handleCalendarSelectDay(dateISO: string) {
     setRefDate(dateISO);
     setPeriod('day');
@@ -394,34 +398,16 @@ export function HistoryScreen(): React.JSX.Element {
         }}
       />
 
-      <Modal
+      <DatePickerSheet
         visible={calendarVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCalendarVisible(false)}
-      >
-        <Pressable
-          style={[s.modalBackdrop, { backgroundColor: colors.overlay }]}
-          onPress={() => setCalendarVisible(false)}
-        >
-          <Pressable
-            style={s.modalCalendarWrapper}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <MonthCalendar
-              year={calendarYear}
-              month={calendarMonth}
-              grid={calendarGrid}
-              dailyTotals={calendarDailyTotals}
-              maxTotal={calendarMaxTotal}
-              selectedDateISO={period === 'day' ? refDate : null}
-              onPrevMonth={handleCalendarPrev}
-              onNextMonth={handleCalendarNext}
-              onSelectDay={handleCalendarSelectDay}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
+        initialDate={calendarRefDate}
+        selectedDate={period === 'day' ? refDate : ''}
+        onClose={() => setCalendarVisible(false)}
+        onSelectDate={handleCalendarSelectDay}
+        showHeatmap
+        dailyTotals={calendarHeatmap.dailyTotals}
+        maxTotal={calendarHeatmap.maxTotal}
+      />
 
       <EditExpenseSheet
         visible={editingExpense !== null}

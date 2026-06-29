@@ -36,23 +36,9 @@ import {
 import { AmountKeypad } from './components/AmountKeypad';
 import { ConceptAutocomplete } from './components/ConceptAutocomplete';
 import { PaymentMethodToggle } from './components/PaymentMethodToggle';
+import { DatePickerSheet } from '../../components/DatePickerSheet';
 
 type Stage = 'concept' | 'amount';
-
-interface DatePickerState {
-  year: number;
-  month: number;
-  grid: MonthCell[];
-}
-
-function buildPickerState(fechaISO: string): DatePickerState {
-  const d = parseISO(fechaISO);
-  return {
-    year: d.getFullYear(),
-    month: d.getMonth(),
-    grid: getMonthGrid(d.getFullYear(), d.getMonth()),
-  };
-}
 
 export function QuickExpenseScreen(): React.JSX.Element {
   useDoubleBackToExit(true);
@@ -65,10 +51,9 @@ export function QuickExpenseScreen(): React.JSX.Element {
   const [cuentaTipo, setCuentaTipo] = useState<AccountType>('EFECTIVO');
   const [fecha, setFecha] = useState<string>(getTodayISO());
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // MEJ-021: el state del date picker (year/month/grid) ahora vive
+  // dentro de `DatePickerSheet`. Solo necesitamos el flag `datePickerVisible`.
   const [datePickerVisible, setDatePickerVisible] = useState(false);
-  const [datePickerState, setDatePickerState] = useState<DatePickerState | null>(
-    null,
-  );
 
   const monto = useMemo(() => parseAmount(amountText), [amountText]);
   const currentSaldo =
@@ -77,40 +62,6 @@ export function QuickExpenseScreen(): React.JSX.Element {
 
   function handleSelectCatalogItem(montoSugerido: number) {
     setAmountText(montoSugerido.toFixed(2));
-  }
-
-  function openDatePicker() {
-    setDatePickerState(buildPickerState(fecha));
-    setDatePickerVisible(true);
-  }
-
-  function handleDatePrev() {
-    setDatePickerState((s) => {
-      if (!s) return s;
-      const d = new Date(s.year, s.month - 1, 1);
-      return {
-        year: d.getFullYear(),
-        month: d.getMonth(),
-        grid: getMonthGrid(d.getFullYear(), d.getMonth()),
-      };
-    });
-  }
-
-  function handleDateNext() {
-    setDatePickerState((s) => {
-      if (!s) return s;
-      const d = new Date(s.year, s.month + 1, 1);
-      return {
-        year: d.getFullYear(),
-        month: d.getMonth(),
-        grid: getMonthGrid(d.getFullYear(), d.getMonth()),
-      };
-    });
-  }
-
-  function handleDateSelect(dateISO: string) {
-    setFecha(dateISO);
-    setDatePickerVisible(false);
   }
 
   async function handleSubmit() {
@@ -165,7 +116,7 @@ export function QuickExpenseScreen(): React.JSX.Element {
           </View>
 
           <Pressable
-            onPress={openDatePicker}
+            onPress={() => setDatePickerVisible(true)}
             accessibilityRole="button"
             accessibilityLabel={`Cambiar fecha, actualmente ${formatDateLong(fecha)}${isToday(fecha) ? ' (hoy)' : ''}`}
             style={({ pressed }) => [
@@ -253,48 +204,16 @@ export function QuickExpenseScreen(): React.JSX.Element {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {datePickerVisible && datePickerState ? (
-        <Modal
-          visible
-          transparent
-          animationType="fade"
-          onRequestClose={() => setDatePickerVisible(false)}
-        >
-          <Pressable
-            style={[s.dateBackdrop, { backgroundColor: colors.overlay }]}
-            onPress={() => setDatePickerVisible(false)}
-          >
-            <Pressable
-              style={[s.dateSheet, { backgroundColor: colors.surface }]}
-              onPress={(e) => e.stopPropagation()}
-            >
-              <MonthCalendar
-                year={datePickerState.year}
-                month={datePickerState.month}
-                grid={datePickerState.grid}
-                dailyTotals={new Map()}
-                maxTotal={0}
-                selectedDateISO={fecha}
-                onPrevMonth={handleDatePrev}
-                onNextMonth={handleDateNext}
-                onSelectDay={handleDateSelect}
-              />
-              <Pressable
-                onPress={() => setDatePickerVisible(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Cerrar selector de fecha"
-                style={({ pressed }) => [
-                  s.closeButton,
-                  { backgroundColor: colors.surfaceAlt },
-                  pressed && s.pressed,
-                ]}
-              >
-                <Text style={[s.closeText, { color: colors.textPrimary }]}>Cerrar</Text>
-              </Pressable>
-            </Pressable>
-          </Pressable>
-        </Modal>
-      ) : null}
+      <DatePickerSheet
+        visible={datePickerVisible}
+        initialDate={fecha}
+        selectedDate={fecha}
+        onClose={() => setDatePickerVisible(false)}
+        onSelectDate={(dateISO) => {
+          setFecha(dateISO);
+          setDatePickerVisible(false);
+        }}
+      />
     </SafeAreaView>
   );
 }

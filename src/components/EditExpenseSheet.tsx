@@ -51,9 +51,7 @@ function buildPickerStateForDate(fechaISO: string): DatePickerState {
     month: d.getMonth(),
     grid: getMonthGrid(d.getFullYear(), d.getMonth()),
   };
-}
-
-export function EditExpenseSheet({
+}export function EditExpenseSheet({
   visible,
   expense,
   onClose,
