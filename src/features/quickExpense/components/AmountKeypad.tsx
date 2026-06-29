@@ -7,11 +7,17 @@ export interface AmountKeypadProps {
   onChange: (next: string) => void;
 }
 
-const KEYS: ReadonlyArray<ReadonlyArray<string>> = [
-  ['1', '2', '3'],
-  ['4', '5', '6'],
-  ['7', '8', '9'],
-  ['00', '0', '⌫'],
+// Bugfix 2026-06-26: el keypad no tenía botón "." (decimal), así que
+// era imposible ingresar montos fraccionados aunque el handler de
+// "." existía desde el inicio. Disposición 4×4 estilo calculadora:
+// "." en la posición natural (arriba a la derecha del dígito 6).
+// "00" se mueve a su propio renglón (atajo, se usa con menos
+// frecuencia). El handler de "⌫" con long-press → "C" se mantiene.
+const KEYS: ReadonlyArray<ReadonlyArray<string | null>> = [
+  ['1', '2', '3', '⌫'],
+  ['4', '5', '6', '.'],
+  ['7', '8', '9', '0'],
+  [null, '00', null, null],
 ];
 
 export function AmountKeypad({ value, onChange }: AmountKeypadProps): React.JSX.Element {
@@ -60,8 +66,13 @@ export function AmountKeypad({ value, onChange }: AmountKeypadProps): React.JSX.
     <View style={s.grid}>
       {KEYS.map((row, i) => (
         <View key={i} style={s.row}>
-          {row.map((k) => {
+          {row.map((k, j) => {
+            if (k === null) {
+              // Celda vacía (hueco de la rejilla 4×4 donde va el "00").
+              return <View key={`empty-${i}-${j}`} style={s.key} />;
+            }
             const isBackspace = k === '⌫';
+            const isDot = k === '.';
             const label = isBackspace && backspaceHeld ? 'C' : k;
             return (
               <Pressable
@@ -95,9 +106,11 @@ export function AmountKeypad({ value, onChange }: AmountKeypadProps): React.JSX.
                     ? backspaceHeld
                       ? 'Limpiar todo el monto'
                       : 'Borrar dígito; mantén presionado para limpiar todo'
-                    : k === '00'
-                      ? 'Agregar dos ceros'
-                      : `Dígito ${k}`
+                    : isDot
+                      ? 'Punto decimal'
+                      : k === '00'
+                        ? 'Agregar dos ceros'
+                        : `Dígito ${k}`
                 }
                 hitSlop={4}
                 style={({ pressed }) => [

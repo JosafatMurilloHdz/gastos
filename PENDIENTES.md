@@ -4906,6 +4906,8 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 | 2026-06-26 | `MEJ-020` | ✅ Completado | `buildSummary` exportada desde `BackupService`; `BackupSection` la importa. Eliminada la copia local de ~25 líneas. Fuente única de verdad. `npm run tsc` pasa. |
 | 2026-06-26 | `NEC-018` | ✅ Completado (Opción B) | AGENTS.md §3 actualizado: quitados placeholders `Button.tsx`/`TextField.tsx`/`Chip.tsx`; añadidos `EditExpenseSheet.tsx`/`PinConfirmModal.tsx` que existían pero no estaban listados. Sin impacto en código. `npm run tsc` pasa. |
 | 2026-06-26 | `NEC-019` | ✅ Completado (4/6 sheets) | Nuevo `Sheet.tsx` con el shell compartido. 4 sheets refactorizados (`ConfirmDeleteModal`, `TransferSheet`, `ResetConfirmSheet`, `RestoreConfirmSheet`); -64 líneas netas. `EditExpenseSheet` y `PinConfirmModal` quedan fuera (layouts muy distintos: Modal anidado, PinPad embebido). `npm run tsc` pasa. |
+| 2026-06-26 | `MEJ-021` | ✅ Completado | Nuevo `DatePickerSheet.tsx` (Modal + MonthCalendar + state interno). 3 screens refactorizados (`EditExpenseSheet`, `QuickExpenseScreen`, `HistoryScreen`); -211 líneas netas. Soporta `showHeatmap` opcional. `npm run tsc` pasa. |
+| 2026-06-26 | `BUGFIX-Keypad` | ✅ Completado | `AmountKeypad` sin botón "." decimal (era imposible ingresar montos fraccionados). Refactor a 4×4 estilo calculadora con `.` en posición natural. `00` en su propio renglón centrado. `accessibilityLabel="Punto decimal"`. `npm run tsc` pasa. |
 
 ---
 
