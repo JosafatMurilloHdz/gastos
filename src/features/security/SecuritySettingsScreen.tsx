@@ -18,6 +18,7 @@ import { Header } from '../../components/Header';
 import { ResetConfirmSheet } from '../../components/ResetConfirmSheet';
 import { PinConfirmModal } from '../../components/PinConfirmModal';
 import { BackupSection } from '../../components/BackupSection';
+import { SetInitialBalancesSheet } from '../../components/SetInitialBalancesSheet';
 import { PinDots } from '../lock/components/PinDots';
 import { PinPad } from '../lock/components/PinPad';
 import { useAppLock } from '../../hooks/useAppLock';
@@ -122,6 +123,7 @@ export function SecuritySettingsScreen(): React.JSX.Element {
   const [busyToggle, setBusyToggle] = useState(false);
   const [resetSheetVisible, setResetSheetVisible] = useState(false);
   const [pinConfirmVisible, setPinConfirmVisible] = useState(false);
+  const [initialBalancesSheetVisible, setInitialBalancesSheetVisible] = useState(false);
   // VUL-019: estado del modo inmersivo. Se lee al montar y se
   // actualiza cuando el usuario lo cambia.
   const [isImmersiveMode, setIsImmersiveMode] = useState(true);
@@ -454,6 +456,30 @@ export function SecuritySettingsScreen(): React.JSX.Element {
           <Text style={[s.chevron, { color: colors.danger }]}>›</Text>
         </Pressable>
 
+        <View style={s.section}>
+          <Text style={[s.sectionTitle, { color: colors.textSecondary }]}>Cuentas y Saldos Iniciales</Text>
+          <Text style={[s.sectionHint, { color: colors.textMuted }]}>
+            Configura el saldo inicial con el que comienzas en la aplicación sin generar registros de ingreso ni gasto.
+          </Text>
+        </View>
+
+        <Pressable
+          onPress={() => setInitialBalancesSheetVisible(true)}
+          style={({ pressed }) => [
+            s.actionRow,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+            pressed && s.pressed,
+          ]}
+        >
+          <View style={s.rowText}>
+            <Text style={[s.rowTitle, { color: colors.textPrimary }]}>Ajustar saldos iniciales</Text>
+            <Text style={[s.rowSubtitle, { color: colors.textMuted }]}>
+              Establece el saldo base de Efectivo, Débito, Crédito y Ahorro
+            </Text>
+          </View>
+          <Text style={[s.chevron, { color: colors.textMuted }]}>›</Text>
+        </Pressable>
+
         <BackupSection />
 
         <View style={s.section}>
@@ -479,6 +505,11 @@ export function SecuritySettingsScreen(): React.JSX.Element {
           visible={resetSheetVisible}
           onClose={() => setResetSheetVisible(false)}
           onConfirm={handleReset}
+        />
+
+        <SetInitialBalancesSheet
+          visible={initialBalancesSheetVisible}
+          onClose={() => setInitialBalancesSheetVisible(false)}
         />
 
         <PinConfirmModal

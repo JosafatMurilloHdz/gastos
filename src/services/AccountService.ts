@@ -121,4 +121,64 @@ export const AccountService = {
     const db = await getDatabase();
     return AccountsRepository.getAll(db);
   },
+
+  /**
+   * Permite establecer o ajustar el saldo directo de una cuenta sin
+   * registrar un depósito ni alterar los concentrados del historial.
+   */
+  async updateAccountBalanceDirect(
+    tipo: AccountType,
+    nuevoSaldo: number,
+  ): Promise<void> {
+    if (!Number.isFinite(nuevoSaldo)) {
+      throw new Error('El saldo debe ser un número válido');
+    }
+    if (nuevoSaldo < -1_000_000_000 || nuevoSaldo > 1_000_000_000) {
+      throw new Error('El saldo está fuera del rango permitido (±$1,000,000,000)');
+    }
+    if (tipo !== 'TARJETA_CREDITO' && nuevoSaldo < 0) {
+      throw new Error('El saldo no puede ser negativo para esta cuenta');
+    }
+
+    const db = await getDatabase();
+    db.withTransactionSync(() => {
+      const account = AccountsRepository.getByType(db, tipo);
+      if (!account) {
+        throw new Error(`No existe la cuenta ${tipo}`);
+      }
+      AccountsRepository.updateSaldo(db, tipo, nuevoSaldo);
+    });
+    notifyDataChanged();
+  },
+
+  /**
+   * Permite actualizar en lote los saldos iniciales de múltiples cuentas
+   * de forma atómica dentro de una única transacción SQL.
+   */
+  async setInitialBalancesBatch(
+    balances: Partial<Record<AccountType, number>>,
+  ): Promise<void> {
+    const db = await getDatabase();
+    db.withTransactionSync(() => {
+      for (const [tipoKey, nuevoSaldo] of Object.entries(balances)) {
+        const tipo = tipoKey as AccountType;
+        if (nuevoSaldo === undefined) continue;
+        if (!Number.isFinite(nuevoSaldo)) {
+          throw new Error(`El saldo de ${tipo} debe ser un número válido`);
+        }
+        if (nuevoSaldo < -1_000_000_000 || nuevoSaldo > 1_000_000_000) {
+          throw new Error(`El saldo de ${tipo} está fuera del rango permitido`);
+        }
+        if (tipo !== 'TARJETA_CREDITO' && nuevoSaldo < 0) {
+          throw new Error(`El saldo de ${tipo} no puede ser negativo`);
+        }
+        const account = AccountsRepository.getByType(db, tipo);
+        if (!account) {
+          throw new Error(`No existe la cuenta ${tipo}`);
+        }
+        AccountsRepository.updateSaldo(db, tipo, nuevoSaldo);
+      }
+    });
+    notifyDataChanged();
+  },
 };

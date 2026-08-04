@@ -129,6 +129,7 @@ gastos/
     │   ├── PlanSummaryCard.tsx
     │   ├── ResetConfirmSheet.tsx      # Palabra mágica "BORRAR"
     │   ├── RestoreConfirmSheet.tsx    # Palabra mágica "RESTAURAR"
+    │   ├── SetInitialBalancesSheet.tsx # Captura de saldos iniciales directos
     │   ├── Sheet.tsx                  # Shell genérico con KeyboardAvoidingView
     │   ├── SmallButton.tsx            # Botón compacto con variantes (default, ghost, danger)
     │   ├── SummaryCard.tsx
@@ -349,6 +350,12 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
   3. **No** se referencia desde `Gastos_Reales`: cambiar el catálogo nunca altera el historial.
   4. Iniciar **transacción**: restar al origen + sumar al destino + insertar transferencia.
   5. Si falla, `ROLLBACK` y propagar el error.
+- Al establecer o ajustar un **Saldo Inicial**:
+  1. Validar `nuevoSaldo` en el rango `[-1,000,000,000, 1,000,000,000]`. Para cuentas no crediticias (`EFECTIVO`, `TARJETA_DEBITO`, `AHORRO`), `nuevoSaldo >= 0`.
+  2. Para `TARJETA_CREDITO`, permitir saldos negativos (deuda acumulada) o positivos (saldo a favor).
+  3. Iniciar **transacción** (`AccountService.setInitialBalancesBatch` / `updateAccountBalanceDirect`): reescribe el saldo directamente mediante `AccountsRepository.updateSaldo`.
+  4. **No** inserta registros en la tabla `Depositos` ni `Gastos_Reales`. Garantiza que los concentrados e historial de ingresos/gastos no se contaminen.
+  5. Notifica cambios a toda la UI mediante `notifyDataChanged()`.
 - Nunca eliminar `Cuentas`; los saldos siempre pueden volver a 0.
 - Borrar un `Gasto_Real` debe revertir el saldo (transacción inversa).
   - **Implementación**: `ExpenseService.deleteExpense(id)` en `services/ExpenseService.ts` es el único entrypoint permitido. Ejecuta dentro de `withTransactionSync`: lee el gasto con `RealExpensesRepository.getById`, recupera la cuenta con `AccountsRepository.getByType`, llama `AccountsRepository.updateSaldo(cuentaTipo, saldo + monto)` (inverso al insert, que restaba) y finalmente `RealExpensesRepository.deleteById`.

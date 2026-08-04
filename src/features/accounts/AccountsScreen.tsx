@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Header } from '../../components/Header';
+import { SetInitialBalancesSheet } from '../../components/SetInitialBalancesSheet';
 import { AccountCard } from './components/AccountCard';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useTheme, radii, spacing, typography } from '../../theme';
@@ -23,6 +25,7 @@ export function AccountsScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
   const { accounts, refresh } = useAccounts();
+  const [initialBalancesSheetVisible, setInitialBalancesSheetVisible] = useState(false);
 
   const total = useMemo(
     () => accounts.reduce((sum, acc) => sum + acc.saldo, 0),
@@ -64,13 +67,45 @@ export function AccountsScreen(): React.JSX.Element {
           contentInsetAdjustmentBehavior="automatic"
         >
           <View style={[s.totalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[s.totalLabel, { color: colors.textSecondary }]}>Saldo total disponible</Text>
+            <View style={s.totalHeader}>
+              <Text style={[s.totalLabel, { color: colors.textSecondary }]}>Saldo total disponible</Text>
+              <Pressable
+                onPress={() => setInitialBalancesSheetVisible(true)}
+                style={({ pressed }) => [
+                  s.initialBtn,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                  pressed && s.pressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Establecer saldos iniciales"
+              >
+                <Text style={[s.initialBtnText, { color: colors.accent }]}>⚙ Saldo inicial</Text>
+              </Pressable>
+            </View>
             <Text style={[s.totalAmount, { color: colors.accent }]}>{formatCurrency(total)}</Text>
             <Text style={[s.totalHint, { color: colors.textMuted }]}>
               Solo puedes agregar saldo. Los gastos se descuentan automáticamente
               al registrarse.
             </Text>
           </View>
+
+          {accounts.every((a) => a.saldo === 0) ? (
+            <Pressable
+              onPress={() => setInitialBalancesSheetVisible(true)}
+              style={({ pressed }) => [
+                s.banner,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.accent },
+                pressed && s.pressed,
+              ]}
+            >
+              <Text style={[s.bannerTitle, { color: colors.accent }]}>
+                💡 Configura tus saldos iniciales
+              </Text>
+              <Text style={[s.bannerSubtitle, { color: colors.textSecondary }]}>
+                Ingresa el dinero con el que inicias en la app (Efectivo, Débito, Crédito, Ahorro) sin afectar tus estadísticas ni el historial.
+              </Text>
+            </Pressable>
+          ) : null}
 
           {accounts.length === 0 ? (
             <View style={s.empty}>
@@ -85,6 +120,14 @@ export function AccountsScreen(): React.JSX.Element {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <SetInitialBalancesSheet
+        visible={initialBalancesSheetVisible}
+        onClose={() => {
+          setInitialBalancesSheetVisible(false);
+          void refresh();
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -102,6 +145,37 @@ const s = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.xs,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  totalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  initialBtn: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  initialBtnText: {
+    ...typography.caption,
+    fontWeight: '700',
+  },
+  banner: {
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    gap: spacing.xs,
+  },
+  bannerTitle: {
+    ...typography.caption,
+    fontWeight: '700',
+  },
+  bannerSubtitle: {
+    ...typography.caption,
+  },
+  pressed: {
+    opacity: 0.8,
   },
   totalLabel: {
     ...typography.caption,
