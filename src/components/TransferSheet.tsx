@@ -56,10 +56,13 @@ export function TransferSheet({
     return <View />;
   }
 
+  const isRetiro = origenTipo === 'TARJETA_DEBITO' && destinoTipo === 'EFECTIVO';
+  const sheetTitle = isRetiro ? 'Retiro de efectivo' : `Transferir a ${ACCOUNT_LABELS[destinoTipo]}`;
+
   return (
     <Sheet visible={visible} onClose={onClose}>
       <Text style={[s.title, { color: colors.textPrimary }]}>
-        Transferir a {ACCOUNT_LABELS[destinoTipo]}
+        {sheetTitle}
       </Text>
       <Text style={[s.subtitle, { color: colors.textSecondary }]}>
         Desde {ACCOUNT_LABELS[origenTipo]}

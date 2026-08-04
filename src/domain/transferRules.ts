@@ -15,9 +15,9 @@ import type { AccountType } from '../types/models';
  * consultan este módulo. Si se agrega/modifica una regla, ambos
  * lados se enteran.
  *
- * Reglas (alineadas con la UI previa):
- * - EFECTIVO: no permite transferencias.
- * - TARJETA_DEBITO: → AHORRO ("Para ahorro"), → TARJETA_CREDITO ("Pagar crédito").
+ * Reglas:
+ * - EFECTIVO: no permite transferencias como origen.
+ * - TARJETA_DEBITO: → EFECTIVO ("Retiro"), → AHORRO ("Para ahorro"), → TARJETA_CREDITO ("Pagar crédito").
  * - TARJETA_CREDITO: no permite transferencias desde (origen).
  *   (Permite como destino: ej. desde débito se puede pagar el crédito.)
  * - AHORRO: → TARJETA_DEBITO ("Mover a débito").
@@ -34,6 +34,7 @@ export interface TransferRule {
 }
 
 export const TRANSFER_RULES: ReadonlyArray<TransferRule> = [
+  { from: 'TARJETA_DEBITO', to: 'EFECTIVO', label: 'Retiro' },
   { from: 'TARJETA_DEBITO', to: 'AHORRO', label: 'Para ahorro' },
   { from: 'TARJETA_DEBITO', to: 'TARJETA_CREDITO', label: 'Pagar crédito' },
   { from: 'AHORRO', to: 'TARJETA_DEBITO', label: 'Mover a débito' },

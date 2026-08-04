@@ -21,6 +21,7 @@ function getTransferConcept(
   movement: Extract<Movement, { type: 'TRANSFER' }>,
 ): string {
   if (movement.concepto) return movement.concepto;
+  if (movement.origenTipo === 'TARJETA_DEBITO' && movement.destinoTipo === 'EFECTIVO') return 'Retiro de efectivo';
   if (movement.destinoTipo === 'AHORRO') return 'Para el ahorro';
   if (movement.destinoTipo === 'TARJETA_CREDITO') return 'Pago de crédito';
   if (movement.origenTipo === 'AHORRO') return 'Desde ahorro';

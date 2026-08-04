@@ -286,7 +286,7 @@ Registro de dinero que **entra** a una cuenta (nómina, transferencias recibidas
 
 ### 4.6 Tabla `Transferencias`
 
-Movimientos de dinero **entre cuentas** (no son gastos ni ingresos, son reasignaciones internas). Casos: "Para el ahorro" (débito → ahorro), "Pago de crédito" (débito → crédito), "Desde ahorro" (ahorro → débito).
+Movimientos de dinero **entre cuentas** (no son gastos ni ingresos, son reasignaciones internas). Casos: "Retiro" (débito → efectivo), "Para el ahorro" (débito → ahorro), "Pago de crédito" (débito → crédito), "Desde ahorro" (ahorro → débito).
 
 | Columna        | Tipo | Restricciones                 | Descripción                  |
 | -------------- | ---- | ----------------------------- | ---------------------------- |
@@ -342,8 +342,8 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
   2. Verificar que la cuenta destino exista.
   3. Iniciar **transacción**: sumar al `Cuentas.saldo` + insertar depósito.
 - Al insertar una `Transferencia`:
-  1. Validar `monto > 0`, `origenTipo !== destinoTipo` y `origenTipo !== 'TARJETA_CREDITO'`.
-  2. Verificar `saldo >= monto` en el origen (no aplica a crédito como origen, pero está bloqueado por regla 1).
+  1. Validar `monto > 0` y que la combinación `origenTipo → destinoTipo` esté en `TRANSFER_RULES` (fuente única de verdad en `domain/transferRules.ts`). Combinaciones permitidas: Débito → Efectivo ("Retiro"), Débito → Ahorro ("Para ahorro"), Débito → Crédito ("Pagar crédito"), Ahorro → Débito ("Mover a débito").
+  2. Verificar `saldo >= monto` en el origen.
 - Al insertar o actualizar un `Catalogo_Concepto`:
   1. `nombre` debe ser único (case-insensitive tras `trim().toLowerCase()`).
   2. `monto_sugerido > 0`.
