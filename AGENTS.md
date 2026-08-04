@@ -46,13 +46,26 @@
 gastos/
 ├── AGENTS.md
 ├── app.json
+├── eas.json
 ├── package.json
 ├── tsconfig.json
 ├── babel.config.js
+├── index.ts
 ├── assets/
 │   ├── icon.png
 │   ├── splash.png
 │   └── adaptive-icon.png
+├── docs/
+│   └── SYNC_SESIONES.md
+├── patches/
+│   └── @react-native+gradle-plugin+0.85.3.patch
+├── plugins/
+│   └── withAndroidDisableBackup.js   # Plugin Expo config custom (allowBackup="false")
+├── scripts/
+│   ├── build-android.js             # Compilación local Gradle (assembleRelease)
+│   ├── prebuild-if-needed.js        # Prebuild idempotente con fingerprint SHA-256
+│   ├── sync-opencode-storage.ps1
+│   └── unsync-opencode-storage.ps1
 └── src/
     ├── app/
     │   └── App.tsx                  # Punto de entrada, providers y navegación
@@ -60,13 +73,14 @@ gastos/
     │   ├── tokens.ts                # Colores (light/dark), spacing, typography, radii
     │   ├── ThemeContext.tsx          # ThemeProvider + useTheme hook (persiste en SecureStore)
     │   └── index.ts
+    ├── domain/                      # Reglas de negocio puras
+    │   └── transferRules.ts         # Definición centralizada de reglas de transferencias
     ├── database/
     │   ├── connection.ts            # Singleton de expo-sqlite
-    │   ├── migrations.ts            # Esquema + migraciones versionadas
+    │   ├── migrations.ts            # Esquema + migraciones versionadas (v1 a v7)
     │   └── seed.ts                  # Datos iniciales (Efectivo, Débito, Crédito)
     ├── repositories/                # Capa de acceso a datos (única que toca SQL)
     │   ├── AccountsRepository.ts
-    │   ├── PlannedExpensesRepository.ts
     │   ├── RecurringPlansRepository.ts
     │   ├── RealExpensesRepository.ts
     │   ├── DepositsRepository.ts
@@ -76,46 +90,50 @@ gastos/
     │   └── BackupRepository.ts        # Lectura/escritura cross-table para export/import
     ├── services/                    # Lógica de negocio (combina repos + reglas)
     │   ├── AccountService.ts
+    │   ├── AuthService.ts            # PIN (PBKDF2-SHA256) + biometría + lockout (SecureStore)
+    │   ├── BackupService.ts          # Export/import de respaldos JSON v2 firmados HMAC-SHA256
+    │   ├── CatalogService.ts
+    │   ├── DataSync.ts              # Bus de invalidación debounced (notifyDataChanged)
     │   ├── ExpenseService.ts
     │   ├── HistoryService.ts
-    │   ├── CatalogService.ts
     │   ├── PlanningService.ts
-    │   ├── ResetService.ts
-    │   ├── BackupService.ts          # Export/import de respaldos JSON (FileSystem + Sharing + DocumentPicker)
-    │   ├── DailyComparisonService.ts
-    │   └── DataSync.ts              # Bus de invalidación (notifyDataChanged/subscribeDataChanged): cualquier mutación dispara refresh en todos los hooks
-    │   └── AuthService.ts            # PIN + biometría (SecureStore + LocalAuthentication)
+    │   └── ResetService.ts
     ├── hooks/                       # Hooks reutilizables de UI
     │   ├── useAccounts.ts
-    │   ├── useTodayExpenses.ts
-    │   ├── useMovements.ts
-    │   ├── useMovementsByRange.ts
-    │   ├── useMonthCalendar.ts
-    │   ├── useCatalog.ts
-    │   ├── usePlannedVsActual.ts
-    │   ├── useConceptSuggestions.ts
+    │   ├── useAppLock.tsx            # AuthProvider + estado de bloqueo (capa UI)
     │   ├── useBackup.ts              # Estado de export/import + loading/error
-    │   ├── useImmersiveMode.ts       # Modo inmersivo Android (oculta barra de navegación)
-    │   ├── useSheetSpring.ts         # Hook de Spring con rebote (overshoot) para Sheets
-    │   └── useAppLock.tsx            # AuthProvider + estado de bloqueo (capa UI)
+    │   ├── useCatalog.ts
+    │   ├── useConceptSuggestions.ts  # Autocompletado debounced (150ms)
+    │   ├── useDoubleBackToExit.ts    # Confirmación de salida con doble back
+    │   ├── useImmersiveMode.ts       # Modo inmersivo Android (debounced + toggle)
+    │   ├── useMonthCalendar.ts
+    │   ├── useMovementsByRange.ts
+    │   ├── usePlannedVsActual.ts
+    │   ├── useRecurringPlans.ts
+    │   ├── useResource.ts            # Factory genérico de suscripción a DataSync / focus
+    │   └── useSheetSpring.ts         # Hook de Spring con rebote (overshoot) para Sheets
     ├── components/                  # UI genérica reutilizable
-    │   ├── SmallButton.tsx            # Botón compacto con variantes (default, ghost, danger)
+    │   ├── BackupSection.tsx
+    │   ├── BarChart.tsx
+    │   ├── ComparisonRow.tsx          # Fila visual con barras planeado/real
+    │   ├── ConfirmDeleteModal.tsx
+    │   ├── DateNavigator.tsx
+    │   ├── DatePickerSheet.tsx        # DatePicker modal reutilizable (MonthCalendar)
+    │   ├── DayComparisonCard.tsx      # Tarjeta por día (variante barras/iconos)
+    │   ├── EditExpenseSheet.tsx       # Edición de gasto (Keypad + DatePicker + PaymentMethod)
     │   ├── FormField.tsx             # Input con label + error
     │   ├── Header.tsx
-    │   ├── PeriodSelector.tsx
-    │   ├── DateNavigator.tsx
-    │   ├── SummaryCard.tsx
-    │   ├── PlanSummaryCard.tsx
     │   ├── MonthCalendar.tsx
-    │   ├── BarChart.tsx
-    │   ├── TopConcepts.tsx
-    │   ├── ConfirmDeleteModal.tsx
+    │   ├── PeriodSelector.tsx
     │   ├── PinConfirmModal.tsx        # Confirmación con PIN (reusa PinPad)
-    │   ├── TransferSheet.tsx
+    │   ├── PlanSummaryCard.tsx
     │   ├── ResetConfirmSheet.tsx      # Palabra mágica "BORRAR"
     │   ├── RestoreConfirmSheet.tsx    # Palabra mágica "RESTAURAR"
-    │   ├── EditExpenseSheet.tsx       # Edición de gasto (reusa AmountKeypad + PaymentMethodToggle + MonthCalendar)
-    │   └── BackupSection.tsx
+    │   ├── Sheet.tsx                  # Shell genérico con KeyboardAvoidingView
+    │   ├── SmallButton.tsx            # Botón compacto con variantes (default, ghost, danger)
+    │   ├── SummaryCard.tsx
+    │   ├── TopConcepts.tsx
+    │   └── TransferSheet.tsx
     ├── features/                    # Pantallas/funcionalidades de negocio
     │   ├── quickExpense/
     │   │   ├── QuickExpenseScreen.tsx
@@ -131,17 +149,17 @@ gastos/
     │   │   ├── CatalogScreen.tsx
     │   │   └── components/CatalogItem.tsx
     │   ├── history/
-    │   │   └── HistoryScreen.tsx
+    │   │   ├── HistoryScreen.tsx
+    │   │   └── components/
+    │   │       ├── DaySummary.tsx
+    │   │       └── MovementItem.tsx
     │   ├── plannedExpenses/
     │   │   ├── PlannedExpensesScreen.tsx
     │   │   └── components/
-    │   │       ├── DayComparisonCard.tsx
     │   │       └── RecurringPlanForm.tsx
     │   ├── dailyComparison/
     │   │   ├── DailyComparisonScreen.tsx
-    │   │   └── components/
-    │   │       ├── ComparisonRow.tsx      # Fila visual con barras planeado/real
-    │   │       └── DayComparisonCard.tsx  # Tarjeta por día (envuelve N ComparisonRow)
+    │   │   └── index.ts
     │   ├── lock/                      # Overlay de bloqueo (PIN + biometría)
     │   │   ├── LockScreen.tsx
     │   │   ├── LockSetupGate.tsx
@@ -150,16 +168,20 @@ gastos/
     │   │       ├── PinDots.tsx
     │   │       ├── PinPad.tsx
     │   │       └── BiometricButton.tsx
-    │   └── security/                  # Pantalla "Ajustes" para PIN y biometría
+    │   └── security/                  # Pantalla "Ajustes" para PIN, biometría, backup, reset
     │       └── SecuritySettingsScreen.tsx
     ├── navigation/
-    │   └── RootNavigator.tsx          # Bottom-tabs + `SwipeContainer` (swipe lateral entre tabs vía PanResponder nativo; gateable desde `App.tsx`)
+    │   ├── RootNavigator.tsx          # Bottom-tabs + `SwipeContainer` (swipe lateral entre tabs)
+    │   └── types.ts
     ├── types/
+    │   ├── backup.ts                # Schemas Zod v2 + tipos de respaldo
     │   └── models.ts                # Tipos compartidos (Account, Expense, etc.)
     ├── utils/
-    │   ├── currency.ts
-    │   ├── date.ts
-    │   └── id.ts                    # Generador de IDs locales
+    │   ├── color.ts                 # hexToRgb con validación y fallback seguro
+    │   ├── crypto.ts                # constantTimeEqual para comparación segura de hashes
+    │   ├── currency.ts              # parseAmount (soporta comas/miles) + formatCurrency + classifyDelta
+    │   ├── date.ts                  # Helpers ISO-8601
+    │   └── id.ts                    # Generador de IDs locales (uuid v4)
     └── constants/
         └── index.ts
 ```
@@ -339,13 +361,18 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 
 > **No** es parte del esquema relacional: las credenciales viven en `expo-secure-store` (Keychain iOS / Keystore Android con respaldo hardware), **nunca** en SQLite.
 
-- **PIN** de longitud fija `PIN_LENGTH = 6` dígitos numéricos. Se almacena como `SHA-256(salt + ":" + pin)` con un `salt` aleatorio de 16 bytes generado una sola vez con `expo-crypto.getRandomBytesAsync`. El `salt` y el `hash` se guardan en `SecureStore` bajo `auth.pin.salt` y `auth.pin.hash`.
-- **Biometría**: `auth.biometric.enabled` (`"1"` / `"0"`) en `SecureStore`. La disponibilidad real del hardware se consulta con `expo-local-authentication.hasHardwareAsync()` + `isEnrolledAsync()` + `supportedAuthenticationTypesAsync()` y se cachea en el estado de `useAppLock`.
+- **PIN** de longitud fija `PIN_LENGTH = 6` dígitos numéricos. Se almacena como PBKDF2-SHA256 (600,000 iteraciones, OWASP 2023) con el formato `pbkdf2-600000$<saltB64>$<hashB64>`. También soporta formatos legacy `sha256$<saltHex>$<hashHex>` y hash raw de versiones previas (migración automática al cambiar o actualizar el PIN).
+- **Rate-limiting y Lockout del PIN (VUL-1, VUL-018)**: `MAX_PIN_ATTEMPTS = 5` fallos consecutivos. Al superarlo, se aplica un bloqueo progresivo (`LOCKOUT_DURATIONS_MS`: 30s, 1m, 5m, 30m).
+  - VUL-018: el lockout está anclado al timestamp del primer bloqueo (`auth.pin.firstLockout` en SecureStore) y se calcula con `cumulativeLockoutMs(attempts)`. Es resistente a manipulación del reloj del dispositivo (clock-skew/rewind).
+  - `PinLockedError` expone `remainingMs`. `LockScreen` y `PinConfirmModal` muestran un temporizador regresivo y deshabilitan la entrada hasta que expire.
+- **Biometría**: `auth.biometric.enabled` (`"1"` / `"0"`) en `SecureStore`. La disponibilidad real del hardware se consulta con `expo-local-authentication.hasHardwareAsync()` + `isEnrolledAsync()` + `supportedAuthenticationTypesAsync()` y se actualiza dinámicamente cada vez que la app vuelve a `active` (`AppState`).
+- **Modo inmersivo (VUL-019)**: oculta la barra de navegación del sistema en Android (`expo-navigation-bar`). Configurable por el usuario desde Ajustes (`app.ui.immersiveMode` en SecureStore), con debounce de 1s tras swipe y fallback seguro para evitar que la barra quede invisible permanentemente.
 - **Estados** del `useAppLock`: `loading` → `noPin` (forzar setup) → `locked`/`unlocked`. La transición `unlocked` → `locked` ocurre **únicamente** cuando `AppState` pasa a `background` (listener registrado en el `AuthProvider`).
   - **Decisión**: NO se bloquea en `'inactive'`. Ese estado es **transitorio** y se dispara por overlays del sistema que NO implican que la app dejó de ser el foco del usuario: file picker (`DocumentPicker`), share sheet (`Sharing`), central de notificaciones, llamada entrante, control center, etc. Si bloqueamos en `'inactive'`, cada export o import de respaldo obliga al usuario a re-autenticarse con Face ID + PIN, generando un ciclo confuso y rompiendo el flujo de restaurar/exportar (BUG-RESTORE-1: ciclo Face ID + file picker + RESTAURAR).
   - El único estado que indica "el usuario ya no está mirando la app" es `'background'`. En Android, abrir el file picker manda la app a `'background'` (actividad separada); en iOS, la manda a `'inactive'` mientras el sheet del sistema está encima. El nuevo comportamiento bloquea solo cuando el usuario cambia a otra app, bloquea el celular, o sale de la app desde el task switcher.
 - **`AuthProvider`** vive en `App.tsx` envolviendo `RootNavigator`. Cuando el estado es `locked`, `LockScreen` se renderiza como **overlay absoluto** encima del navigator para preservar el estado de navegación.
-- **Cambio / desactivación de PIN** desde `Ajustes` requiere re-ingresar el PIN actual; `AuthService.disableWithPin` verifica y luego borra `salt` + `hash` + flag de biometría.
+- **Confirmación con PIN (VUL-3)**: la acción destructiva "Borrar todos los datos" desde Ajustes exige re-ingresar el PIN vía `PinConfirmModal` antes de mostrar el sheet de confirmación. Si el usuario no tiene PIN configurado (`noPin`), el modal se omite.
+- **Cambio / desactivación de PIN** desde `Ajustes` requiere re-ingresar el PIN actual; `AuthService.disableWithPin` verifica y luego borra `salt` + `hash` + flag de biometría + contadores de lockout.
 - La **biometría no es método de recuperación**: si el usuario falla/cancela biometría debe poder usar el PIN. Por eso `disableDeviceFallback: true` en `LocalAuthentication.authenticateAsync` (no delegamos al passcode del sistema).
 - **Tema de colores**: el usuario puede elegir entre **9 presets nombrados** desde Ajustes: `light`, `dark`, `autoLightDark` (sigue el esquema del SO), `glass` (glassmorphism translúcido), `bubble` (esquinas muy redondas + sombras suaves), `neon` (cyberpunk neón), `pastel` (mascotas suaves), `forest` (verde bosque oscuro) y `mono` (monocromo). La preferencia se guarda en `SecureStore` bajo la clave `app.theme.preset`. `ThemeProvider` envuelve toda la app en `App.tsx` y expone `useTheme()` que retorna `{ preset, isDark, colors, effects, availablePresets, setPreset }`. Todos los componentes obtienen los colores dinámicos vía `useTheme()` en lugar de importar `colors` estáticos.
   - **Migración legacy**: si existe la clave antigua `app.theme.mode` (`system`/`light`/`dark`), el primer arranque la migra automáticamente a `app.theme.preset` mapeando `system`→`autoLightDark`, `light`→`light`, `dark`→`dark`. La clave legacy no se borra (best-effort) por si hay rollback.
@@ -356,11 +383,11 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 
 > **Propósito**: permitir al usuario sacar una copia de seguridad de su base SQLite a un archivo JSON, y restaurarla después (cambio de dispositivo, recuperación tras un error, mudanza de teléfono). **No** es parte del esquema relacional: el archivo vive en el sistema de archivos del usuario.
 
-- **Formato**: un único objeto JSON con la forma `BackupPayload` (ver `src/types/backup.ts`):
+- **Formato y Firma (VUL-009, VUL-010)**: un objeto JSON `BackupPayload` versión 2:
   ```
   {
-    schemaVersion: number,     // versión del esquema del respaldo (empieza en 1)
-    appVersion: string,        // "1.0.0" (de app.json)
+    schemaVersion: 2,          // CURRENT_BACKUP_VERSION = 2
+    appVersion: string,        // Versión real de app.json (vía Constants.expoConfig.version)
     appPlatform: 'android' | 'ios' | 'unknown',
     exportedAt: string,        // ISO-8601 UTC
     exportedAtDevice: string,  // timestamp local (YYYY-MM-DD HH:mm:ss)
@@ -373,15 +400,17 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
       transferencias: Transfer[],
       catalogoConceptos: CatalogoConcepto[],
       planesRecurrentes: PlanRecurrente[],
-    }
+    },
+    signature: string,         // HMAC-SHA256 del contenido firmada con clave aleatoria (auth.backup.signer)
   }
   ```
-- **Versionado**: `CURRENT_BACKUP_VERSION = 1` y `MIN_SUPPORTED_BACKUP_VERSION = 1` se exportan desde `src/types/backup.ts`. La importación valida que `schemaVersion` esté en el rango `[MIN, MAX]`. Si el archivo es de una versión futura o demasiado antiguo, se rechaza con un mensaje claro en español. Cuando se cambie el esquema del respaldo (nuevas tablas, columnas, renombres), se incrementa `CURRENT_BACKUP_VERSION`.
+- **Versionado y Firma**: `CURRENT_BACKUP_VERSION = 2` y `MIN_SUPPORTED_BACKUP_VERSION = 1`. Los respaldos v2 incluyen firma HMAC-SHA256 (`signature`). Al importar, si la firma no coincide o falta en v2 se rechaza. Los respaldos v1 (legacy) sin firma se aceptan por backward compatibility.
+- **Validación estricta (VUL-017, VUL-015)**: los esquemas Zod en `src/types/backup.ts` limitan la longitud máxima de todos los strings (IDs ≤ 36, conceptos ≤ 200, notas ≤ 500) y restringen los saldos al rango ±$1,000,000,000 (coincidiendo con la migración v7 de SQLite).
 - **Lo que NO se respalda**: PIN, flag de biometría, ni el tema de colores. Esos viven en `SecureStore` (Keychain/Keystore) y son estrictamente _del dispositivo actual_. Restaurar un respaldo en un teléfono nuevo no transfiere el PIN; el usuario deberá crear uno nuevo.
 - **Lo que SÍ se respalda**: **todo** el contenido de las 8 tablas operativas (Cuentas, Conceptos, Gastos_Reales, Gastos_Previstos, Depositos, Transferencias, Catalogo_Conceptos, Planes_Recurrentes).
 - **Exportar** (`BackupService.exportBackup`):
   1. Llama a `BackupRepository.exportAll(db)` que recorre las 8 tablas y devuelve los datos en el formato TS del modelo.
-  2. Empaqueta en `BackupPayload` con metadatos.
+  2. Empaqueta en `BackupPayload` con metadatos reales y genera la firma HMAC-SHA256.
   3. `JSON.stringify(..., null, 2)` para que sea legible si el usuario abre el archivo.
   4. Escribe a `Paths.cache/gastos-backup-YYYY-MM-DD.json` con `expo-file-system` (nueva API `File`).
   5. Abre la hoja de compartir del sistema con `expo-sharing` → el usuario decide dónde guardarlo (Drive, Gmail, USB, etc.). No se sube nada a ningún servidor de forma automática: es 100% offline-first.
@@ -438,11 +467,11 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 6. **Dependencias de desarrollo permitidas** (no se incluyen en el bundle):
    - `patch-package` — aplicación de parches sobre `node_modules` versionados en `patches/`. Se ejecuta automáticamente vía `postinstall` después de `npm install`. Ver §8.7.
 7. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
-6. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
-7. **Migraciones** versionadas en `database/migrations.ts` con `PRAGMA user_version`; nunca `DROP TABLE` en producción.
-8. **Tipado estricto.** `tsconfig.json` con `"strict": true`. Prohibido `any` salvo en bordes justificados y comentados.
-9. **Errores.** Capturar y propagar a la UI; nunca silenciar. Mostrar mensajes en español.
-10. **Pruebas mínimas** (Vitest o Jest) para `services/` y `repositories/`; no se requiere E2E online.
+8. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
+9. **Migraciones** versionadas en `database/migrations.ts` con `PRAGMA user_version`; nunca `DROP TABLE` en producción.
+10. **Tipado estricto.** `tsconfig.json` con `"strict": true`. Prohibido `any` salvo en bordes justificados y comentados.
+11. **Errores.** Capturar y propagar a la UI; nunca silenciar. Mostrar mensajes en español.
+12. **Pruebas mínimas** (Vitest o Jest) para `services/` y `repositories/`; no se requiere E2E online.
 
 ---
 
@@ -668,11 +697,11 @@ npm run build:android
 
 **Scripts disponibles:**
 
-| Script | Qué hace |
-|---|---|
-| `npm run prebuild:android` | Verifica fingerprint, corre prebuild solo si hay cambios |
+| Script                           | Qué hace                                                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `npm run prebuild:android`       | Verifica fingerprint, corre prebuild solo si hay cambios                                                    |
 | `npm run prebuild:android:force` | Ignora fingerprint, fuerza prebuild con `--clean` (útil si sospechas que el `android/` está desincronizado) |
-| `npm run build:android` | Pipeline completo: prebuild idempotente + `assembleRelease`. Es lo que usarás el 99% del tiempo |
+| `npm run build:android`          | Pipeline completo: prebuild idempotente + `assembleRelease`. Es lo que usarás el 99% del tiempo             |
 
 **Archivo de fingerprint:** `.prebuild-fingerprint` (en la raíz del proyecto, gitignored). Si lo borras manualmente, el próximo `prebuild:android` re-corre desde cero.
 
@@ -694,15 +723,15 @@ npm run build:android
 
 ### 8.5 Scripts de npm del build
 
-| Script | Qué hace |
-|---|---|
-| `npm start` | Metro (desarrollo con Expo Go) |
-| `npm run android` | Compila y arranca en emulador Android local |
-| `npm run tsc` | Verifica tipos |
-| `npm run apk` | EAS Build en la nube (perfil preview → APK) |
-| `npm run prebuild:android` | Genera/regenera la carpeta `android/` para build local (**idempotente**: ver §8.6) |
-| `npm run prebuild:android:force` | Fuerza el prebuild con `--clean` ignorando el fingerprint |
-| `npm run build:android` | Pipeline completo: prebuild idempotente + `assembleRelease` (ver §8.6) |
+| Script                           | Qué hace                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| `npm start`                      | Metro (desarrollo con Expo Go)                                                     |
+| `npm run android`                | Compila y arranca en emulador Android local                                        |
+| `npm run tsc`                    | Verifica tipos                                                                     |
+| `npm run apk`                    | EAS Build en la nube (perfil preview → APK)                                        |
+| `npm run prebuild:android`       | Genera/regenera la carpeta `android/` para build local (**idempotente**: ver §8.6) |
+| `npm run prebuild:android:force` | Fuerza el prebuild con `--clean` ignorando el fingerprint                          |
+| `npm run build:android`          | Pipeline completo: prebuild idempotente + `assembleRelease` (ver §8.6)             |
 
 > Toda adición, eliminación o cambio de nombre de un script debe reflejarse en el README "Scripts" (ver §7.4).
 
@@ -711,7 +740,7 @@ npm run build:android
 Algunos paquetes upstream — como `@react-native/gradle-plugin` en SDK 56 / RN 0.85.3 — declaran plugins en su `settings.gradle.kts` que son incompatibles con el Gradle que usa el wrapper del proyecto. El caso actual:
 
 - **Problema**: `@react-native/gradle-plugin/settings.gradle.kts` aplica `org.gradle.toolchains.foojay-resolver-convention:0.5.0`, que referencia estáticamente `org.gradle.jvm.toolchain.JvmVendorSpec.IBM_SEMERU`. Esa constante fue **removida** en Gradle 9.x (el wrapper usa 9.3.1, ver §8.1), por lo que el composite build aborta con `NoSuchFieldError: ... IBM_SEMERU`.
-- **Solución**: bumpear Foojay a `1.0.0` (cuyo changelog dice textualmente *"Removed direct references to deprecated JvmVendorSpec.IBM_SEMERU, to prepare for Gradle 9 compatibility"*) vía un patch versionado.
+- **Solución**: bumpear Foojay a `1.0.0` (cuyo changelog dice textualmente _"Removed direct references to deprecated JvmVendorSpec.IBM_SEMERU, to prepare for Gradle 9 compatibility"_) vía un patch versionado.
 - **Mecanismo**: `patch-package` + `postinstall`. Cada `npm install` reaplica automáticamente el patch.
 
 **Archivos involucrados:**

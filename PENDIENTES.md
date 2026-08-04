@@ -7,7 +7,7 @@
 >
 > **Regla vinculante:** al cerrar cualquier ítem de este documento, márcalo como
 > ✅ y agrega una entrada al **Changelog** al final con la fecha y el commit
->对应的. Si el cambio toca esquema de DB, dependencias, scripts, features
+> 对应的. Si el cambio toca esquema de DB, dependencias, scripts, features
 > visibles o reglas de negocio, actualiza también `AGENTS.md` y/o `README.md`
 > según corresponda (ver AGENTS.md §7).
 
@@ -35,43 +35,43 @@
 
 ### Convención de IDs
 
-| Prefijo | Categoría | Ejemplo |
-| --- | --- | --- |
-| `VUL-` | Vulnerabilidades de seguridad | `VUL-1` |
-| `BUG-` | Bugs y race conditions | `BUG-1` |
-| `NEC-` | Mejoras necesarias (debe hacerse pronto) | `NEC-1` |
-| `MEJ-` | Mejoras posibles (nice to have) | `MEJ-1` |
-| `UX1-` | UX/UI Tier 1 (quick win) | `UX1-1` |
-| `UX2-` | UX/UI Tier 2 (significativa) | `UX2-1` |
-| `UX3-` | UX/UI Tier 3 (diferenciador) | `UX3-1` |
-| `D-` | Diferido / Referencia (planes descartados o pospuestos) | `D-1` |
-| `NEW-` | Pendiente recién detectado, sin clasificar | `NEW-1` |
+| Prefijo | Categoría                                               | Ejemplo |
+| ------- | ------------------------------------------------------- | ------- |
+| `VUL-`  | Vulnerabilidades de seguridad                           | `VUL-1` |
+| `BUG-`  | Bugs y race conditions                                  | `BUG-1` |
+| `NEC-`  | Mejoras necesarias (debe hacerse pronto)                | `NEC-1` |
+| `MEJ-`  | Mejoras posibles (nice to have)                         | `MEJ-1` |
+| `UX1-`  | UX/UI Tier 1 (quick win)                                | `UX1-1` |
+| `UX2-`  | UX/UI Tier 2 (significativa)                            | `UX2-1` |
+| `UX3-`  | UX/UI Tier 3 (diferenciador)                            | `UX3-1` |
+| `D-`    | Diferido / Referencia (planes descartados o pospuestos) | `D-1`   |
+| `NEW-`  | Pendiente recién detectado, sin clasificar              | `NEW-1` |
 
 ### Convención de estados
 
-| Símbolo | Estado | Significado |
-| --- | --- | --- |
-| ⏳ | Pendiente | Aún no se empezó |
-| 🟡 | En progreso | Se está trabajando activamente |
-| ✅ | Completado | Listo y verificado |
-| ❌ | Descartado | Se evaluó y se rechazó (con razón) |
-| ⏸ | Pausado | Bloqueado por otra tarea o decisión pendiente |
+| Símbolo | Estado      | Significado                                   |
+| ------- | ----------- | --------------------------------------------- |
+| ⏳      | Pendiente   | Aún no se empezó                              |
+| 🟡      | En progreso | Se está trabajando activamente                |
+| ✅      | Completado  | Listo y verificado                            |
+| ❌      | Descartado  | Se evaluó y se rechazó (con razón)            |
+| ⏸       | Pausado     | Bloqueado por otra tarea o decisión pendiente |
 
 ### Convención de prioridades
 
-| Símbolo | Prioridad | Cuándo actuar |
-| --- | --- | --- |
-| 🔴 | Alta | Inmediato — bug que afecta datos/seguridad, o feature prometida rota |
-| 🟠 | Media | Próxima iteración — mejora con impacto real |
-| 🟢 | Baja | Cuando haya tiempo — nice to have |
+| Símbolo | Prioridad | Cuándo actuar                                                        |
+| ------- | --------- | -------------------------------------------------------------------- |
+| 🔴      | Alta      | Inmediato — bug que afecta datos/seguridad, o feature prometida rota |
+| 🟠      | Media     | Próxima iteración — mejora con impacto real                          |
+| 🟢      | Baja      | Cuando haya tiempo — nice to have                                    |
 
 ### Convención de impacto
 
-| Símbolo | Impacto | Criterio |
-| --- | --- | --- |
-| ⬆⬆⬆ | Alto | Cambia comportamiento central, cierra vulnerabilidad, ahorra >1 tap por uso |
-| ⬆⬆ | Medio | Mejora visible en flujo común, corrige fricción, polish importante |
-| ⬆ | Bajo | Detalle de pulido, mejora secundaria, accesibilidad, DX |
+| Símbolo | Impacto | Criterio                                                                    |
+| ------- | ------- | --------------------------------------------------------------------------- |
+| ⬆⬆⬆     | Alto    | Cambia comportamiento central, cierra vulnerabilidad, ahorra >1 tap por uso |
+| ⬆⬆      | Medio   | Mejora visible en flujo común, corrige fricción, polish importante          |
+| ⬆       | Bajo    | Detalle de pulido, mejora secundaria, accesibilidad, DX                     |
 
 ### Convención de esfuerzo
 
@@ -91,16 +91,16 @@
 
 ### Conteo por categoría
 
-| Categoría | Total | 🔴 Alta | 🟠 Media | 🟢 Baja | ⏸ Pausado |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Vulnerabilidades | 7 | 2 | 3 | 2 | 0 |
-| Bugs | 12 | 2 | 5 | 5 | 0 |
-| Mejoras necesarias | 14 | 4 | 8 | 2 | 0 |
-| Mejoras posibles | 17 | 0 | 9 | 8 | 0 |
-| UX/UI Tier 1 | 10 | 5 | 4 | 1 | 0 |
-| UX/UI Tier 2 | 10 | 1 | 8 | 1 | 0 |
-| UX/UI Tier 3 | 9 | 0 | 5 | 4 | 1 |
-| **TOTAL** | **79** | **14** | **42** | **22** | **1** |
+| Categoría          |  Total | 🔴 Alta | 🟠 Media | 🟢 Baja | ⏸ Pausado |
+| ------------------ | -----: | ------: | -------: | ------: | --------: |
+| Vulnerabilidades   |      7 |       2 |        3 |       2 |         0 |
+| Bugs               |     12 |       2 |        5 |       5 |         0 |
+| Mejoras necesarias |     14 |       4 |        8 |       2 |         0 |
+| Mejoras posibles   |     17 |       0 |        9 |       8 |         0 |
+| UX/UI Tier 1       |     10 |       5 |        4 |       1 |         0 |
+| UX/UI Tier 2       |     10 |       1 |        8 |       1 |         0 |
+| UX/UI Tier 3       |      9 |       0 |        5 |       4 |         1 |
+| **TOTAL**          | **79** |  **14** |   **42** |  **22** |     **1** |
 
 ---
 
@@ -265,9 +265,9 @@
 
 1. Envolver el fallback en un guard que loggee en dev:
    ```ts
-   if (typeof EventTarget === 'undefined') {
+   if (typeof EventTarget === "undefined") {
      if (__DEV__) {
-       console.warn('[DataSync] EventTarget no disponible; bus deshabilitado.');
+       console.warn("[DataSync] EventTarget no disponible; bus deshabilitado.");
      }
      // ... fallback no-op
    }
@@ -299,7 +299,7 @@
 
 1. Cambiar la firma para distinguir 3 estados:
    ```ts
-   type PinState = 'absent' | 'inconsistent' | 'present';
+   type PinState = "absent" | "inconsistent" | "present";
    async function getPinState(): Promise<PinState>;
    ```
 2. Si solo hay uno de los dos: log + retornar `'inconsistent'`.
@@ -585,8 +585,8 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 1. Agregar un `useEffect` adicional que escuche `AppState` y re-invoca `getBiometricCapability` cuando vuelve a `'active'`:
    ```ts
    useEffect(() => {
-     const sub = AppState.addEventListener('change', (next) => {
-       if (next === 'active') {
+     const sub = AppState.addEventListener("change", (next) => {
+       if (next === "active") {
          AuthService.getBiometricCapability().then(setBiometric);
        }
      });
@@ -880,7 +880,8 @@ Cambiar `"expo-sqlite": "~56.0.5"` a `"expo-sqlite": "56.0.4"` (versión exacta,
 - **Esfuerzo:** 10 min
 - **Impacto:** ⬆
 
-**Problema:**  
+**Problema:**
+
 - `useMovements` (`src/hooks/useMovements.ts`) no se importa en ninguna parte del código. Hook huérfano.
 - `useTodayExpenses` se invoca en `QuickExpenseScreen` pero su array no se usa. (Cubierto también por BUG-3.)
 
@@ -1836,20 +1837,20 @@ Tipear $1,000 requiere 4 taps (1, 0, 0, 0). El keypad no tiene tecla "00".
 1. Modificar la matriz `KEYS` en `AmountKeypad.tsx`:
    ```ts
    const KEYS: ReadonlyArray<ReadonlyArray<string>> = [
-     ['1', '2', '3'],
-     ['4', '5', '6'],
-     ['7', '8', '9'],
-     ['00', '0', '⌫'],
+     ["1", "2", "3"],
+     ["4", "5", "6"],
+     ["7", "8", "9"],
+     ["00", "0", "⌫"],
    ];
    ```
 2. Manejar el caso especial en `handleKey`:
    ```ts
-   if (key === '00') {
-     if (value === '' || value === '0') return;
-     if (value.includes('.')) {
-       const [int, dec] = value.split('.');
+   if (key === "00") {
+     if (value === "" || value === "0") return;
+     if (value.includes(".")) {
+       const [int, dec] = value.split(".");
        if (dec && dec.length >= 2) return;
-       onChange(`${int}00.${dec || ''}`);
+       onChange(`${int}00.${dec || ""}`);
      } else {
        onChange(`${value}00`);
      }
@@ -2208,7 +2209,7 @@ La barra se clampea a 100% aunque el valor real sea 200%. Engañoso.
 
 1. En `PlanSummaryCard.tsx`, cambiar el width:
    ```ts
-   width: `${Math.min(usage, 100)}%`
+   width: `${Math.min(usage, 100)}%`;
    ```
    por:
    ```ts
@@ -2553,9 +2554,9 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 ### NEW-1 — [_plantilla para nuevos ítems_]
 
 - **Estado:** ⏳ Pendiente
-- **Prioridad:** _
-- **Esfuerzo:** _
-- **Impacto:** _
+- **Prioridad:** \_
+- **Esfuerzo:** \_
+- **Impacto:** \_
 
 **Problema:**  
 [Descripción]
@@ -2569,7 +2570,7 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 **Criterios de aceptación:**
 
-- ☐ _
+- ☐ \_
 
 ---
 
@@ -2577,8 +2578,9 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 > **Origen:** Auditoría completa del proyecto realizada el 26 de junio de 2026,
 > cruzando 3 exploraciones paralelas (seguridad, lógica de negocio, arquitectura)
-> + validación directa en código fuente. **Todos los hallazgos son NUEVOS** — no
-> estaban previamente documentados.
+>
+> - validación directa en código fuente. **Todos los hallazgos son NUEVOS** — no
+>   estaban previamente documentados.
 >
 > **Convención:** esta sección usa los IDs `VUL-N`, `BUG-N`, `NEC-N`, `MEJ-N`,
 > `UX1/2/3-N` que continúan la numeración de las secciones 1-7 (no se mezclan
@@ -2589,16 +2591,16 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 
 ### 9.0 Resumen
 
-| Categoría | Total | 🔴 Alta | 🟠 Media | 🟢 Baja |
-| --- | ---: | ---: | ---: | ---: |
-| VUL-008 a VUL-035 (Vulnerabilidades) | 28 | 7 | 15 | 6 |
-| BUG-014 a BUG-028 (Bugs) | 15 → 10 pendientes (5 ✅) | 3 (de 4) | 8 | 3 |
-| NEC-015 a NEC-020 (Arquitectura) | 6 | 1 | 4 | 1 |
-| MEJ-018 a MEJ-029 (Refactor/DRY) | 12 | 0 | 4 | 8 |
-| UX1-011 a UX1-013 (UX quick wins) | 3 | 0 | 2 | 1 |
-| UX2-011 a UX2-014 (UX significativas) | 4 | 0 | 2 | 2 |
-| UX3-009 a UX3-013 (UX diferenciadoras) | 5 | 0 | 1 | 4 |
-| **TOTAL** | **70** | **12** | **35** | **23** |
+| Categoría                              |                     Total |  🔴 Alta | 🟠 Media | 🟢 Baja |
+| -------------------------------------- | ------------------------: | -------: | -------: | ------: |
+| VUL-008 a VUL-035 (Vulnerabilidades)   |                        28 |        7 |       15 |       6 |
+| BUG-014 a BUG-028 (Bugs)               | 15 → 10 pendientes (5 ✅) | 3 (de 4) |        8 |       3 |
+| NEC-015 a NEC-020 (Arquitectura)       |                         6 |        1 |        4 |       1 |
+| MEJ-018 a MEJ-029 (Refactor/DRY)       |                        12 |        0 |        4 |       8 |
+| UX1-011 a UX1-013 (UX quick wins)      |                         3 |        0 |        2 |       1 |
+| UX2-011 a UX2-014 (UX significativas)  |                         4 |        0 |        2 |       2 |
+| UX3-009 a UX3-013 (UX diferenciadoras) |                         5 |        0 |        1 |       4 |
+| **TOTAL**                              |                    **70** |   **12** |   **35** |  **23** |
 
 ---
 
@@ -2621,21 +2623,25 @@ Quick expense requiere varios pasos. Un widget sería 1 toque.
 PBKDF2-SHA256 con 600,000 iteraciones (OWASP 2023 Password Storage Cheat Sheet). Implementado con `react-native-quick-crypto@^1.1.5` (binding nativo a OpenSSL).
 
 **Formato del hash en SecureStore** (`KEY_PIN_HASH`):
+
 - Nuevo: `pbkdf2-600000$<saltB64>$<hashB64>` (salt y hash concatenados en base64).
 - Legacy (pre-VUL-008): `sha256$<saltHex>$<hashHex>` o hash hex raw con `KEY_PIN_SALT` separado.
 
 **`verifyPin` (3 ramas):**
+
 1. Prefijo `pbkdf2-` → PBKDF2 con iter leídas del campo.
 2. Prefijo `sha256$` → SHA-256 con salt+hash del prefijo.
 3. Hash raw (sin prefijo) → SHA-256 con `KEY_PIN_SALT` separado.
 4. **Migración silenciosa**: el próximo `setPin`/`changePin`/`disableWithPin` borra `KEY_PIN_SALT` y empieza a usar el formato nuevo.
 
 **Verificación:**
+
 - `npm run tsc` pasa.
 - 600k iter en hardware medio: ~100ms por hash (vs <1ms SHA-256).
 - Reduce cracking offline de ~10⁹/s (GPU SHA-256) a ~1666/s.
 
 **Criterios de aceptación:**
+
 - ☑ `hashPin` usa PBKDF2 (SHA-256, 600k iter) en vez de SHA-256 simple.
 - ☑ El hash tarda >100ms en hardware medio (target OWASP).
 - ☑ Backward compat: si hay un hash legacy, se re-autentica con el método viejo y se migra silenciosamente al nuevo en el siguiente cambio de PIN.
@@ -2660,6 +2666,7 @@ PBKDF2-SHA256 con 600,000 iteraciones (OWASP 2023 Password Storage Cheat Sheet).
 HMAC-SHA256 sobre el payload (excluyendo el campo `signature`) con clave aleatoria de 32 bytes guardada en SecureStore bajo `auth.backup.signer`.
 
 **Cambios:**
+
 - `CURRENT_BACKUP_VERSION` bumpeado a 2.
 - `BackupPayload.signature?: string` agregado (opcional para backward compat con v1).
 - `backupSchema` actualizado con `signature: z.string().regex(/^[0-9a-f]{64}$/u).optional()`.
@@ -2667,6 +2674,7 @@ HMAC-SHA256 sobre el payload (excluyendo el campo `signature`) con clave aleator
 - `pickBackupFile` valida la firma cuando `schemaVersion === 2`; acepta v1 sin firma (legacy).
 
 **Comportamiento:**
+
 - v2 con firma válida → aceptado.
 - v2 con firma inválida → rechazado con error claro en español.
 - v2 sin firma → rechazado (corrupto/manipulado).
@@ -2675,6 +2683,7 @@ HMAC-SHA256 sobre el payload (excluyendo el campo `signature`) con clave aleator
 **Decisión Opción B:** clave dedicada en SecureStore sobrevive a "Borrar todos los datos" (que NO limpia SecureStore). Se pierde solo con "Borrar todo (incluye PIN y biometría)" (VUL-033). Justificación: la clave NO depende del hash del PIN (como proponía opción A), por lo que un cambio de PIN no invalida respaldos previos. La pérdida accidental con "Borrar todo incluyendo PIN" es aceptable porque ese flujo ya es destructivo extremo y el usuario lo confirma con palabra mágica.
 
 **Criterios de aceptación:**
+
 - ☑ `BackupPayload` incluye campo `signature: string` (opcional).
 - ☑ En export: `signature = HMAC-SHA256(canonicalJson(payload), hmacKey)` con clave de 32 bytes en SecureStore.
 - ☑ En import: si la firma no coincide, rechazar con error claro.
@@ -2702,10 +2711,12 @@ HMAC-SHA256 sobre el payload (excluyendo el campo `signature`) con clave aleator
 - `appVersion: '1.0.0'` reemplazado por `appVersion: appVersion()` en el payload de export.
 
 **Verificación:**
+
 - `npm run tsc` pasa.
 - Cuando la app se actualice a 1.1.0+, los nuevos respaldos reflejarán la versión real.
 
 **Criterios de aceptación:**
+
 - ☑ `appVersion` se lee de `expo-constants`.
 - ☑ `RestoreConfirmSheet` (en `src/components/RestoreConfirmSheet.tsx`) ya muestra el `appVersion` del payload (vía `buildSummary`), por lo que automáticamente mostrará el valor real.
 
@@ -2724,6 +2735,7 @@ HMAC-SHA256 sobre el payload (excluyendo el campo `signature`) con clave aleator
 **Solución:** Agregar `AppState` listener que limpie los refs en `'background'|'inactive'`. Alternativa más estricta: re-prompt del PIN actual en el paso 3 (confirmación).
 
 **Criterios de aceptación:**
+
 - ☐ En `SecuritySettingsScreen`, `useEffect` con `AppState.addEventListener('change', ...)` limpia `storedCurrentPinRef` y `storedNewPinRef` al pasar a background/inactive.
 - ☐ Si el usuario vuelve del background, los refs están vacíos y debe re-tipear.
 
@@ -2749,6 +2761,7 @@ La auditoría propuso agregar `expo-build-properties` con `android.allowBackup: 
 **Solución implementada:**
 
 Plugin custom en `plugins/withAndroidDisableBackup.js` que:
+
 - Usa `withAndroidManifest` de `expo/config-plugins`.
 - Setea `attrs['android:allowBackup'] = 'false'`.
 - Asigna `undefined` a `attrs['android:fullBackupContent']` y `attrs['android:dataExtractionRules']` (xml2js, que usa Expo internamente, tiene comportamiento inconsistente con `delete`; la asignación a `undefined` sí se refleja en la serialización).
@@ -2757,6 +2770,7 @@ Plugin custom en `plugins/withAndroidDisableBackup.js` que:
 **Riesgo aceptado:** la migración del Keystore entre dispositivos vía Android Auto Backup queda deshabilitada. Para esta app (offline-first, datos locales), el riesgo de filtración de datos financieros via `adb backup` es mucho mayor que el beneficio de la migración automática de SecureStore. Si en el futuro se quiere restaurar esa capacidad, ver VUL-012 opción 2 (custom backup rules).
 
 **Criterios de aceptación:**
+
 - ☑ Decisión documentada (opción 1).
 - ☑ Tras `npm run prebuild:android`, `AndroidManifest.xml` tiene `allowBackup="false"` y NO expone la DB vía `adb backup`.
 - ☑ `npm run tsc` pasa.
@@ -2778,6 +2792,7 @@ Plugin custom en `plugins/withAndroidDisableBackup.js` que:
 **Solución implementada:**
 
 Configuración de `expo-build-properties` con:
+
 - `android.enableMinifyInReleaseBuilds: true` — activa R8/ProGuard en builds de release.
 - `android.enableShrinkResourcesInReleaseBuilds: true` — elimina recursos no usados.
 - `android.extraProguardRules` — keep rules defensivas para clases JSI/JNI/Bridge que R8 no debe tocar:
@@ -2790,6 +2805,7 @@ Configuración de `expo-build-properties` con:
   ```
 
 **Verificación:**
+
 - `npm run prebuild:android:force` exitoso.
 - `gradlew assembleRelease`: `BUILD SUCCESSFUL in 5m 57s`.
 - `minifyReleaseWithR8` y `convertShrunkResourcesToBinaryRelease` ejecutados.
@@ -2798,6 +2814,7 @@ Configuración de `expo-build-properties` con:
 - R8 compiler_version: `8.12.14`.
 
 **Criterios de aceptación:**
+
 - ☑ `apktool d app-release.apk` muestra nombres ofuscados en lugar de `AuthService`/`verifyPin`/etc. (verificado vía mapping.txt: las clases internas de la app están renombradas).
 
 ---
@@ -2815,6 +2832,7 @@ Configuración de `expo-build-properties` con:
 **Solución:** Agregar `isTrivialPin(pin)` que rechace: PINs en deny-list de los 100 más comunes, todos los dígitos iguales, secuencias ascendentes/descendentes.
 
 **Criterios de aceptación:**
+
 - ☐ `setPin('111111')` lanza error "PIN demasiado débil".
 - ☐ `setPin('123456')` lanza error.
 - ☐ `setPin('987654')` lanza error.
@@ -2839,15 +2857,18 @@ Configuración de `expo-build-properties` con:
 (a) **Migración v7** en `migrations.ts` que recrea `Cuentas` con `CHECK (saldo >= -1000000000 AND saldo <= 1000000000)`. SQLite no soporta `ALTER TABLE ADD CONSTRAINT`, así que se recrea la tabla. Usa `PRAGMA foreign_keys = OFF/ON` para el rebuild (Cuentas es referenciada por `Gastos_Reales`, `Depositos`, `Transferencias`).
 
 (b) **Zod** con rango explícito:
+
 - Constantes `SALDO_MIN = -1_000_000_000` y `SALDO_MAX = 1_000_000_000` (DRY, alineadas con el CHECK del schema).
 - `saldo: z.number().finite().min(SALDO_MIN).max(SALDO_MAX)`.
 - `.refine()` cruzado: `saldo < 0` solo permitido en `TARJETA_CREDITO` (representa deuda).
 
 **Verificación:**
+
 - Rango aplicado: ±$1,000,000,000 (generoso para finanzas personales).
 - Mensajes de error en español vía `message` del `.refine()`.
 
 **Criterios de aceptación:**
+
 - ☑ Migración v7 aplicada (cambio commiteado; se aplicará al primer `getDatabase()` de cada dispositivo en la próxima actualización).
 - ☑ `INSERT INTO Cuentas (..., saldo) VALUES (..., 1e15)` falla con error CHECK de SQLite (constraint failed: saldo >= -1000000000).
 - ☑ Restaurar backup con `saldo: -1e15` para `EFECTIVO` se rechaza con error en español.
@@ -2868,6 +2889,7 @@ Configuración de `expo-build-properties` con:
 **Solución:** No resetear lockout en `unlockWithBiometric`. El lockout se limpia solo con PIN correcto.
 
 **Criterios de aceptación:**
+
 - ☐ `unlockWithBiometric` no llama `resetLockoutState`.
 - ☐ Tras 5 PINs fallidos + biometría exitosa, el siguiente intento de PIN sigue sujeto al lockout previo (no se "olvidó").
 
@@ -2887,6 +2909,7 @@ Configuración de `expo-build-properties` con:
 **Solución implementada:**
 
 Constantes `MAX_*` (DRY) y `.max()` aplicado a todos los strings:
+
 - `MAX_ID = 36` (UUID v4)
 - `MAX_TIMESTAMP = 30` (ISO-8601)
 - `MAX_CONCEPTO = 200`
@@ -2898,6 +2921,7 @@ Constantes `MAX_*` (DRY) y `.max()` aplicado a todos los strings:
 Cubre los 8 schemas: `accountSchema`, `conceptSchema`, `realExpenseSchema`, `plannedSchema`, `depositSchema`, `transferSchema`, `catalogoSchema`, `planRecurrenteSchema`.
 
 **Criterios de aceptación:**
+
 - ☑ Restaurar backup con `concepto: 'X'.repeat(100000)` se rechaza con error claro: "String must contain at most 200 character(s)".
 - ☐ Los límites están documentados en AGENTS.md §4. (a hacer al cierre del ciclo, si es relevante)
 
@@ -2919,6 +2943,7 @@ Cubre los 8 schemas: `accountSchema`, `conceptSchema`, `realExpenseSchema`, `pla
 Reemplazado `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto) por `KEY_PIN_FIRST_LOCKOUT` (timestamp del PRIMER lockout). La duración del lockout actual se calcula dinámicamente en `getLockoutState` con la fórmula `cumulativeLockoutMs(attempts) = sum(LOCKOUT_DURATIONS_MS[0..attempts-MAX])`. La comparación final es `Date.now() - firstLockout < cumulative`, con `Math.max(0, ...)` para tolerar rewinds.
 
 **Defensa:**
+
 - **Rewind** (clock → T0-1 día): `elapsed = -1 día`. `remainingMs = max(0, cumulative - (-1 día)) = cumulative + 1 día`. **Sigue bloqueado** ✓
 - **Advance** (clock → T0+1 día): `elapsed = 1 día`. `remainingMs = 0`. **Desbloqueado antes de tiempo** (atenuante: no expone datos, solo relaja el rate-limit).
 - **Rewind + Advance**: el anchor `firstLockout` no se actualiza en lockouts posteriores, así que combinaciones no ayudan.
@@ -2926,10 +2951,12 @@ Reemplazado `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto) por `KEY_PIN_FIRST_LOCKO
 **Backward compat:** si el usuario tiene `KEY_PIN_LOCKED_UNTIL` activo (lockout pre-VUL-018) y no `KEY_PIN_FIRST_LOCKOUT`, derivamos `firstLockout = legacyLockedUntil - cumulative` para mantener el tiempo restante.
 
 **Casos edge:**
+
 - `attempts > MAX` sin `firstLockout`: tratado como locked por `cumulative` segundos (defensa contra corrupción de estado).
 - Rewind: `Math.max(0, cumulative - elapsed)` con elapsed negativo → suma cumulative en lugar de restar.
 
 **Criterios de aceptación:**
+
 - ☑ Cambiar la hora del sistema no bypasea el lockout (rewind defendido, advance atenúa).
 
 ---
@@ -2958,6 +2985,7 @@ Reemplazado `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto) por `KEY_PIN_FIRST_LOCKO
    - Si el setting está desactivado, el hook se vuelve no-op y la barra queda siempre visible (defensa contra barra invisible persistente).
 
 **Criterios de aceptación:**
+
 - ☑ Tras swipe, barra visible ≥1s antes de re-ocultar (`VISIBLE_GRACE_MS = 1_000`).
 - ☑ Si primer cleanup falla, segundo con delay (100ms) lo recupera.
 - ☑ Toggle en SecuritySettingsScreen para desactivar.
@@ -2978,6 +3006,7 @@ Reemplazado `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto) por `KEY_PIN_FIRST_LOCKO
 **Decisión:** palabra mágica `RESTAURAR` (opción 1 de la auditoría), consistente con el patrón `BORRAR` de `ResetConfirmSheet`.
 
 Justificación:
+
 1. Consistencia con el patrón destructivo existente.
 2. Menor fricción que un PIN de 6 dígitos (un usuario legítimo que viene de exportar desde otro dispositivo puede no recordar el PIN).
 3. El gate es para evitar taps accidentales, no para defender contra un atacante con acceso al dispositivo desbloqueado (que ya pasó la barrera de biometría/PIN al abrir la app).
@@ -2990,6 +3019,7 @@ Justificación:
 - `autoCapitalize="characters"`, `autoCorrect={false}`, `spellCheck={false}`, `autoComplete="off"` para forzar mayúsculas exactas.
 
 **Criterios de aceptación:**
+
 - ☑ Decisión explícita (palabra mágica vs. PIN): palabra mágica `RESTAURAR`. Documentada en AGENTS.md §4.11.
 - ☑ `npm run tsc` pasa sin errores.
 
@@ -3008,6 +3038,7 @@ Justificación:
 **Solución:** Usar `expo-root-detection` o custom check (`/system/xbin/su`). No bloquear la app, sí mostrar warning en Ajustes y aplicar rate-limit más estricto.
 
 **Criterios de aceptación:**
+
 - ☐ App en dispositivo rooteado muestra warning en SecuritySettingsScreen.
 - ☐ Si se detecta root, el rate-limit del PIN se duplica (más conservador).
 
@@ -3026,6 +3057,7 @@ Justificación:
 **Solución:** `try { ... } finally { try { new File(uri).delete() } catch {} }` en `shareBackup`. Idem para `pickBackupFile` con `copyToCacheDirectory: true`.
 
 **Criterios de aceptación:**
+
 - ☐ Tras share/restore, el cache no contiene `gastos-backup-*.json`.
 
 ---
@@ -3043,6 +3075,7 @@ Justificación:
 **Solución:** Verificar `asset.size` antes de leer. Rechazar si > 50 MB con error claro.
 
 **Criterios de aceptación:**
+
 - ☐ Archivo > 50 MB se rechaza con "El archivo es demasiado grande (X MB > 50 MB)".
 
 ---
@@ -3060,6 +3093,7 @@ Justificación:
 **Solución:** Solo resetear cuando el usuario interactúa explícitamente (tap en el botón biométrico), no en `AppState`.
 
 **Criterios de aceptación:**
+
 - ☐ App en lock → swipe a notificaciones → return → no dispara biometría automáticamente.
 
 ---
@@ -3077,6 +3111,7 @@ Justificación:
 **Solución:** Mover el counter a una tabla `auth_state` con `UPDATE ... SET attempts = attempts + 1` atómico.
 
 **Criterios de aceptación:**
+
 - ☐ `auth_state.attempts` se actualiza atómicamente vía SQL.
 - ☐ 10 `verifyPin('000000')` concurrentes terminan con `attempts === 10`.
 
@@ -3095,6 +3130,7 @@ Justificación:
 **Solución:** `db.execSync('PRAGMA secure_delete = ON;')` después de abrir la DB.
 
 **Criterios de aceptación:**
+
 - ☐ DB abierta con `secure_delete = ON`.
 - ☐ Reset + `strings gastos.db | grep <monto>` retorna vacío.
 
@@ -3113,6 +3149,7 @@ Justificación:
 **Solución:** Mantener el early return pero añadir `if (__DEV__ && a.length !== 64) throw new Error('constantTimeEqual: se esperaba hash SHA-256 de 64 chars')`.
 
 **Criterios de aceptación:**
+
 - ☐ En dev, longitudes != 64 lanzan error.
 - ☐ En producción, comportamiento idéntico.
 
@@ -3131,6 +3168,7 @@ Justificación:
 **Solución:** Requerir `PinConfirmModal` para gastos > cierto umbral (ej. > 10% del saldo total de la cuenta) o para todos los gastos (decisión de UX).
 
 **Criterios de aceptación:**
+
 - ☐ Decisión documentada (PIN para todos / solo para grandes).
 - ☐ Si se implementa, el modal se abre antes de `Alert.alert` de confirmación.
 
@@ -3149,6 +3187,7 @@ Justificación:
 **Solución:** En el flujo de cambio de PIN, ofrecer toggle "Invalidar biometría actual" (default: mantener).
 
 **Criterios de aceptación:**
+
 - ☐ En el sheet de cambio de PIN, hay un Switch opcional "Invalidar biometría".
 - ☐ Si está activo, se limpia `auth.biometric.enabled` y el próximo `useAppLock` lo refleja.
 
@@ -3167,6 +3206,7 @@ Justificación:
 **Solución:** Distinguir entre `error === 'user_cancel' | 'user_fallback' | 'system_cancel'` (normal → return false) y otros (log + exponer al provider).
 
 **Criterios de aceptación:**
+
 - ☐ En el provider, distinguir `biometricError: string | null` vs. `biometricUnavailable: boolean`.
 
 ---
@@ -3193,19 +3233,23 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 3. **Plugin custom con `tools:node="remove"`: probaría si se aplica antes del merger.** No implementado.
 
 **Decisión:** descartado. Justificación:
+
 - 🟢 Prioridad baja (cosmético, no afecta seguridad ni funcionalidad).
 - El permiso es inofensivo en Android moderno (deprecated, ignorado por OEMs, Google Play no lo flaggea).
 - Removerlo requeriría una solución invasiva (modificar `android/app/build.gradle` con `manifestPlaceholders` + un placeholder en `app/build.gradle`) que añade complejidad por un beneficio nulo.
 
 **Si en el futuro se quiere remover**, las opciones son:
+
 - (a) Modificar `android/app/build.gradle` con `manifestPlaceholders` y agregar el `tools:node="remove"` en un manifest template. (Rompe el modelo de "no commitear `android/`".)
 - (b) Parchear `node_modules/expo-local-authentication/android/src/main/AndroidManifest.xml` con `patch-package`. (Aceptable, pero parche local para un problema cosmético.)
 - (c) Esperar a que `expo-local-authentication` lo retire en una versión futura (issue abierto en `expo/expo`).
 
 **Criterios de aceptación:**
+
 - ☑ `app.json` queda con la lista de permisos mínima razonable: `["android.permission.USE_BIOMETRIC"]` y se documenta por qué `USE_FINGERPRINT` persiste.
 
 **Archivos:**
+
 - `app.json:18-21` — permisos quedan en `["android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"]` con comentario inline explicando la situación.
 
 ---
@@ -3223,6 +3267,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 **Solución:** `disabled={isLoading}` en el backdrop, o reemplazar el Pressable por un `<View>` durante la carga.
 
 **Criterios de aceptación:**
+
 - ☐ Durante restore, tap fuera del sheet no lo cierra.
 
 ---
@@ -3240,6 +3285,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 **Solución:** Ofrecer dos opciones en `ResetConfirmSheet`: "Borrar datos" (actual) y "Borrar todo (incluye PIN y biometría)". La segunda llama `AuthService.clearPin()` después de borrar SQL.
 
 **Criterios de aceptación:**
+
 - ☐ Opción "Borrar todo (incluye PIN)" en el sheet.
 - ☐ Confirmación adicional para esta opción (palabra mágica "BORRAR TODO").
 
@@ -3258,6 +3304,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 **Solución:** Normalizar en el service de catálogo al insertar/actualizar (reusar el helper de `ConceptsRepository`).
 
 **Criterios de aceptación:**
+
 - ☐ Crear "Café" y luego "CAFÉ" en catálogo lanza error "Ya existe".
 
 ---
@@ -3275,6 +3322,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 **Solución:** Mostrar mensaje genérico al usuario; loggear el detalle solo en dev (`if (__DEV__) console.warn(...)`).
 
 **Criterios de aceptación:**
+
 - ☐ Usuario ve "El archivo no es válido. Verificá que sea un respaldo de Gastos." sin detalles del schema.
 - ☐ En dev, el detalle se loggea en consola.
 
@@ -3295,6 +3343,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 **Solución:** Cambiar a `if (!Number.isFinite(input.monto) || input.monto <= 0) throw new Error('El monto debe ser mayor a 0')`.
 
 **Criterios de aceptación:**
+
 - ☑ `addExpense({ monto: Infinity, ... })` lanza error.
 - ☑ `addExpense({ monto: NaN, ... })` lanza error.
 - ☑ `addExpense({ monto: -1, ... })` lanza error (comportamiento actual).
@@ -3316,6 +3365,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 **Solución:** Línea 217: cambiar a `account.saldo < delta`. El `monto` del `InsufficientFundsError` debe ser `delta`, no `newMonto`.
 
 **Criterios de aceptación:**
+
 - ☑ Saldo EFECTIVO=$100, gasto $50 → editar a $60 (delta=+$10) → éxito, saldo=$40.
 - ☑ Saldo EFECTIVO=$30, gasto $25 → editar a $40 (delta=+$15) → `InsufficientFundsError` con "requerido: 15.00".
 
@@ -3334,6 +3384,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 **Solución:** Misma validación que BUG-014: `if (!Number.isFinite(input.montoPrevisto) || input.montoPrevisto <= 0) throw new Error('El monto debe ser mayor a 0')`.
 
 **Criterios de aceptación:**
+
 - ☑ `updateRecurringPlan(id, { montoPrevisto: Infinity })` lanza error en español.
 
 ---
@@ -3351,6 +3402,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 **Solución:** Filtrar días sin items antes de devolver: `const filteredDays = days.filter(d => d.items.length > 0)`. Recalcular totales sobre `filteredDays`.
 
 **Criterios de aceptación:**
+
 - ☑ Sin planes ni gastos en el período → `data.days.length === 0` → UI muestra "No hay datos en este período".
 - ☑ Comportamiento idéntico al actual cuando hay al menos 1 día con items.
 
@@ -3369,6 +3421,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 **Solución:** Usar tolerancia: `const EPS = 0.005; const isOver = totalDelta > EPS; const isUnder = totalDelta < -EPS; const isOnTarget = Math.abs(totalDelta) <= EPS`.
 
 **Criterios de aceptación:**
+
 - ☑ 3 planes de $33.33, 3 gastos de $33.33 → "Dentro del plan" con color neutro.
 - ☑ Misma lógica en `DayComparisonCard` (ambas versiones).
 
@@ -3390,6 +3443,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 - `deposit` y `transfer` ahora trimean `concepto` y normalizan `null` para strings vacíos o whitespace-only. Defensa en profundidad: el servicio no debe confiar en que el caller trimee.
 
 **Criterios de aceptación:**
+
 - ☑ `deposit(tipo, 1000, '   ')` guarda `concepto: null`.
 - ☑ `deposit(tipo, 1000, '  Nómina  ')` guarda `concepto: 'Nómina'`.
 
@@ -3411,6 +3465,7 @@ La auditoría propuso eliminar `USE_FINGERPRINT` del array de permisos en `app.j
 Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleTransfer`. Cierra la ventana entre el primer tap y el re-render del Pressable que deshabilita el botón.
 
 **Criterios de aceptación:**
+
 - ☑ Doble-tap rápido en "Agregar" resulta en 1 solo depósito, no 2.
 
 ---
@@ -3431,9 +3486,11 @@ Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleT
 `monthStart` y `monthEnd` ahora con `useMemo` deps `[year, month]`. Strings estables entre renders, no invalidan `dailyTotals` innecesariamente.
 
 **Criterios de aceptación:**
+
 - ☑ `dailyTotals` se computa solo cuando cambia `year` o `month`, no en cada render.
 
 **Criterios de aceptación:**
+
 - ☐ `dailyTotals` se computa solo cuando `year` o `month` cambian, no en cada render.
 
 ---
@@ -3455,6 +3512,7 @@ Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleT
 - `CatalogService.create` ahora pre-chequea antes de insertar y lanza `Error('Ya existe un concepto con ese nombre')` en español.
 
 **Criterios de aceptación:**
+
 - ☑ Intentar agregar "Café" cuando ya existe "café" lanza error claro en español.
 
 ---
@@ -3475,6 +3533,7 @@ Guard sincrónico `if (isSaving) return` al inicio de `handleDeposit` y `handleT
 En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoId = ConceptsRepository.upsert(db, trimmed)` en vez de setear `null`. El `uso_count` del nuevo concepto se incrementa en el upsert. También se valida que el concepto no quede vacío (error en español).
 
 **Criterios de aceptación:**
+
 - ☑ Editar un gasto cambiando "Cafe" → "Café con leche" crea/enlaza el `Concepto` correspondiente. El `uso_count` se mantiene coherente.
 
 ---
@@ -3495,6 +3554,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 `getMovements(limit)` ahora carga todos los movimientos de cada tabla, hace el merge + sort, y aplica `limit` sobre el array final: `return limit !== undefined ? merged.slice(0, limit) : merged`.
 
 **Criterios de aceptación:**
+
 - ☑ `getMovements(50)` retorna 50 movimientos (no 150).
 
 ---
@@ -3515,6 +3575,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 `fecha` ahora se computa DENTRO de `withTransactionSync`, justo antes del `INSERT`. Elimina la ventana entre el `await getDatabase()` y el insert. `fecha` y `created_at` siempre viven en el mismo día.
 
 **Criterios de aceptación:**
+
 - ☑ Capturar `fecha` inmediatamente antes del `RealExpensesRepository.insert`. Eliminar captura previa.
 
 ---
@@ -3533,6 +3594,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 **Solución implementada:**
 
 `useMovementsByRange` ahora acepta una tercera opción `{ enabled: boolean }` (compatible con la firma `boolean` legacy). Cuando `enabled: false`:
+
 - El query inicial se skipea y `isLoading` arranca en `false`.
 - El `useFocusEffect` no se suscribe.
 - La suscripción a `DataSync` se skipea.
@@ -3542,6 +3604,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 **Compatibilidad:** los callers que pasan `useMovementsByRange(inicio, fin)` (sin tercer arg) siguen funcionando; solo `useMovementsByRange(inicio, fin, { enabled: false })` cambia comportamiento.
 
 **Criterios de aceptación:**
+
 - ☑ Con `preloadedMovements`, NO se ejecuta query SQL ni se suscribe a DataSync internamente.
 
 ---
@@ -3559,6 +3622,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 **Solución:** Mostrar el porcentaje real sin cap. Solo capear la barra: `width: ${Math.min(usage, 100)}%`. Si `usage > 100`, agregar color de overspending o badge "(1500% — 15× el plan)".
 
 **Criterios de aceptación:**
+
 - ☐ Plan $100, real $1500: texto "1500% del plan usado" (no 999%), barra al 100% en rojo.
 
 ---
@@ -3576,6 +3640,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 **Solución:** Mover a `useEffect`.
 
 **Criterios de aceptación:**
+
 - ☐ Sin warnings de React DevTools en strict mode.
 
 ---
@@ -3601,6 +3666,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 - Los 3 hooks (`useAccounts`, `useCatalog`, `useConceptSuggestions`) ahora importan solo de `services/`, no de `database/` ni `repositories/`. La jerarquía `features → hooks → services → repositories → database` se respeta.
 
 **Criterios de aceptación:**
+
 - ☑ Los 3 hooks importan solo de `services/`, no de `database/`.
 - ☑ `npm run tsc` pasa.
 
@@ -3622,6 +3688,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` deps `[limit, search]`). Nuevo `useEffect` que se suscribe a `DataSync` y llama a `refresh()` en cada mutación. Mismo patrón que `useAccounts`, `useMovementsByRange`, etc.
 
 **Criterios de aceptación:**
+
 - ☑ Tras registrar un gasto con concepto nuevo, el autocomplete lo muestra sin re-tipear.
 
 ---
@@ -3644,6 +3711,7 @@ Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` dep
 - Ambas se actualizan automáticamente con `DataSync` (porque el hook se suscribe).
 
 **Criterios de aceptación:**
+
 - ☑ `prevSummary` y `topConcepts` son `useMemo` derivados de `movements`.
 - ☑ Sin queries SQL extra en HistoryScreen (las 2 queries del prevRange/currentRange son ambas del mismo tipo, vía `useMovementsByRange`).
 - ☑ Se actualizan automáticamente al cambiar `movements` (suscripción a DataSync).
@@ -3661,10 +3729,12 @@ Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` dep
 **Problema:** AGENTS.md §3 documenta componentes que no existen. Confusión para nuevos colaboradores.
 
 **Solución (decidir):**
+
 - **Opción A:** extraer `Button` real de 4 variantes consolidando los Pressable ad-hoc.
 - **Opción B:** actualizar AGENTS.md §3 para reflejar la realidad (`SmallButton`, `FormField`, sin `Chip`).
 
 **Criterios de aceptación:**
+
 - ☐ Decisión explícita + actualización de AGENTS.md en mismo commit.
 
 ---
@@ -3682,6 +3752,7 @@ Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` dep
 **Solución:** Extraer `<Sheet visible onClose dismissOnBackdrop children />` que centralice el shell.
 
 **Criterios de aceptación:**
+
 - ☐ Nuevo `src/components/Sheet.tsx` exporta el wrapper.
 - ☐ Los 6 sheets lo usan.
 - ☐ Comportamiento idéntico al actual.
@@ -3701,6 +3772,7 @@ Refactor del `useEffect` para extraer `refresh` (memoizado con `useCallback` dep
 **Solución:** Actualizar AGENTS.md §3 para reflejar `useMovementsByRange` (la implementación real).
 
 **Criterios de aceptación:**
+
 - ☐ AGENTS.md §3 actualizado.
 
 ---
@@ -3731,6 +3803,7 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 **Total: -174 líneas en hooks + 96 en factory = -78 líneas netas**, con el beneficio extra de centralizar la lógica de focus/DataSync/skipFetch.
 
 **Criterios de aceptación:**
+
 - ☑ `src/hooks/useResource.ts` exporta el factory.
 - ☑ Los 5 hooks refactorizados lo usan.
 - ☑ Comportamiento idéntico (refresh, loading, focus, DataSync).
@@ -3756,6 +3829,7 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 - `AccountService.transfer` ahora valida con `isTransferAllowed(origenTipo, destinoTipo)` en vez del check genérico `origen === 'TARJETA_CREDITO'`. Cualquier combinación no listada (ej. `EFECTIVO → AHORRO`) se rechaza con error en español.
 
 **Criterios de aceptación:**
+
 - ☑ `src/domain/transferRules.ts` exporta `TRANSFER_RULES`.
 - ☑ `AccountCard` y `AccountService.transfer` lo consultan.
 
@@ -3778,6 +3852,7 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 - `BackupSection` la importa y elimina la copia local (~25 líneas).
 
 **Criterios de aceptación:**
+
 - ☑ Una sola definición de `buildSummary`.
 
 ---
@@ -3798,6 +3873,7 @@ Nuevo `useResource<T>(fetcher, initialData, deps, options?)` en `src/hooks/useRe
 Nuevo `src/components/DatePickerSheet.tsx` que encapsula Modal + backdrop + MonthCalendar + estado interno (year/month/grid/handlers de prev/next). Soporta `showHeatmap` opcional (para `HistoryScreen` que muestra el heatmap de gastos). 3 screens refactorizados para usarlo: -211 líneas netas.
 
 **Criterios de aceptación:**
+
 - ☑ `src/components/DatePickerSheet.tsx` exporta el componente.
 - ☑ Los 3 screens lo usan.
 - ☑ `npm run tsc` pasa.
@@ -3824,6 +3900,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 - **Net:** -441 líneas.
 
 **Criterios de aceptación:**
+
 - ☑ Una sola implementación del card. Comportamiento idéntico en ambas pantallas.
 - ☑ `npm run tsc` pasa.
 
@@ -3842,6 +3919,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Solución:** Combinar los 4 reads en `Promise.all`.
 
 **Criterios de aceptación:**
+
 - ☐ `verifyPin` ejecuta 4 reads en paralelo.
 
 ---
@@ -3859,6 +3937,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Solución:** `const windowH = useWindowDimensions().height; useEffect(() => translateY.setValue(windowH), [windowH])`.
 
 **Criterios de aceptación:**
+
 - ☐ El sheet se anima correctamente tras rotación.
 
 ---
@@ -3876,6 +3955,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Solución:** `const navTheme = useMemo(() => ({ ... }), [colors, isDark])`.
 
 **Criterios de aceptación:**
+
 - ☐ `navTheme` tiene referencia estable entre renders del mismo tema.
 
 ---
@@ -3893,6 +3973,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Solución:** `useDeferredValue(search)` o `setTimeout(150ms)` con cleanup.
 
 **Criterios de aceptación:**
+
 - ☐ La query se dispara máximo 1 vez por 150ms de tipeo continuo.
 
 ---
@@ -3908,6 +3989,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Problema:** Cero tests en una app financiera.
 
 **Solución:**
+
 1. Instalar `vitest` + `@testing-library/react-native`.
 2. Mockear `expo-sqlite`, `expo-secure-store`, `expo-haptics`.
 3. Tests prioritarios:
@@ -3919,6 +4001,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 4. Script `npm run test` y `npm run test:coverage`. Target: 60% en `services/`.
 
 **Criterios de aceptación:**
+
 - ☐ `npm run test` ejecuta la suite.
 - ☐ Mínimo 20 tests pasando.
 - ☐ Coverage > 60% en `services/`.
@@ -3938,6 +4021,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Solución:** `const today = useMemo(() => getTodayISO(), [])` arriba. Considerar `React.memo(MonthCalendar)`.
 
 **Criterios de aceptación:**
+
 - ☐ `getTodayISO()` se llama solo una vez por mount.
 
 ---
@@ -3955,6 +4039,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Solución:** Distinguir 3 estados: `'absent' | 'inconsistent' | 'present'`. Si `'inconsistent'`, forzar setup con mensaje claro.
 
 **Criterios de aceptación:**
+
 - ☐ `getPinState()` retorna los 3 estados.
 - ☐ Si solo `salt` o solo `hash` existe, se muestra "Tu configuración de seguridad está dañada. Crea un PIN nuevo."
 
@@ -3975,6 +4060,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Solución:** Cambiar a `as StyleProp<ViewStyle>` o ajustar la firma de `style`.
 
 **Criterios de aceptación:**
+
 - ☐ Sin `as never` en SmallButton.
 
 ---
@@ -3992,6 +4078,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Solución:** `useState<TopConceptItem[]>([])`.
 
 **Criterios de aceptación:**
+
 - ☐ Usa el tipo exportado de `services/HistoryService.ts`.
 
 ---
@@ -4009,6 +4096,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 **Solución:** `const TAB_ORDER = [...] as const satisfies ReadonlyArray<keyof RootTabParamList>`. Eliminar `as never`.
 
 **Criterios de aceptación:**
+
 - ☐ Sin `as never` en RootNavigator.
 
 ---
@@ -4031,6 +4119,7 @@ Nuevo `src/components/DayComparisonCard.tsx` con prop `variant: 'icons' | 'bars'
 Cada celda del calendario ahora tiene `accessibilityRole="button"`, `accessibilityLabel` con formato `"<fecha larga>, gastado $<monto>"` (o `, sin gastos`), y `accessibilityState.selected` para que el screen reader anuncie el estado. `accessibilityHint="Toca para seleccionar este día"` solo si no está ya seleccionado.
 
 **Criterios de aceptación:**
+
 - ☑ TalkBack lee "Lunes 5 de junio, gastado $250, hoy, seleccionado".
 - ☑ Celdas vacías se anuncian como "sin gastos".
 
@@ -4053,6 +4142,7 @@ Cada celda del calendario ahora tiene `accessibilityRole="button"`, `accessibili
 - `MonthCalendar.arrow`: 32x32 → 44x44.
 
 **Criterios de aceptación:**
+
 - ☑ Touch targets ≥ 44x44 dp.
 
 ---
@@ -4073,6 +4163,7 @@ Cada celda del calendario ahora tiene `accessibilityRole="button"`, `accessibili
 Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLabel(biometric.kind)}` (dinámico: "Activar Face ID", "Activar Huella", etc.) y `accessibilityHint="Permite abrir la app con biometría en lugar del PIN"`.
 
 **Criterios de aceptación:**
+
 - ☑ TalkBack lee "Activar Face ID, permite abrir la app con biometría en lugar del PIN".
 
 ---
@@ -4092,6 +4183,7 @@ Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLab
 **Solución:** Comentar con `// Fast Refresh only: no afecta release`.
 
 **Criterios de aceptación:**
+
 - ☐ Documentado el comportamiento en dev.
 
 ---
@@ -4109,6 +4201,7 @@ Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLab
 **Solución:** Separar en 2 effects: uno con `setInterval` estable, otro que dispara `refreshLockout` cuando llega a 0.
 
 **Criterios de aceptación:**
+
 - ☐ `setInterval` se crea una sola vez por lockout, no cada segundo.
 
 ---
@@ -4126,6 +4219,7 @@ Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLab
 **Solución:** Idem MEJ-025.
 
 **Criterios de aceptación:**
+
 - ☐ Idem MEJ-025.
 
 ---
@@ -4148,6 +4242,7 @@ Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLab
 Los `useState` de `calendarVisible` y `editingExpense` se movieron a las líneas 61 y 63 (junto a los otros `useState` del componente, antes de cualquier `useEffect`/`useMemo`/handler).
 
 **Criterios de aceptación:**
+
 - ☑ Todos los `useState` declarados antes de cualquier `useEffect`.
 
 ---
@@ -4170,6 +4265,7 @@ Los `useState` de `calendarVisible` y `editingExpense` se movieron a las líneas
 - **Limitación:** `expo-sharing@56.0.18` retorna `Promise<void>` desde `shareAsync` — no expone la acción del usuario. Por lo tanto, solo retornamos `'shared'` cuando el sheet se abre. El caso `'dismissed'` queda en el contrato para una versión futura de la lib. No podemos saber hoy si el usuario compartió o canceló.
 
 **Criterios de aceptación:**
+
 - ☑ Cancelar el share sheet NO muestra alerta de éxito (vía `action === 'dismissed'` cuando la lib lo exponga; hoy siempre es 'shared').
 - ☑ Compartir sí muestra la alerta.
 
@@ -4194,6 +4290,7 @@ Separado en 2 `useEffect`:
 - **Reset on close** (`deps: [visible]`): cuando se cierra, limpia `error`, `showDatePicker`, `isDeleting`.
 
 **Criterios de aceptación:**
+
 - ☑ Al cerrar con error, el siguiente open empieza limpio.
 
 ---
@@ -4216,6 +4313,7 @@ Separado en 2 `useEffect`:
 `Modal` ahora con `key={expense?.id ?? 'no-expense'}`. Cuando el expense cambia (caso raro pero posible: el padre pasa otro expense sin cerrar el sheet primero), el Modal se re-monta y el `TextInput` recibe un nuevo `autoFocus`. El useEffect "load on open" también se vuelve a ejecutar, reinicializando el state local.
 
 **Criterios de aceptación:**
+
 - ☑ Re-abrir el sheet enfoca el input del concepto.
 
 ---
@@ -4236,6 +4334,7 @@ Separado en 2 `useEffect`:
 Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTotal))`. Comprime el extremo alto y realza los valores bajos. Diferencias entre valores pequeños ahora se ven (antes todo <0.2 era indistinguible por el floor). Diferencias entre valores grandes se ven gradualmente.
 
 **Criterios de aceptación:**
+
 - ☑ La intensidad refleja mejor la distribución real.
 
 ---
@@ -4253,6 +4352,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Solución:** Estandarizar (usar números para semanas, prefijos "Sem", o reemplazar por semana del año).
 
 **Criterios de aceptación:**
+
 - ☐ Etiquetas coherentes entre períodos.
 
 ---
@@ -4270,6 +4370,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Solución:** Mover el check de lockout dentro de `recordFailedAttempt` y re-chequear antes de incrementar.
 
 **Criterios de aceptación:**
+
 - ☐ El check + incremento es atómico desde la perspectiva de un `verifyPin`.
 
 ---
@@ -4289,6 +4390,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Solución:** `TextInput` de búsqueda arriba del `FlatList` + chip row de filtros por tipo. Estado local para query y filtro.
 
 **Criterios de aceptación:**
+
 - ☐ Tipear filtra en tiempo real. Chips de filtro son mutuamente excluyentes. Persiste al cambiar período.
 
 ---
@@ -4306,6 +4408,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Solución:** Hacer `AccountCard` clickable. Nueva `AccountDetailScreen` con header + lista de movimientos + filtros.
 
 **Criterios de aceptación:**
+
 - ☐ Tocar cuenta abre detalle con sus movimientos.
 
 ---
@@ -4323,6 +4426,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Solución:** `AccountService.updateDeposit`/`updateTransfer` (transaccionales). Sheets de edición. `MovementItem` abre el sheet correcto según tipo.
 
 **Criterios de aceptación:**
+
 - ☐ Tocar depósito/transferencia abre su sheet de edición. Saldos se ajustan.
 
 ---
@@ -4340,6 +4444,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Solución:** Nueva migración v7 con `categoria TEXT NULL`. UI con dropdown opcional. Filtros en historial.
 
 **Criterios de aceptación:**
+
 - ☐ Usuario asigna categoría. Filtros en historial. Migración no rompe DBs existentes.
 
 ---
@@ -4357,6 +4462,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Solución:** `DonutChart` con `View`s rotados o `react-native-svg`. Centro con total. Leyenda con categoría + monto + %.
 
 **Criterios de aceptación:**
+
 - ☐ Renderiza correctamente con 0/1/2/5/10+ categorías.
 
 ---
@@ -4376,21 +4482,21 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 
 ### Resumen de ciclos
 
-| # | Nombre | Esfuerzo | Items | Prioridad |
-|---|---|---:|---:|---|
-| 0 | Baseline y validación | 15 min | (setup) | — |
-| 1 | Bugs críticos de datos | 45 min | 5 | 🔴 |
-| 2 | Seguridad Android nativa | 1.5h | 5 | 🔴 |
-| 3 | Hashing seguro + backup firmado | 8h | 6 | 🔴 |
-| 4 | Bugs de UX en flujos | 2h | 8 | 🟠 |
-| 5 | Refactor arquitectónico | 3h | 5 | 🟠 |
-| 6 | Performance | 1.5h | 5 | 🟠 |
-| 7 | UX/UI + Accesibilidad | 3h | 8 | 🟠 |
-| 8 | Refactor de componentes | 3h | 5 | 🟠 |
-| 9 | Type safety + Memory | 1.5h | 8 | 🟢 |
-| 10 | Hardening de seguridad final | 4h | 16 | 🟠/🟢 |
-| 11 | Tests + Documentación | 6h | 3 | 🟠 |
-| **TOTAL** | | **~35h** | **70** | |
+| #         | Nombre                          | Esfuerzo |   Items | Prioridad |
+| --------- | ------------------------------- | -------: | ------: | --------- |
+| 0         | Baseline y validación           |   15 min | (setup) | —         |
+| 1         | Bugs críticos de datos          |   45 min |       5 | 🔴        |
+| 2         | Seguridad Android nativa        |     1.5h |       5 | 🔴        |
+| 3         | Hashing seguro + backup firmado |       8h |       6 | 🔴        |
+| 4         | Bugs de UX en flujos            |       2h |       8 | 🟠        |
+| 5         | Refactor arquitectónico         |       3h |       5 | 🟠        |
+| 6         | Performance                     |     1.5h |       5 | 🟠        |
+| 7         | UX/UI + Accesibilidad           |       3h |       8 | 🟠        |
+| 8         | Refactor de componentes         |       3h |       5 | 🟠        |
+| 9         | Type safety + Memory            |     1.5h |       8 | 🟢        |
+| 10        | Hardening de seguridad final    |       4h |      16 | 🟠/🟢     |
+| 11        | Tests + Documentación           |       6h |       3 | 🟠        |
+| **TOTAL** |                                 | **~35h** |  **70** |           |
 
 ---
 
@@ -4399,14 +4505,17 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** confirmar que el código actual compila y crear punto de partida.
 
 **Items:**
+
 - (sin IDs — setup puro)
 
 **Acciones:**
+
 1. `npm run tsc` y guardar el output como baseline.
 2. `git status` para confirmar working tree limpio.
 3. `git log --oneline -5` para ver el último commit.
 
 **Criterios de aceptación:**
+
 - ☐ `npm run tsc` pasa con 0 errores.
 - ☐ Working tree limpio.
 - ☐ Se conoce el último commit (`<hash>` documentado).
@@ -4418,6 +4527,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** eliminar bugs que corrompen datos o rompen flujos existentes.
 
 **Items:**
+
 - **BUG-014** — Validar `Number.isFinite` en `addExpense` y `updateExpense` (15 min)
 - **BUG-015** — Fix check de saldo en `updateExpense` (5 min)
 - **BUG-016** — Validar `Number.isFinite` en `updateRecurringPlan` (10 min)
@@ -4425,6 +4535,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - **BUG-018** — EPS para comparación de floats en `PlanSummaryCard` y `DayComparisonCard` (15 min)
 
 **Acciones:**
+
 1. Editar `src/services/ExpenseService.ts` (BUG-014, BUG-015).
 2. Editar `src/services/PlanningService.ts` (BUG-016, BUG-017).
 3. Editar `src/components/PlanSummaryCard.tsx` y los 2 `DayComparisonCard` (BUG-018).
@@ -4432,6 +4543,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 5. Commit: `fix(quickExpense, planned, comparison): validar Number.isFinite y check de saldo correcto`.
 
 **Criterios de aceptación:**
+
 - ☐ `addExpense({ monto: Infinity })` lanza error en español.
 - ☐ Editar un gasto hacia arriba con saldo suficiente funciona.
 - ☐ `updateRecurringPlan({ montoPrevisto: Infinity })` lanza error.
@@ -4446,6 +4558,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** cerrar las brechas que permiten extraer la DB sin root.
 
 **Items:**
+
 - **VUL-012** — Deshabilitar `android:allowBackup` (20 min)
 - **VUL-013** — ProGuard/R8 (30 min)
 - **VUL-015** — CHECK constraints + zod ranges (1h, requiere nueva migración)
@@ -4453,6 +4566,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - **VUL-031** — Quitar `USE_FINGERPRINT` deprecated (2 min)
 
 **Acciones:**
+
 1. Editar `app.json` (VUL-012, VUL-013, VUL-031).
 2. Editar `src/database/migrations.ts` (VUL-015: agregar v7 con CHECK).
 3. Editar `src/database/connection.ts` (aplicar v7).
@@ -4463,6 +4577,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 8. Commit: `fix(security): deshabilitar allowBackup, ProGuard, CHECK en saldos`.
 
 **Criterios de aceptación:**
+
 - ☐ `app.json` incluye `expo-build-properties` con `allowBackup: false` y `enableProguardRule: true`.
 - ☐ `app.json` solo tiene `"USE_BIOMETRIC"`.
 - ☐ Tras prebuild, `AndroidManifest.xml` tiene `allowBackup="false"`.
@@ -4474,6 +4589,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - ☐ APK se compila correctamente.
 
 **Notas AGENTS.md:**
+
 - Actualizar §3 (no hay cambios en capas).
 - Actualizar §4.1 (CHECK constraint documentado).
 - Actualizar §4.11 (rangos de zod).
@@ -4485,6 +4601,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** reemplazar SHA-256 con PBKDF2 y firmar el backup con HMAC.
 
 **Items:**
+
 - **VUL-008** — PBKDF2 con 600k iter (4-6h)
 - **VUL-009** — HMAC en el backup (4h, solapado con VUL-008)
 - **VUL-010** — `appVersion` desde `expo-constants` (15 min)
@@ -4493,6 +4610,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - **VUL-020** — Decisión: palabra mágica o PIN en restore (30 min)
 
 **Acciones:**
+
 1. Instalar `react-native-quick-crypto` (VUL-008).
 2. Editar `src/services/AuthService.ts` (VUL-008: PBKDF2 + 600k iter, VUL-018: counter monotónico).
 3. Editar `src/services/BackupService.ts` (VUL-009: HMAC, VUL-010: Constants).
@@ -4503,6 +4621,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 8. Commit: `feat(security): PBKDF2 para PIN + HMAC en backup + clock-skew protection`.
 
 **Criterios de aceptación:**
+
 - ☐ `hashPin` usa PBKDF2 600k iter, tarda >100ms.
 - ☐ Backup incluye `signature` HMAC-SHA256.
 - ☐ Backup con firma inválida se rechaza.
@@ -4515,6 +4634,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - ☐ APK se compila.
 
 **Notas AGENTS.md:**
+
 - Actualizar §4.10 (PBKDF2 documentado).
 - Actualizar §4.11 (HMAC + versionado).
 
@@ -4525,6 +4645,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** pulir flujos que tienen races, validaciones faltantes o condiciones edge.
 
 **Items:**
+
 - **BUG-019** — `trim()` en `AccountService.deposit` (10 min)
 - **BUG-020** — Prevenir doble-tap en `AccountCard` (15 min)
 - **BUG-021** — Memoizar `useMonthCalendar` (10 min)
@@ -4535,6 +4656,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - **BUG-026** — Skip query en `useMonthCalendar` con preloaded (1h)
 
 **Acciones:**
+
 1. Editar `src/services/AccountService.ts` (BUG-019).
 2. Editar `src/features/accounts/components/AccountCard.tsx` (BUG-020).
 3. Editar `src/hooks/useMonthCalendar.ts` (BUG-021, BUG-026).
@@ -4545,6 +4667,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 8. Commit: `fix(quickExpense, accounts, catalog, history): pulir flujos y validaciones`.
 
 **Criterios de aceptación:**
+
 - ☐ `deposit(tipo, 1000, '   ')` guarda `concepto: null`.
 - ☐ Doble-tap rápido en "Agregar" resulta en 1 solo depósito.
 - ☐ `dailyTotals` se computa solo cuando cambia `year` o `month`.
@@ -4562,6 +4685,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** alinear el código con las reglas de AGENTS.md §3 (capas) y eliminar duplicación entre hooks.
 
 **Items:**
+
 - **NEC-015** — Hooks → services (30 min)
 - **NEC-016** — `useConceptSuggestions` subscribe `DataSync` (10 min)
 - **NEC-017** — Eliminar `useState` en `HistoryScreen` (45 min)
@@ -4569,6 +4693,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - **MEJ-019** — `TRANSFERS` en `domain/` (30 min)
 
 **Acciones:**
+
 1. Editar `src/services/AccountService.ts`, `CatalogService.ts` (agregar `getAll*`).
 2. Editar `src/hooks/useAccounts.ts`, `useCatalog.ts`, `useConceptSuggestions.ts` (usar services).
 3. Editar `src/hooks/useConceptSuggestions.ts` (NEC-016).
@@ -4580,6 +4705,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 9. Commit: `refactor(architecture): alinear con AGENTS.md §3, factory useResource, transferRules centralizado`.
 
 **Criterios de aceptación:**
+
 - ☐ Los 3 hooks importan solo de `services/`, no de `database/`.
 - ☐ `useConceptSuggestions` se actualiza vía DataSync.
 - ☐ `HistoryScreen` deriva `summary` y `topConcepts` de `movements` con `useMemo`.
@@ -4588,6 +4714,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - ☐ `npm run tsc` pasa.
 
 **Notas AGENTS.md:**
+
 - Actualizar §3 si la firma de services cambia.
 
 ---
@@ -4597,6 +4724,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** eliminar re-renders innecesarios y queries redundantes.
 
 **Items:**
+
 - **PERF-001** — Cubierto por NEC-017 (CICLO 5).
 - **MEJ-025** / **MEM-003** — `navTheme` useMemo (5 min)
 - **MEJ-026** — Debounce en `useConceptSuggestions` (10 min)
@@ -4607,6 +4735,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - Resto de `PERF-002`, `PERF-003`, `PERF-004` (cubiertos parcialmente arriba).
 
 **Acciones:**
+
 1. Editar `src/navigation/RootNavigator.tsx` (MEJ-025).
 2. Editar `src/hooks/useConceptSuggestions.ts` (MEJ-026).
 3. Editar `src/components/MonthCalendar.tsx` (MEJ-028).
@@ -4617,6 +4746,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 8. Commit: `perf(general): useMemo en navTheme, debounce en sugerencias, memoización en calendario`.
 
 **Criterios de aceptación:**
+
 - ☐ `navTheme` tiene referencia estable entre renders.
 - ☐ La query del autocomplete se dispara 1 vez por 150ms de tipeo.
 - ☐ `getTodayISO()` se llama 1 vez por mount de `MonthCalendar`.
@@ -4631,6 +4761,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** mejorar flujos UX críticos y cumplir estándares de accesibilidad.
 
 **Items:**
+
 - **UX1-011** — Reordenar `useState` en `HistoryScreen` (5 min)
 - **UX1-012** — `BackupSection` detectar cancel de share (15 min)
 - **UX1-013** — `EditExpenseSheet` reset error al reabrir (15 min)
@@ -4641,6 +4772,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - **UX2-012** — Escala de intensidad en `MonthCalendar` (30 min)
 
 **Acciones:**
+
 1. Editar `src/features/history/HistoryScreen.tsx` (UX1-011).
 2. Editar `src/components/BackupSection.tsx` y `src/services/BackupService.ts` (UX1-012).
 3. Editar `src/components/EditExpenseSheet.tsx` (UX1-013, UX2-011).
@@ -4651,6 +4783,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 8. Commit: `feat(ux, a11y): accesibilidad en calendario, touch targets 44px, autofocus`.
 
 **Criterios de aceptación:**
+
 - ☐ Todos los `useState` declarados antes de los `useEffect`.
 - ☐ Cancelar el share sheet NO muestra alerta de éxito.
 - ☐ Al cerrar `EditExpenseSheet` con error, el siguiente open empieza limpio.
@@ -4667,6 +4800,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** consolidar duplicación entre sheets, cards y pickers.
 
 **Items:**
+
 - **NEC-018** — Decidir sobre componentes faltantes en AGENTS.md (20 min)
 - **NEC-019** — `Sheet` shell compartido (1.5h)
 - **MEJ-020** — `buildSummary` compartido (5 min)
@@ -4674,6 +4808,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - **MEJ-022** — `DayComparisonCard` consolidado (1.5h, parcial)
 
 **Acciones:**
+
 1. Editar `AGENTS.md §3` (NEC-018: opción A o B).
 2. Crear `src/components/Sheet.tsx` (NEC-019).
 3. Refactorizar 6 sheets para usar `<Sheet>`.
@@ -4684,6 +4819,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 8. Commit: `refactor(components): Sheet, DatePickerSheet compartidos, buildSummary centralizado`.
 
 **Criterios de aceptación:**
+
 - ☐ AGENTS.md §3 actualizado.
 - ☐ `Sheet` reduce ~150 líneas duplicadas.
 - ☐ `buildSummary` tiene una sola definición.
@@ -4692,6 +4828,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - ☐ `npm run tsc` pasa.
 
 **Notas AGENTS.md:**
+
 - Actualizar §3 con la nueva estructura de components/.
 
 ---
@@ -4701,6 +4838,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** limpiar casts inseguros, memory leaks y documentación muerta.
 
 **Items:**
+
 - **TYP-001** — Quitar `as never` en `SmallButton` (5 min)
 - **TYP-002** — `TopConceptItem` en `HistoryScreen` (2 min)
 - **TYP-003** — `TAB_ORDER` sin genéricos (5 min)
@@ -4714,6 +4852,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - **UX2-014** — `recordFailedAttempt` atómico (30 min)
 
 **Acciones:**
+
 1. Editar `src/components/SmallButton.tsx` (TYP-001).
 2. Editar `src/features/history/HistoryScreen.tsx` (TYP-002, DOC-002, UX2-013).
 3. Editar `src/navigation/RootNavigator.tsx` (TYP-003).
@@ -4728,6 +4867,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 12. Commit: `chore(types, memory, docs): limpiar casts, memory, docs muertas`.
 
 **Criterios de aceptación:**
+
 - ☐ Sin `as never` en `SmallButton` y `RootNavigator`.
 - ☐ `TopConceptItem` importado del service.
 - ☐ `useImmersiveMode` documentado.
@@ -4747,6 +4887,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** cerrar las brechas restantes y mejorar la robustez del modelo de seguridad.
 
 **Items:**
+
 - **VUL-011** — PIN ref en background (30 min)
 - **VUL-016** — Biometric no resetea lockout (15 min)
 - **VUL-021** — Root detection (2h)
@@ -4765,6 +4906,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - **VUL-035** — Errores zod genéricos (15 min)
 
 **Acciones:**
+
 1. Editar `src/features/security/SecuritySettingsScreen.tsx` (VUL-011, VUL-029).
 2. Editar `src/hooks/useAppLock.tsx` (VUL-016, VUL-029).
 3. Instalar `expo-root-detection` o crear check custom (VUL-021).
@@ -4780,6 +4922,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 13. Commit: `feat(security): hardening final — root detection, secure_delete, normalización, lockout atómico`.
 
 **Criterios de aceptación:**
+
 - ☐ Cambio de PIN se aborta al pasar a background.
 - ☐ Biometric success no resetea el lockout.
 - ☐ Root detection funciona.
@@ -4799,6 +4942,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - ☐ `npm run tsc` pasa.
 
 **Notas AGENTS.md:**
+
 - Actualizar §4.9 (reglas de reset).
 - Actualizar §4.10 (cambios en lockout).
 
@@ -4809,10 +4953,12 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 **Objetivo:** red de seguridad para refactors futuros + sincronizar docs.
 
 **Items:**
+
 - **MEJ-027** — Setup Vitest + tests prioritarios (5h)
 - **DOC-001** (parte residual) — Actualizar `AGENTS.md` y `README.md` tras los ciclos (1h)
 
 **Acciones:**
+
 1. `npm install --save-dev vitest @testing-library/react-native`.
 2. Crear `vitest.config.ts`.
 3. Mockear `expo-sqlite`, `expo-secure-store`, `expo-haptics`.
@@ -4823,6 +4969,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 8. Commit: `test(services, utils): setup Vitest + tests prioritarios` y `docs: sincronizar AGENTS.md y README.md`.
 
 **Criterios de aceptación:**
+
 - ☐ `npm run test` ejecuta la suite.
 - ☐ Mínimo 20 tests pasando.
 - ☐ Coverage > 60% en `services/`.
@@ -4830,6 +4977,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 - ☐ `npm run tsc` pasa.
 
 **Notas finales:**
+
 - Tras CICLO 11, el proyecto debería estar en estado de "production-ready con deuda técnica mínima conocida".
 - Pendientes remanentes: items de las secciones 1-7 que no se incluyen en estos 11 ciclos (e.g. VUL-005/006 quedan fuera por complejidad/costo). Pueden abordarse en sprints futuros.
 
@@ -4841,84 +4989,85 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 > (pasa a ✅ o ❌), agregar una entrada aquí con la fecha, el ID y el
 > commit.
 
-| Fecha | ID | Acción | Notas |
-| --- | --- | --- | --- |
-| 2026-06-24 | (creación) | 📝 Documento creado | Auditoría inicial completa, 72 ítems identificados. |
-| 2026-06-24 | `NEC-11`, `NEC-12`, `NEC-13`, `NEC-14` | ➕ Plan A + C agregado | Respaldo en la nube sin romper offline-first. Carpeta local + recordatorio. |
-| 2026-06-24 | `MEJ-16`, `MEJ-17` | ➕ Documentación y E2E del Plan A + C | README "Respaldo automático en la nube" + test de `maestro`. |
-| 2026-06-24 | `D-1` | ➕ Plan D marcado como ⏸ Pausado | Plan de referencia de Google Drive nativo; descartado en favor de A + C por romper la garantía offline-first. |
-| 2026-06-24 | `NEC-5` | ✅ Completado | Borrado `src/hooks/useMovements.ts` (dead code) y limpiada referencia en comentario de `DataSync.ts`. |
-| 2026-06-24 | `BUG-4`, `NEC-6` | ✅ Completado | `useRecurringPlans` ahora se suscribe a `DataSync` como los demás hooks de datos. |
-| 2026-06-24 | `BUG-2`, `NEC-2` | ✅ Completado | `ExpenseService.addExpense` ahora captura `fecha` una sola vez y devuelve el objeto creado por `RealExpensesRepository.insert` directamente, eliminando la race condition de medianoche. `deposit`/`transfer` revisados, no son vulnerables. |
-| 2026-06-24 | `BUG-3` | ✅ Completado (opción A) | `QuickExpenseScreen` ya no invoca `useTodayExpenses` (cargaba la query SQL del día sin usar el resultado). `useAccounts` se sigue refrescando manualmente tras submit; el resto se actualiza vía `DataSync`. |
-| 2026-06-24 | `UX1-1`, `UX1-2` | ✅ Completado | `AmountKeypad`: agregado botón `00` (escribe 2 ceros con un tap, valida no desbordar) y long-press en `⌫` (≥400ms) limpia todo con feedback visual (`⌫` → `C` mientras se mantiene). |
-| 2026-06-24 | `UX1-4`, `BUG-9` | ✅ Completado | `CatalogItem` ahora muestra un botón "Reactivar" (con color `accent`) cuando el item está inactivo. `CatalogScreen` invoca `CatalogService.setActivo(id, true)` y refresca. |
-| 2026-06-24 | `BUG-7` | ✅ Completado | Nuevo `src/utils/color.ts` con `hexToRgb(hex)` robusto (valida longitud 7, prefijo `#`, y parseo NaN-free; fallback `'0,0,0'`). `MonthCalendar.tsx` ahora lo importa y eliminó su versión local. |
-| 2026-06-24 | `UX1-5`, `NEC-8` | ✅ Completado (opción B) | Implementada la pantalla de Comparativa. Reusado `PeriodSelector` + `DateNavigator` + `PlanSummaryCard` + `usePlannedVsActual`. Nuevos componentes: `ComparisonRow` (barras planeado/real con colores semánticos) y `DayComparisonCard` (tarjeta por día). Agregado al `RootNavigator` como 7mo tab (glyph `⇆`, label "Comparativa") entre Plan y Historial; `TAB_ORDER` y `RootTabParamList` actualizados. `npm run tsc` pasa. |
-| 2026-06-24 | `VUL-1` | ✅ Completado | `AuthService` ahora aplica rate-limiting del PIN: `MAX_PIN_ATTEMPTS = 5`, `LOCKOUT_DURATIONS_MS = [30s, 1m, 5m, 30m]`. Nueva clase `PinLockedError` con `remainingMs`. Métodos nuevos: `getLockoutState`, `resetLockoutState`, `recordFailedAttempt`. `verifyPin` chequea lockout antes de hashear y dispara el contador en caso de fallo. `useAppLock` expone `lockout` y `refreshLockout`; `LockScreen` muestra countdown con badge "Bloqueado", deshabilita el `PinPad`, e indica intentos restantes. `clearPin`/`setPin`/`disableWithPin` también limpian el lockout. |
-| 2026-06-24 | `VUL-3`, `NEC-4` | ✅ Completado | Nuevo `src/components/PinConfirmModal.tsx`: sheet que exige PIN antes de acciones destructivas. Reusa `useAppLock` y respeta el rate-limiting de VUL-1. `SecuritySettingsScreen` (botón "Borrar todos los datos") y `BackupSection` (flujo "Restaurar respaldo") ahora abren el `PinConfirmModal` antes del sheet de confirmación. Si no hay PIN configurado, el modal se autocierra y el sheet se abre directamente (backward compatible). |
-| 2026-06-24 | `VUL-2` | ✅ Completado | Nuevo `src/utils/crypto.ts` con `constantTimeEqual(a, b)`. `AuthService.verifyPin` ahora usa `constantTimeEqual(actualHash, expectedHash)` en lugar de `===`. Defensa en profundidad contra ataques de temporización sobre el hash del PIN. Tests unitarios pendientes hasta MEJ-1 (Vitest). |
-| 2026-06-24 | `BUG-1`, `NEC-1` | ✅ Completado | `HistoryService.getMovementsByRange` ya no trunca a 2000. Refactorizado para usar 3 queries indexadas: `RealExpensesRepository.getByDateRange`, `DepositsRepository.getByDateRange` (nuevo), `TransfersRepository.getByDateRange` (nuevo). Aprovecha los índices `idx_*_fecha` ya existentes. `getMovements(limit)` ahora acepta `limit` opcional (sin default). Vista anual y totales ya no se saturan con >2000 movimientos en el período. |
-| 2026-06-24 | `UX1-3`, `MEJ-8` | ✅ Completado | Implementada la edición de gastos. `RealExpensesRepository.updateById` (transaccional, sólo campos editables), `ExpenseService.updateExpense` (reconcilia saldos: reembolso en cuenta vieja + descuento en nueva, o delta en misma cuenta). Nuevo `src/components/EditExpenseSheet.tsx` con concepto, monto, método de pago, fecha (datepicker via `MonthCalendar`) y notas colapsables. `MovementItem` ahora es clickable sólo para `EXPENSE` (depósitos/transferencias siguen read-only; edición de esos en UX2-3). `HistoryScreen` integra el sheet. |
-| 2026-06-24 | `BUG-8` | ✅ Completado | `DataSync.notifyDataChanged` ahora está debounced a 50ms: múltiples mutaciones seguidas coalescen en un solo `dispatchEvent`. Nueva `notifyDataChangedNow()` para casos que necesitan refresh inmediato. Reduce el jank en dispositivos lentos cuando varios hooks se refrescan a la vez. |
-| 2026-06-24 | `NEC-7`, `UX1-6` | ✅ Completado | `QuickExpenseScreen` ahora muestra un chip con la fecha del gasto (por defecto hoy) que abre un `MonthCalendar` modal al tocar. La fecha se pasa a `ExpenseService.addExpense` y se resetea a hoy tras un submit exitoso. |
-| 2026-06-24 | `BUG-5` | ✅ Completado | `HistoryScreen` (período `month`): las barras del BarChart ahora iteran por semanas reales (lunes a domingo) ancladas al lunes de la semana que contiene el día 1, con la última semana capeada a `range.fin`. El conteo de barras es variable (4-6) en lugar de fijo en 4, y los días 29-31 ya no se pierden. |
-| 2026-06-24 | `BUG-6` | ✅ Completado | `useAppLock` ahora refresca `biometric.available` e `isBiometricEnabled` cada vez que la app vuelve de background (`AppState === 'active'`). El usuario puede enrolar/desenrolar huellas en el SO sin reiniciar la app. |
-| 2026-06-24 | `NEC-9` | ✅ Completado | `useMonthCalendar` ahora acepta `preloadedMovements` opcional. `HistoryScreen` los pasa cuando `period === 'month'` para evitar la query duplicada que el calendario hacía. El comportamiento de UI es idéntico; sólo se evita la query SQL redundante. |
-| 2026-06-24 | `BUG-11` | ✅ Completado | `parseAmount` ahora maneja separadores de miles en formatos US y EU. Múltiples separadores → el último es decimal. Un solo separador → heurística de 3 dígitos (miles) vs 1-2 dígitos (decimal). Tests unitarios pendientes hasta MEJ-1 (Vitest). |
-| 2026-06-24 | `NEC-10` | ✅ Completado | `useTodayExpenses` eliminado (dead code desde BUG-3 opción A). El bug de medianoche era inalcanzable porque ningún componente lo consumía. Referencia limpiada del JSDoc de `DataSync.ts`. Para listar gastos de un día, usar `useMovementsByRange` (API moderno). |
-| 2026-06-25 | `BUG-13` | ✅ Completado | `expo-sqlite` bajado de `~56.0.5` a `56.0.4` (pin exacto). El `COMMIT` de la transacción + el refresh post-write por JSI de `getAllSync`/`getFirstSync` (vía `DataSync` → 50ms → `flush` → hooks) disparaban un assert JNI fatal en el binario prebuilt de 56.0.5 con `newArchEnabled: true`, matando el proceso sin Alert ni red screen. Las 13 llamadas a `notifyDataChanged()` fueron rehabilitadas tras verificar el fix. `npm run tsc` pasa, `npm run build:android` regeneró `android/` y produjo el APK correctamente. Pendiente: reportar el JNI crash upstream en `expo/expo` y bumpear a 56.0.6+ cuando salga el fix. |
-| 2026-06-26 | (auditoría 2) | ➕ Sección 9 + 10 agregadas | Auditoría completa del proyecto: 70 hallazgos nuevos (28 VUL, 15 BUG, 6 NEC, 12 MEJ, 7 UX). 12 críticos (🔴). Roadmap en 11 ciclos de acción (~35h). Items: VUL-008 a VUL-035, BUG-014 a BUG-028, NEC-015 a NEC-020, MEJ-018 a MEJ-029, UX1-011 a UX1-013, UX2-011 a UX2-014, UX3-009 a UX3-013. |
-| 2026-06-26 | `BUG-014` | ✅ Completado | `addExpense` y `updateExpense` ahora validan `!Number.isFinite(monto) || monto <= 0` en lugar de `!(monto > 0)`. Cierra la puerta a `Infinity`/`NaN`/`-Infinity` que corrompían saldos y totales. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-015` | ✅ Completado | `updateExpense` (path "misma cuenta, monto cambiado") ahora compara `account.saldo < delta` en vez de `< newMonto`, y el `InsufficientFundsError` reporta el `delta` real. Fix ediciones hacia arriba. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-016` | ✅ Completado | `updateRecurringPlan` ahora valida `!Number.isFinite(montoPrevisto) \|\| montoPrevisto <= 0` antes de hacer UPDATE (mismo check que `createRecurringPlan`). Cierra la puerta a `Infinity`/`NaN` que pasaban al CHECK de SQLite con mensaje críptico. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-017` | ✅ Completado | `getPlannedVsActual` ahora filtra `days` por `items.length > 0` antes de calcular totales y devolver. La UI puede mostrar el empty state (`data.days.length === 0`) en vez de 7 cards vacías cuando no hay planes ni gastos. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-018` | ✅ Completado | Nuevo helper `classifyDelta(delta)` y constante `EPS_DELTA = 0.005` en `src/utils/currency.ts`. `PlanSummaryCard` y los 2 `DayComparisonCard` (plannedExpenses + dailyComparison) ahora usan el helper en vez de comparar `delta === 0` directamente, evitando el caso "por encima del plan $0.00" con floats imprecisos. `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-012` | ⏸ Pausado | Investigación: la solución propuesta (`expo-build-properties` con `allowBackup: false`) no funciona — el plugin no soporta esa propiedad. El `allowBackup="true"` viene forzado por `expo-secure-store`. Se proponen 2 caminos: (1) plugin custom con `withAndroidManifest` o (2) backup rules custom que excluyan `databases/` y `files/`. Decisión pendiente del usuario. Cambios menores: `expo-build-properties` agregado a `app.json` y `package.json` (se reutilizará para VUL-013). |
-| 2026-06-26 | `VUL-012` | ✅ Completado | Nuevo plugin custom `plugins/withAndroidDisableBackup.js` (Expo config plugin vía `withAndroidManifest`) que setea `allowBackup="false"` y remueve `fullBackupContent`/`dataExtractionRules`. Orden en `app.json`: PRIMERO (antes de `expo-secure-store`). Manifest verificado: `allowBackup="false"`, sin refs a XML de secure-store. `adb backup` ya no puede extraer la DB. `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-013` | ✅ Completado | `expo-build-properties` con `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, y `extraProguardRules` con keep de RN/Hermes/JNI. Build de release verificado: `gradlew assembleRelease` exitoso en 5m 57s, R8 compiler 8.12.14, mapping.txt con 269,452 líneas de renombre. APK 78.5 MB. `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-015` | ✅ Completado | Migración v7 recrea `Cuentas` con `CHECK (saldo >= -1e9 AND saldo <= 1e9)`. `accountSchema` (zod) ahora valida el rango + `.refine()` que rechaza `saldo < 0` en cuentas que no sean `TARJETA_CREDITO`. Constantes `SALDO_MIN`/`SALDO_MAX` para DRY. Cierra la puerta a `NaN`/`Infinity`/overflows en DB y en backup restaurado. `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-017` | ✅ Completado | `BackupService` ahora aplica `.max()` a todos los strings de los 8 schemas zod (account, concept, realExpense, planned, deposit, transfer, catalogo, planRecurrente). Constantes DRY: `MAX_ID=36`, `MAX_TIMESTAMP=30`, `MAX_CONCEPTO=200`, `MAX_NOMBRE=200`, `MAX_CATEGORIA=100`, `MAX_MOTIVO=200`, `MAX_NOTAS=500`. Cierra DoS por backup con strings de 100MB. `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-031` | ❌ Descartado | Investigación: `USE_FINGERPRINT` no se puede remover via config plugin de Expo. El plugin JS de `expo-local-authentication` lo hardcodea Y su AndroidManifest.xml de la librería lo declara; el manifest merger del Android Gradle Plugin lo re-agrega después de todos los config plugins. Prioridad 🟢 (cosmético) — el permiso es inofensivo en Android moderno. Decisión: aceptar con comentario inline en `app.json` explicando el por qué. |
-| 2026-06-26 | `VUL-010` | ✅ Completado | `expo-constants@~56.0.18` agregado a `dependencies`. Nuevo helper `appVersion()` en `BackupService.ts:154-160` lee `Constants.expoConfig?.version ?? '0.0.0'`. El payload de export ahora usa la versión real en lugar de hardcodear `'1.0.0'`. `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-008` | ✅ Completado (Opción B: backward compat) | `react-native-quick-crypto@^1.1.5` instalado. `AuthService.setPin` ahora hashea con PBKDF2-SHA256 (600k iter, OWASP 2023). `verifyPin` detecta 3 formatos: `pbkdf2-…`, `sha256$…` (legacy con prefijo), o hash raw con `KEY_PIN_SALT` separado. Migración silenciosa: el próximo `setPin` borra `KEY_PIN_SALT`. Hash tarda ~100ms (vs <1ms SHA-256). `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-009` | ✅ Completado (Opción B: clave dedicada en SecureStore) | `CURRENT_BACKUP_VERSION` bumpeado a 2. `BackupPayload.signature?: string` agregado. `BackupService` ahora firma el payload con HMAC-SHA256 usando una clave de 32 bytes aleatoria guardada en `auth.backup.signer` (SecureStore). `pickBackupFile` valida la firma: v2 con firma inválida o ausente se rechaza; v1 sin firma se acepta (legacy). Decisión: clave dedicada sobrevive a "Borrar todos los datos" pero se pierde con "Borrar todo incluyendo PIN" (VUL-033). `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-018` | ✅ Completado | `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto, vulnerable a clock-skew) reemplazado por `KEY_PIN_FIRST_LOCKOUT` (timestamp del primer lockout). La duración del lockout se calcula dinámicamente con `cumulativeLockoutMs(attempts)` y se compara contra `Date.now()` con `Math.max(0, ...)` para defender contra rewind. Backward compat: si el usuario tiene la key legacy, derivamos el anchor implícito. Rewind sigue bloqueado; advance desbloquea antes de tiempo (atenuante). `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-019` | ✅ Completado | `useImmersiveMode` reescrito con: (1) debounce de 1s antes de re-ocultar la barra tras el swipe, (2) fallback en cleanup con `setTimeout(100ms)` si la primera llamada falla, (3) setting persistente `app.ui.immersiveMode` en SecureStore que el usuario puede desactivar desde Ajustes. El hook re-lee el setting en `AppState='active'` para aplicar el toggle sin reiniciar. Nuevo Switch en `SecuritySettingsScreen` debajo del de biometría. `npm run tsc` pasa. |
-| 2026-06-26 | `VUL-020` | ✅ Completado (palabra mágica `RESTAURAR`) | `RestoreConfirmSheet` ahora exige escribir literalmente `RESTAURAR` antes de habilitar el botón "Aceptar". Mismo patrón que `ResetConfirmSheet` con `BORRAR`. Decisión documentada en AGENTS.md §4.11. Justificación: consistencia con el patrón destructivo existente, menor fricción que un PIN de 6 dígitos. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-019` | ✅ Completado | `AccountService.deposit` y `AccountService.transfer` ahora trimean `concepto` y normalizan `null` para strings vacíos o whitespace-only. Defensa en profundidad: el servicio no debe confiar en que el caller trimee. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-020` | ✅ Completado | `AccountCard.handleDeposit` y `handleTransfer` ahora tienen guard sincrónico `if (isSaving) return` al inicio. Cierra la ventana de doble-tap antes del re-render que deshabilita el Pressable. Doble-tap → 1 solo depósito/transferencia. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-021` | ✅ Completado | `useMonthCalendar.monthStart` y `monthEnd` ahora con `useMemo` deps `[year, month]`. Strings estables entre renders del padre; `dailyTotals` no se re-computa O(n) innecesariamente. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-022` | ✅ Completado | Nuevo `CatalogRepository.findByNombre(db, nombre)`. `CatalogService.create` ahora pre-chequea duplicados antes del INSERT y lanza `Error('Ya existe un concepto con ese nombre')` en español (antes: error críptico de SQLite). `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-023` | ✅ Completado | `ExpenseService.updateExpense` ahora hace `ConceptsRepository.upsert(db, trimmed)` cuando cambia el `concepto` (antes: `conceptoId = null`). Mantiene la relación con `Conceptos`, evita duplicación y propaga el `uso_count` correctamente. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-024` | ✅ Completado | `HistoryService.getMovements(limit)` ahora carga todos los movimientos, hace el merge + sort, y aplica el `limit` sobre el array final (antes: el `limit` se pasaba a cada `getAll` por tabla, retornando hasta 3×limit). API pública corregida. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-025` | ✅ Completado | `ExpenseService.addExpense` ahora computa `fecha` dentro de `withTransactionSync`, justo antes del INSERT. Antes se capturaba antes del `await getDatabase()`, abriendo una ventana de medianoche donde `fecha` y `created_at` quedaban en días distintos. `npm run tsc` pasa. |
-| 2026-06-26 | `BUG-026` | ✅ Completado | `useMovementsByRange` ahora acepta `{ enabled: boolean }` (3er arg). `useMonthCalendar` pasa `{ enabled: preloadedMovements === undefined }`. Cuando hay `preloadedMovements`: skip del query SQL, skip de `useFocusEffect`, skip de la suscripción a `DataSync`. Antes había doble fetch y doble refresh por mutación. `npm run tsc` pasa. |
-| 2026-06-26 | `NEC-016` | ✅ Completado | `useConceptSuggestions` ahora se suscribe a `DataSync` (refactor del `useEffect` para extraer `refresh` con `useCallback`). Mismo patrón que `useAccounts`/`useMovementsByRange`. Tras registrar un gasto con concepto nuevo, el autocomplete lo refleja sin re-tipear. `npm run tsc` pasa. |
-| 2026-06-26 | `NEC-015` | ✅ Completado | `useAccounts`/`useCatalog`/`useConceptSuggestions` ya no importan `database/` ni `repositories/`. Nuevos métodos `AccountService.getAllAccounts()` y `CatalogService.getTopSuggestions(limit, search?)` (re-exports). Regla de capas de AGENTS.md §3 ahora respetada por los 3 hooks de datos. `npm run tsc` pasa. |
-| 2026-06-26 | `NEC-017` | ✅ Completado | `HistoryScreen` ya no usa `useState`+`useEffect` para `prevSummary` ni `topConceptsState`. Ambos ahora derivados con `useMemo` desde `useMovementsByRange`. Antes: 3 queries SQL distintas (range summary, top concepts, movements), no se actualizaban con DataSync. Ahora: 2 queries (movements de range + movements de prevRange), reactividad automática via DataSync. `npm run tsc` pasa. |
-| 2026-06-26 | `MEJ-018` | ✅ Completado | Nuevo `useResource<T>(fetcher, initialData, deps, options?)` factory en `src/hooks/useResource.ts`. 5 hooks (`useAccounts`, `useCatalog`, `useRecurringPlans`, `usePlannedVsActual`, `useMovementsByRange`) refactorizados para usarlo. -78 líneas netas; centraliza la lógica de focus/DataSync/skipFetch. `useMovementsByRange` preserva la opción `enabled` (BUG-026) vía `skipFetch` del factory. `npm run tsc` pasa. |
-| 2026-06-26 | `MEJ-019` | ✅ Completado | Nuevo `src/domain/transferRules.ts` con `TRANSFER_RULES`, `getTransfersFrom(from)` y `isTransferAllowed(from, to)`. `AccountCard` usa `getTransfersFrom`; `AccountService.transfer` valida con `isTransferAllowed`. Antes el service permitía `EFECTIVO → AHORRO` (combinación no listada en la UI) → ahora rechazado. Fuente única de verdad. `npm run tsc` pasa. |
-| 2026-06-26 | `PERF-002` | ✅ Completado | `MonthCalendar`: `today` ahora con `useMemo` deps `[]` (antes se llamaba a `getTodayISO()` en cada render). Componente exportado como `React.memo(MonthCalendarImpl)` para evitar re-renders cuando las props no cambian. `npm run tsc` pasa. |
-| 2026-06-26 | `PERF-003` | ✅ Completado | `useBackup`: la mutación de `busyRef.current.exporting/importing` ahora ocurre en `useEffect` deps `[isExporting]` / `[isImporting]`, no en el cuerpo del componente. Patrón más idiomático, sin warnings en React DevTools strict mode. `npm run tsc` pasa. |
-| 2026-06-26 | `PERF-004` | ✅ Completado | `useConceptSuggestions`: el query tras cambio de `search` ahora con `setTimeout(150ms)` + cleanup. Cada keystroke antes disparaba query SQL instantáneo; con el debounce, el query se ejecuta 150ms después del último cambio. `refresh` directo (vía DataSync) sigue siendo inmediato. `npm run tsc` pasa. |
-| 2026-06-26 | `PERF-005` | ✅ Completado | `RootNavigator.navTheme` ahora con `useMemo` deps `[colors, isDark]`. Antes se construía en cada render; `NavigationContainer` re-aplica el tema y puede causar re-mounts. Ahora la referencia es estable entre renders del RootNavigator. `npm run tsc` pasa. |
-| 2026-06-26 | `UX1-011` | ✅ Completado | `HistoryScreen`: `useState` de `calendarVisible` y `editingExpense` movidos a las líneas 61 y 63 (junto a los otros `useState`, antes de cualquier `useEffect`/`useMemo`). Convención de React respetada. `npm run tsc` pasa. |
-| 2026-06-26 | `UX1-012` | ✅ Completado (con limitación) | `shareBackup` retorna `action: 'shared' \| 'dismissed' \| 'unavailable'`. `BackupSection.handleExport` no muestra alerta si `dismissed`. Limitación: `expo-sharing@56.0.18` retorna `void` desde `shareAsync` (no expone la acción del usuario), así que solo retornamos `'shared'` cuando el sheet se abre. El caso `'dismissed'` queda en el contrato para una versión futura. `npm run tsc` pasa. |
-| 2026-06-26 | `UX1-013` | ✅ Completado | `EditExpenseSheet`: separados `useEffect` en "load on open" (`deps: [visible, expense]`) y "reset on close" (`deps: [visible]`). El reset limpia `error`, `showDatePicker`, `isDeleting` al cerrar. Intención explícita y robusta a cambios futuros. `npm run tsc` pasa. |
-| 2026-06-26 | `AC-001` | ✅ Completado | `MonthCalendar`: cada celda ahora con `accessibilityRole="button"`, `accessibilityLabel` (fecha + monto + estado), `accessibilityHint` y `accessibilityState.selected`. TalkBack lee "Lunes 5 de junio, gastado $250, hoy, seleccionado". Celdas vacías → ", sin gastos". `npm run tsc` pasa. |
-| 2026-06-26 | `AC-002` | ✅ Completado | `DateNavigator.arrow`: 36x36 → 44x44. `MonthCalendar.arrow`: 32x32 → 44x44. Cumple Apple HIG y Material Design (mínimo 44x44 dp). `npm run tsc` pasa. |
-| 2026-06-26 | `AC-003` | ✅ Completado | Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLabel(biometric.kind)}` y `accessibilityHint="Permite abrir la app con biometría en lugar del PIN"`. TalkBack lee "Activar Face ID, permite abrir...". `npm run tsc` pasa. |
-| 2026-06-26 | `UX2-011` | ✅ Completado | `EditExpenseSheet.Modal` ahora con `key={expense?.id ?? 'no-expense'}`. Cuando el expense cambia, el Modal se re-monta y el `TextInput` recibe un nuevo `autoFocus`. Garantiza el refocus y reinicializa el state local. `npm run tsc` pasa. |
-| 2026-06-26 | `UX2-012` | ✅ Completado | `MonthCalendar`: intensidad con `Math.max(0.18, Math.sqrt(total / maxTotal))` (raíz cuadrada) en lugar de lineal. Comprime el extremo alto y realza los valores bajos. Diferencias entre $1 y $1,800 ahora visibles. `npm run tsc` pasa. |
-| 2026-06-26 | `MEJ-020` | ✅ Completado | `buildSummary` exportada desde `BackupService`; `BackupSection` la importa. Eliminada la copia local de ~25 líneas. Fuente única de verdad. `npm run tsc` pasa. |
-| 2026-06-26 | `NEC-018` | ✅ Completado (Opción B) | AGENTS.md §3 actualizado: quitados placeholders `Button.tsx`/`TextField.tsx`/`Chip.tsx`; añadidos `EditExpenseSheet.tsx`/`PinConfirmModal.tsx` que existían pero no estaban listados. Sin impacto en código. `npm run tsc` pasa. |
-| 2026-06-26 | `NEC-019` | ✅ Completado (4/6 sheets) | Nuevo `Sheet.tsx` con el shell compartido. 4 sheets refactorizados (`ConfirmDeleteModal`, `TransferSheet`, `ResetConfirmSheet`, `RestoreConfirmSheet`); -64 líneas netas. `EditExpenseSheet` y `PinConfirmModal` quedan fuera (layouts muy distintos: Modal anidado, PinPad embebido). `npm run tsc` pasa. |
-| 2026-06-26 | `MEJ-021` | ✅ Completado | Nuevo `DatePickerSheet.tsx` (Modal + MonthCalendar + state interno). 3 screens refactorizados (`EditExpenseSheet`, `QuickExpenseScreen`, `HistoryScreen`); -211 líneas netas. Soporta `showHeatmap` opcional. `npm run tsc` pasa. |
-| 2026-06-26 | `BUGFIX-Keypad` | ✅ Completado | `AmountKeypad` sin botón "." decimal (era imposible ingresar montos fraccionados). Refactor a 4×4 estilo calculadora con `.` en posición natural. `00` en su propio renglón centrado. `accessibilityLabel="Punto decimal"`. `npm run tsc` pasa. |
-| 2026-06-26 | `MEJ-022` | ✅ Completado | `DayComparisonCard` consolidado en `src/components/` con prop `variant: 'icons' \| 'bars'`. `ComparisonRow` movido a `src/components/`. Eliminadas 2 copias locales + `ComparisonRow` viejo. -441 líneas netas. `npm run tsc` pasa. |
-| 2026-06-26 | `BUGFIX-Keyboard-Accounts` | ✅ Completado | `AccountsScreen`: el teclado tapaba los inputs de concepto y monto de la última `AccountCard` ("Tarjeta de débito", al fondo de la lista). Refactor: `KeyboardAvoidingView` con `behavior="height"` (Android) + `ScrollView` con `keyboardShouldPersistTaps="handled"`, `keyboardDismissMode="on-drag"`, `automaticallyAdjustKeyboardInsets`, `contentInsetAdjustmentBehavior="automatic"`. Defensa en 3 capas. `npm run tsc` pasa. |
-| 2026-06-26 | `BUGFIX-Keyboard-Global` | ✅ Completado | Extensión del fix de teclado a todas las pantallas con `TextInput` (`QuickExpenseScreen`, `CatalogScreen`, `EditExpenseSheet`, `TransferSheet`, `ResetConfirmSheet`, `RestoreConfirmSheet`, `PinConfirmModal` via `Sheet`). `Sheet.tsx` centraliza el KAV con `behavior="height"` beneficiando a 4 sheets. Patrón consistente en 5 archivos. `npm run tsc` pasa. |
+| Fecha      | ID                                     | Acción                                                  | Notas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------- | -------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-06-24 | (creación)                             | 📝 Documento creado                                     | Auditoría inicial completa, 72 ítems identificados.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 2026-06-24 | `NEC-11`, `NEC-12`, `NEC-13`, `NEC-14` | ➕ Plan A + C agregado                                  | Respaldo en la nube sin romper offline-first. Carpeta local + recordatorio.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-06-24 | `MEJ-16`, `MEJ-17`                     | ➕ Documentación y E2E del Plan A + C                   | README "Respaldo automático en la nube" + test de `maestro`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2026-06-24 | `D-1`                                  | ➕ Plan D marcado como ⏸ Pausado                        | Plan de referencia de Google Drive nativo; descartado en favor de A + C por romper la garantía offline-first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-06-24 | `NEC-5`                                | ✅ Completado                                           | Borrado `src/hooks/useMovements.ts` (dead code) y limpiada referencia en comentario de `DataSync.ts`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 2026-06-24 | `BUG-4`, `NEC-6`                       | ✅ Completado                                           | `useRecurringPlans` ahora se suscribe a `DataSync` como los demás hooks de datos.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-06-24 | `BUG-2`, `NEC-2`                       | ✅ Completado                                           | `ExpenseService.addExpense` ahora captura `fecha` una sola vez y devuelve el objeto creado por `RealExpensesRepository.insert` directamente, eliminando la race condition de medianoche. `deposit`/`transfer` revisados, no son vulnerables.                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2026-06-24 | `BUG-3`                                | ✅ Completado (opción A)                                | `QuickExpenseScreen` ya no invoca `useTodayExpenses` (cargaba la query SQL del día sin usar el resultado). `useAccounts` se sigue refrescando manualmente tras submit; el resto se actualiza vía `DataSync`.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2026-06-24 | `UX1-1`, `UX1-2`                       | ✅ Completado                                           | `AmountKeypad`: agregado botón `00` (escribe 2 ceros con un tap, valida no desbordar) y long-press en `⌫` (≥400ms) limpia todo con feedback visual (`⌫` → `C` mientras se mantiene).                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 2026-06-24 | `UX1-4`, `BUG-9`                       | ✅ Completado                                           | `CatalogItem` ahora muestra un botón "Reactivar" (con color `accent`) cuando el item está inactivo. `CatalogScreen` invoca `CatalogService.setActivo(id, true)` y refresca.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-06-24 | `BUG-7`                                | ✅ Completado                                           | Nuevo `src/utils/color.ts` con `hexToRgb(hex)` robusto (valida longitud 7, prefijo `#`, y parseo NaN-free; fallback `'0,0,0'`). `MonthCalendar.tsx` ahora lo importa y eliminó su versión local.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-06-24 | `UX1-5`, `NEC-8`                       | ✅ Completado (opción B)                                | Implementada la pantalla de Comparativa. Reusado `PeriodSelector` + `DateNavigator` + `PlanSummaryCard` + `usePlannedVsActual`. Nuevos componentes: `ComparisonRow` (barras planeado/real con colores semánticos) y `DayComparisonCard` (tarjeta por día). Agregado al `RootNavigator` como 7mo tab (glyph `⇆`, label "Comparativa") entre Plan y Historial; `TAB_ORDER` y `RootTabParamList` actualizados. `npm run tsc` pasa.                                                                                                                                                                                                 |
+| 2026-06-24 | `VUL-1`                                | ✅ Completado                                           | `AuthService` ahora aplica rate-limiting del PIN: `MAX_PIN_ATTEMPTS = 5`, `LOCKOUT_DURATIONS_MS = [30s, 1m, 5m, 30m]`. Nueva clase `PinLockedError` con `remainingMs`. Métodos nuevos: `getLockoutState`, `resetLockoutState`, `recordFailedAttempt`. `verifyPin` chequea lockout antes de hashear y dispara el contador en caso de fallo. `useAppLock` expone `lockout` y `refreshLockout`; `LockScreen` muestra countdown con badge "Bloqueado", deshabilita el `PinPad`, e indica intentos restantes. `clearPin`/`setPin`/`disableWithPin` también limpian el lockout.                                                       |
+| 2026-06-24 | `VUL-3`, `NEC-4`                       | ✅ Completado                                           | Nuevo `src/components/PinConfirmModal.tsx`: sheet que exige PIN antes de acciones destructivas. Reusa `useAppLock` y respeta el rate-limiting de VUL-1. `SecuritySettingsScreen` (botón "Borrar todos los datos") y `BackupSection` (flujo "Restaurar respaldo") ahora abren el `PinConfirmModal` antes del sheet de confirmación. Si no hay PIN configurado, el modal se autocierra y el sheet se abre directamente (backward compatible).                                                                                                                                                                                     |
+| 2026-06-24 | `VUL-2`                                | ✅ Completado                                           | Nuevo `src/utils/crypto.ts` con `constantTimeEqual(a, b)`. `AuthService.verifyPin` ahora usa `constantTimeEqual(actualHash, expectedHash)` en lugar de `===`. Defensa en profundidad contra ataques de temporización sobre el hash del PIN. Tests unitarios pendientes hasta MEJ-1 (Vitest).                                                                                                                                                                                                                                                                                                                                    |
+| 2026-06-24 | `BUG-1`, `NEC-1`                       | ✅ Completado                                           | `HistoryService.getMovementsByRange` ya no trunca a 2000. Refactorizado para usar 3 queries indexadas: `RealExpensesRepository.getByDateRange`, `DepositsRepository.getByDateRange` (nuevo), `TransfersRepository.getByDateRange` (nuevo). Aprovecha los índices `idx_*_fecha` ya existentes. `getMovements(limit)` ahora acepta `limit` opcional (sin default). Vista anual y totales ya no se saturan con >2000 movimientos en el período.                                                                                                                                                                                    |
+| 2026-06-24 | `UX1-3`, `MEJ-8`                       | ✅ Completado                                           | Implementada la edición de gastos. `RealExpensesRepository.updateById` (transaccional, sólo campos editables), `ExpenseService.updateExpense` (reconcilia saldos: reembolso en cuenta vieja + descuento en nueva, o delta en misma cuenta). Nuevo `src/components/EditExpenseSheet.tsx` con concepto, monto, método de pago, fecha (datepicker via `MonthCalendar`) y notas colapsables. `MovementItem` ahora es clickable sólo para `EXPENSE` (depósitos/transferencias siguen read-only; edición de esos en UX2-3). `HistoryScreen` integra el sheet.                                                                         |
+| 2026-06-24 | `BUG-8`                                | ✅ Completado                                           | `DataSync.notifyDataChanged` ahora está debounced a 50ms: múltiples mutaciones seguidas coalescen en un solo `dispatchEvent`. Nueva `notifyDataChangedNow()` para casos que necesitan refresh inmediato. Reduce el jank en dispositivos lentos cuando varios hooks se refrescan a la vez.                                                                                                                                                                                                                                                                                                                                       |
+| 2026-06-24 | `NEC-7`, `UX1-6`                       | ✅ Completado                                           | `QuickExpenseScreen` ahora muestra un chip con la fecha del gasto (por defecto hoy) que abre un `MonthCalendar` modal al tocar. La fecha se pasa a `ExpenseService.addExpense` y se resetea a hoy tras un submit exitoso.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 2026-06-24 | `BUG-5`                                | ✅ Completado                                           | `HistoryScreen` (período `month`): las barras del BarChart ahora iteran por semanas reales (lunes a domingo) ancladas al lunes de la semana que contiene el día 1, con la última semana capeada a `range.fin`. El conteo de barras es variable (4-6) en lugar de fijo en 4, y los días 29-31 ya no se pierden.                                                                                                                                                                                                                                                                                                                  |
+| 2026-06-24 | `BUG-6`                                | ✅ Completado                                           | `useAppLock` ahora refresca `biometric.available` e `isBiometricEnabled` cada vez que la app vuelve de background (`AppState === 'active'`). El usuario puede enrolar/desenrolar huellas en el SO sin reiniciar la app.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 2026-06-24 | `NEC-9`                                | ✅ Completado                                           | `useMonthCalendar` ahora acepta `preloadedMovements` opcional. `HistoryScreen` los pasa cuando `period === 'month'` para evitar la query duplicada que el calendario hacía. El comportamiento de UI es idéntico; sólo se evita la query SQL redundante.                                                                                                                                                                                                                                                                                                                                                                         |
+| 2026-06-24 | `BUG-11`                               | ✅ Completado                                           | `parseAmount` ahora maneja separadores de miles en formatos US y EU. Múltiples separadores → el último es decimal. Un solo separador → heurística de 3 dígitos (miles) vs 1-2 dígitos (decimal). Tests unitarios pendientes hasta MEJ-1 (Vitest).                                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-06-24 | `NEC-10`                               | ✅ Completado                                           | `useTodayExpenses` eliminado (dead code desde BUG-3 opción A). El bug de medianoche era inalcanzable porque ningún componente lo consumía. Referencia limpiada del JSDoc de `DataSync.ts`. Para listar gastos de un día, usar `useMovementsByRange` (API moderno).                                                                                                                                                                                                                                                                                                                                                              |
+| 2026-06-25 | `BUG-13`                               | ✅ Completado                                           | `expo-sqlite` bajado de `~56.0.5` a `56.0.4` (pin exacto). El `COMMIT` de la transacción + el refresh post-write por JSI de `getAllSync`/`getFirstSync` (vía `DataSync` → 50ms → `flush` → hooks) disparaban un assert JNI fatal en el binario prebuilt de 56.0.5 con `newArchEnabled: true`, matando el proceso sin Alert ni red screen. Las 13 llamadas a `notifyDataChanged()` fueron rehabilitadas tras verificar el fix. `npm run tsc` pasa, `npm run build:android` regeneró `android/` y produjo el APK correctamente. Pendiente: reportar el JNI crash upstream en `expo/expo` y bumpear a 56.0.6+ cuando salga el fix. |
+| 2026-06-26 | (auditoría 2)                          | ➕ Sección 9 + 10 agregadas                             | Auditoría completa del proyecto: 70 hallazgos nuevos (28 VUL, 15 BUG, 6 NEC, 12 MEJ, 7 UX). 12 críticos (🔴). Roadmap en 11 ciclos de acción (~35h). Items: VUL-008 a VUL-035, BUG-014 a BUG-028, NEC-015 a NEC-020, MEJ-018 a MEJ-029, UX1-011 a UX1-013, UX2-011 a UX2-014, UX3-009 a UX3-013.                                                                                                                                                                                                                                                                                                                                |
+| 2026-06-26 | `BUG-014`                              | ✅ Completado                                           | `addExpense` y `updateExpense` ahora validan `!Number.isFinite(monto)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |     | monto <= 0`en lugar de`!(monto > 0)`. Cierra la puerta a `Infinity`/`NaN`/`-Infinity`que corrompían saldos y totales.`npm run tsc` pasa. |
+| 2026-06-26 | `BUG-015`                              | ✅ Completado                                           | `updateExpense` (path "misma cuenta, monto cambiado") ahora compara `account.saldo < delta` en vez de `< newMonto`, y el `InsufficientFundsError` reporta el `delta` real. Fix ediciones hacia arriba. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 2026-06-26 | `BUG-016`                              | ✅ Completado                                           | `updateRecurringPlan` ahora valida `!Number.isFinite(montoPrevisto) \|\| montoPrevisto <= 0` antes de hacer UPDATE (mismo check que `createRecurringPlan`). Cierra la puerta a `Infinity`/`NaN` que pasaban al CHECK de SQLite con mensaje críptico. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-06-26 | `BUG-017`                              | ✅ Completado                                           | `getPlannedVsActual` ahora filtra `days` por `items.length > 0` antes de calcular totales y devolver. La UI puede mostrar el empty state (`data.days.length === 0`) en vez de 7 cards vacías cuando no hay planes ni gastos. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-06-26 | `BUG-018`                              | ✅ Completado                                           | Nuevo helper `classifyDelta(delta)` y constante `EPS_DELTA = 0.005` en `src/utils/currency.ts`. `PlanSummaryCard` y los 2 `DayComparisonCard` (plannedExpenses + dailyComparison) ahora usan el helper en vez de comparar `delta === 0` directamente, evitando el caso "por encima del plan $0.00" con floats imprecisos. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                   |
+| 2026-06-26 | `VUL-012`                              | ⏸ Pausado                                               | Investigación: la solución propuesta (`expo-build-properties` con `allowBackup: false`) no funciona — el plugin no soporta esa propiedad. El `allowBackup="true"` viene forzado por `expo-secure-store`. Se proponen 2 caminos: (1) plugin custom con `withAndroidManifest` o (2) backup rules custom que excluyan `databases/` y `files/`. Decisión pendiente del usuario. Cambios menores: `expo-build-properties` agregado a `app.json` y `package.json` (se reutilizará para VUL-013).                                                                                                                                      |
+| 2026-06-26 | `VUL-012`                              | ✅ Completado                                           | Nuevo plugin custom `plugins/withAndroidDisableBackup.js` (Expo config plugin vía `withAndroidManifest`) que setea `allowBackup="false"` y remueve `fullBackupContent`/`dataExtractionRules`. Orden en `app.json`: PRIMERO (antes de `expo-secure-store`). Manifest verificado: `allowBackup="false"`, sin refs a XML de secure-store. `adb backup` ya no puede extraer la DB. `npm run tsc` pasa.                                                                                                                                                                                                                              |
+| 2026-06-26 | `VUL-013`                              | ✅ Completado                                           | `expo-build-properties` con `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, y `extraProguardRules` con keep de RN/Hermes/JNI. Build de release verificado: `gradlew assembleRelease` exitoso en 5m 57s, R8 compiler 8.12.14, mapping.txt con 269,452 líneas de renombre. APK 78.5 MB. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                    |
+| 2026-06-26 | `VUL-015`                              | ✅ Completado                                           | Migración v7 recrea `Cuentas` con `CHECK (saldo >= -1e9 AND saldo <= 1e9)`. `accountSchema` (zod) ahora valida el rango + `.refine()` que rechaza `saldo < 0` en cuentas que no sean `TARJETA_CREDITO`. Constantes `SALDO_MIN`/`SALDO_MAX` para DRY. Cierra la puerta a `NaN`/`Infinity`/overflows en DB y en backup restaurado. `npm run tsc` pasa.                                                                                                                                                                                                                                                                            |
+| 2026-06-26 | `VUL-017`                              | ✅ Completado                                           | `BackupService` ahora aplica `.max()` a todos los strings de los 8 schemas zod (account, concept, realExpense, planned, deposit, transfer, catalogo, planRecurrente). Constantes DRY: `MAX_ID=36`, `MAX_TIMESTAMP=30`, `MAX_CONCEPTO=200`, `MAX_NOMBRE=200`, `MAX_CATEGORIA=100`, `MAX_MOTIVO=200`, `MAX_NOTAS=500`. Cierra DoS por backup con strings de 100MB. `npm run tsc` pasa.                                                                                                                                                                                                                                            |
+| 2026-06-26 | `VUL-031`                              | ❌ Descartado                                           | Investigación: `USE_FINGERPRINT` no se puede remover via config plugin de Expo. El plugin JS de `expo-local-authentication` lo hardcodea Y su AndroidManifest.xml de la librería lo declara; el manifest merger del Android Gradle Plugin lo re-agrega después de todos los config plugins. Prioridad 🟢 (cosmético) — el permiso es inofensivo en Android moderno. Decisión: aceptar con comentario inline en `app.json` explicando el por qué.                                                                                                                                                                                |
+| 2026-06-26 | `VUL-010`                              | ✅ Completado                                           | `expo-constants@~56.0.18` agregado a `dependencies`. Nuevo helper `appVersion()` en `BackupService.ts:154-160` lee `Constants.expoConfig?.version ?? '0.0.0'`. El payload de export ahora usa la versión real en lugar de hardcodear `'1.0.0'`. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                             |
+| 2026-06-26 | `VUL-008`                              | ✅ Completado (Opción B: backward compat)               | `react-native-quick-crypto@^1.1.5` instalado. `AuthService.setPin` ahora hashea con PBKDF2-SHA256 (600k iter, OWASP 2023). `verifyPin` detecta 3 formatos: `pbkdf2-…`, `sha256$…` (legacy con prefijo), o hash raw con `KEY_PIN_SALT` separado. Migración silenciosa: el próximo `setPin` borra `KEY_PIN_SALT`. Hash tarda ~100ms (vs <1ms SHA-256). `npm run tsc` pasa.                                                                                                                                                                                                                                                        |
+| 2026-06-26 | `VUL-009`                              | ✅ Completado (Opción B: clave dedicada en SecureStore) | `CURRENT_BACKUP_VERSION` bumpeado a 2. `BackupPayload.signature?: string` agregado. `BackupService` ahora firma el payload con HMAC-SHA256 usando una clave de 32 bytes aleatoria guardada en `auth.backup.signer` (SecureStore). `pickBackupFile` valida la firma: v2 con firma inválida o ausente se rechaza; v1 sin firma se acepta (legacy). Decisión: clave dedicada sobrevive a "Borrar todos los datos" pero se pierde con "Borrar todo incluyendo PIN" (VUL-033). `npm run tsc` pasa.                                                                                                                                   |
+| 2026-06-26 | `VUL-018`                              | ✅ Completado                                           | `KEY_PIN_LOCKED_UNTIL` (timestamp absoluto, vulnerable a clock-skew) reemplazado por `KEY_PIN_FIRST_LOCKOUT` (timestamp del primer lockout). La duración del lockout se calcula dinámicamente con `cumulativeLockoutMs(attempts)` y se compara contra `Date.now()` con `Math.max(0, ...)` para defender contra rewind. Backward compat: si el usuario tiene la key legacy, derivamos el anchor implícito. Rewind sigue bloqueado; advance desbloquea antes de tiempo (atenuante). `npm run tsc` pasa.                                                                                                                           |
+| 2026-06-26 | `VUL-019`                              | ✅ Completado                                           | `useImmersiveMode` reescrito con: (1) debounce de 1s antes de re-ocultar la barra tras el swipe, (2) fallback en cleanup con `setTimeout(100ms)` si la primera llamada falla, (3) setting persistente `app.ui.immersiveMode` en SecureStore que el usuario puede desactivar desde Ajustes. El hook re-lee el setting en `AppState='active'` para aplicar el toggle sin reiniciar. Nuevo Switch en `SecuritySettingsScreen` debajo del de biometría. `npm run tsc` pasa.                                                                                                                                                         |
+| 2026-06-26 | `VUL-020`                              | ✅ Completado (palabra mágica `RESTAURAR`)              | `RestoreConfirmSheet` ahora exige escribir literalmente `RESTAURAR` antes de habilitar el botón "Aceptar". Mismo patrón que `ResetConfirmSheet` con `BORRAR`. Decisión documentada en AGENTS.md §4.11. Justificación: consistencia con el patrón destructivo existente, menor fricción que un PIN de 6 dígitos. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                             |
+| 2026-06-26 | `BUG-019`                              | ✅ Completado                                           | `AccountService.deposit` y `AccountService.transfer` ahora trimean `concepto` y normalizan `null` para strings vacíos o whitespace-only. Defensa en profundidad: el servicio no debe confiar en que el caller trimee. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                       |
+| 2026-06-26 | `BUG-020`                              | ✅ Completado                                           | `AccountCard.handleDeposit` y `handleTransfer` ahora tienen guard sincrónico `if (isSaving) return` al inicio. Cierra la ventana de doble-tap antes del re-render que deshabilita el Pressable. Doble-tap → 1 solo depósito/transferencia. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                  |
+| 2026-06-26 | `BUG-021`                              | ✅ Completado                                           | `useMonthCalendar.monthStart` y `monthEnd` ahora con `useMemo` deps `[year, month]`. Strings estables entre renders del padre; `dailyTotals` no se re-computa O(n) innecesariamente. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-06-26 | `BUG-022`                              | ✅ Completado                                           | Nuevo `CatalogRepository.findByNombre(db, nombre)`. `CatalogService.create` ahora pre-chequea duplicados antes del INSERT y lanza `Error('Ya existe un concepto con ese nombre')` en español (antes: error críptico de SQLite). `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                             |
+| 2026-06-26 | `BUG-023`                              | ✅ Completado                                           | `ExpenseService.updateExpense` ahora hace `ConceptsRepository.upsert(db, trimmed)` cuando cambia el `concepto` (antes: `conceptoId = null`). Mantiene la relación con `Conceptos`, evita duplicación y propaga el `uso_count` correctamente. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-06-26 | `BUG-024`                              | ✅ Completado                                           | `HistoryService.getMovements(limit)` ahora carga todos los movimientos, hace el merge + sort, y aplica el `limit` sobre el array final (antes: el `limit` se pasaba a cada `getAll` por tabla, retornando hasta 3×limit). API pública corregida. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                            |
+| 2026-06-26 | `BUG-025`                              | ✅ Completado                                           | `ExpenseService.addExpense` ahora computa `fecha` dentro de `withTransactionSync`, justo antes del INSERT. Antes se capturaba antes del `await getDatabase()`, abriendo una ventana de medianoche donde `fecha` y `created_at` quedaban en días distintos. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                  |
+| 2026-06-26 | `BUG-026`                              | ✅ Completado                                           | `useMovementsByRange` ahora acepta `{ enabled: boolean }` (3er arg). `useMonthCalendar` pasa `{ enabled: preloadedMovements === undefined }`. Cuando hay `preloadedMovements`: skip del query SQL, skip de `useFocusEffect`, skip de la suscripción a `DataSync`. Antes había doble fetch y doble refresh por mutación. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                     |
+| 2026-06-26 | `NEC-016`                              | ✅ Completado                                           | `useConceptSuggestions` ahora se suscribe a `DataSync` (refactor del `useEffect` para extraer `refresh` con `useCallback`). Mismo patrón que `useAccounts`/`useMovementsByRange`. Tras registrar un gasto con concepto nuevo, el autocomplete lo refleja sin re-tipear. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                     |
+| 2026-06-26 | `NEC-015`                              | ✅ Completado                                           | `useAccounts`/`useCatalog`/`useConceptSuggestions` ya no importan `database/` ni `repositories/`. Nuevos métodos `AccountService.getAllAccounts()` y `CatalogService.getTopSuggestions(limit, search?)` (re-exports). Regla de capas de AGENTS.md §3 ahora respetada por los 3 hooks de datos. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                              |
+| 2026-06-26 | `NEC-017`                              | ✅ Completado                                           | `HistoryScreen` ya no usa `useState`+`useEffect` para `prevSummary` ni `topConceptsState`. Ambos ahora derivados con `useMemo` desde `useMovementsByRange`. Antes: 3 queries SQL distintas (range summary, top concepts, movements), no se actualizaban con DataSync. Ahora: 2 queries (movements de range + movements de prevRange), reactividad automática via DataSync. `npm run tsc` pasa.                                                                                                                                                                                                                                  |
+| 2026-06-26 | `MEJ-018`                              | ✅ Completado                                           | Nuevo `useResource<T>(fetcher, initialData, deps, options?)` factory en `src/hooks/useResource.ts`. 5 hooks (`useAccounts`, `useCatalog`, `useRecurringPlans`, `usePlannedVsActual`, `useMovementsByRange`) refactorizados para usarlo. -78 líneas netas; centraliza la lógica de focus/DataSync/skipFetch. `useMovementsByRange` preserva la opción `enabled` (BUG-026) vía `skipFetch` del factory. `npm run tsc` pasa.                                                                                                                                                                                                       |
+| 2026-06-26 | `MEJ-019`                              | ✅ Completado                                           | Nuevo `src/domain/transferRules.ts` con `TRANSFER_RULES`, `getTransfersFrom(from)` y `isTransferAllowed(from, to)`. `AccountCard` usa `getTransfersFrom`; `AccountService.transfer` valida con `isTransferAllowed`. Antes el service permitía `EFECTIVO → AHORRO` (combinación no listada en la UI) → ahora rechazado. Fuente única de verdad. `npm run tsc` pasa.                                                                                                                                                                                                                                                              |
+| 2026-06-26 | `PERF-002`                             | ✅ Completado                                           | `MonthCalendar`: `today` ahora con `useMemo` deps `[]` (antes se llamaba a `getTodayISO()` en cada render). Componente exportado como `React.memo(MonthCalendarImpl)` para evitar re-renders cuando las props no cambian. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-06-26 | `PERF-003`                             | ✅ Completado                                           | `useBackup`: la mutación de `busyRef.current.exporting/importing` ahora ocurre en `useEffect` deps `[isExporting]` / `[isImporting]`, no en el cuerpo del componente. Patrón más idiomático, sin warnings en React DevTools strict mode. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                    |
+| 2026-06-26 | `PERF-004`                             | ✅ Completado                                           | `useConceptSuggestions`: el query tras cambio de `search` ahora con `setTimeout(150ms)` + cleanup. Cada keystroke antes disparaba query SQL instantáneo; con el debounce, el query se ejecuta 150ms después del último cambio. `refresh` directo (vía DataSync) sigue siendo inmediato. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                     |
+| 2026-06-26 | `PERF-005`                             | ✅ Completado                                           | `RootNavigator.navTheme` ahora con `useMemo` deps `[colors, isDark]`. Antes se construía en cada render; `NavigationContainer` re-aplica el tema y puede causar re-mounts. Ahora la referencia es estable entre renders del RootNavigator. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                  |
+| 2026-06-26 | `UX1-011`                              | ✅ Completado                                           | `HistoryScreen`: `useState` de `calendarVisible` y `editingExpense` movidos a las líneas 61 y 63 (junto a los otros `useState`, antes de cualquier `useEffect`/`useMemo`). Convención de React respetada. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-06-26 | `UX1-012`                              | ✅ Completado (con limitación)                          | `shareBackup` retorna `action: 'shared' \| 'dismissed' \| 'unavailable'`. `BackupSection.handleExport` no muestra alerta si `dismissed`. Limitación: `expo-sharing@56.0.18` retorna `void` desde `shareAsync` (no expone la acción del usuario), así que solo retornamos `'shared'` cuando el sheet se abre. El caso `'dismissed'` queda en el contrato para una versión futura. `npm run tsc` pasa.                                                                                                                                                                                                                            |
+| 2026-06-26 | `UX1-013`                              | ✅ Completado                                           | `EditExpenseSheet`: separados `useEffect` en "load on open" (`deps: [visible, expense]`) y "reset on close" (`deps: [visible]`). El reset limpia `error`, `showDatePicker`, `isDeleting` al cerrar. Intención explícita y robusta a cambios futuros. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-06-26 | `AC-001`                               | ✅ Completado                                           | `MonthCalendar`: cada celda ahora con `accessibilityRole="button"`, `accessibilityLabel` (fecha + monto + estado), `accessibilityHint` y `accessibilityState.selected`. TalkBack lee "Lunes 5 de junio, gastado $250, hoy, seleccionado". Celdas vacías → ", sin gastos". `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                   |
+| 2026-06-26 | `AC-002`                               | ✅ Completado                                           | `DateNavigator.arrow`: 36x36 → 44x44. `MonthCalendar.arrow`: 32x32 → 44x44. Cumple Apple HIG y Material Design (mínimo 44x44 dp). `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 2026-06-26 | `AC-003`                               | ✅ Completado                                           | Switch de biometría ahora con `accessibilityLabel={"Activar " + getBiometricLabel(biometric.kind)}` y `accessibilityHint="Permite abrir la app con biometría en lugar del PIN"`. TalkBack lee "Activar Face ID, permite abrir...". `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                          |
+| 2026-06-26 | `UX2-011`                              | ✅ Completado                                           | `EditExpenseSheet.Modal` ahora con `key={expense?.id ?? 'no-expense'}`. Cuando el expense cambia, el Modal se re-monta y el `TextInput` recibe un nuevo `autoFocus`. Garantiza el refocus y reinicializa el state local. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2026-06-26 | `UX2-012`                              | ✅ Completado                                           | `MonthCalendar`: intensidad con `Math.max(0.18, Math.sqrt(total / maxTotal))` (raíz cuadrada) en lugar de lineal. Comprime el extremo alto y realza los valores bajos. Diferencias entre $1 y $1,800 ahora visibles. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-06-26 | `MEJ-020`                              | ✅ Completado                                           | `buildSummary` exportada desde `BackupService`; `BackupSection` la importa. Eliminada la copia local de ~25 líneas. Fuente única de verdad. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-06-26 | `NEC-018`                              | ✅ Completado (Opción B)                                | AGENTS.md §3 actualizado: quitados placeholders `Button.tsx`/`TextField.tsx`/`Chip.tsx`; añadidos `EditExpenseSheet.tsx`/`PinConfirmModal.tsx` que existían pero no estaban listados. Sin impacto en código. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-06-26 | `NEC-019`                              | ✅ Completado (4/6 sheets)                              | Nuevo `Sheet.tsx` con el shell compartido. 4 sheets refactorizados (`ConfirmDeleteModal`, `TransferSheet`, `ResetConfirmSheet`, `RestoreConfirmSheet`); -64 líneas netas. `EditExpenseSheet` y `PinConfirmModal` quedan fuera (layouts muy distintos: Modal anidado, PinPad embebido). `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                      |
+| 2026-06-26 | `MEJ-021`                              | ✅ Completado                                           | Nuevo `DatePickerSheet.tsx` (Modal + MonthCalendar + state interno). 3 screens refactorizados (`EditExpenseSheet`, `QuickExpenseScreen`, `HistoryScreen`); -211 líneas netas. Soporta `showHeatmap` opcional. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-06-26 | `BUGFIX-Keypad`                        | ✅ Completado                                           | `AmountKeypad` sin botón "." decimal (era imposible ingresar montos fraccionados). Refactor a 4×4 estilo calculadora con `.` en posición natural. `00` en su propio renglón centrado. `accessibilityLabel="Punto decimal"`. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-06-26 | `MEJ-022`                              | ✅ Completado                                           | `DayComparisonCard` consolidado en `src/components/` con prop `variant: 'icons' \| 'bars'`. `ComparisonRow` movido a `src/components/`. Eliminadas 2 copias locales + `ComparisonRow` viejo. -441 líneas netas. `npm run tsc` pasa.                                                                                                                                                                                                                                                                                                                                                                                             |
+| 2026-06-26 | `BUGFIX-Keyboard-Accounts`             | ✅ Completado                                           | `AccountsScreen`: el teclado tapaba los inputs de concepto y monto de la última `AccountCard` ("Tarjeta de débito", al fondo de la lista). Refactor: `KeyboardAvoidingView` con `behavior="height"` (Android) + `ScrollView` con `keyboardShouldPersistTaps="handled"`, `keyboardDismissMode="on-drag"`, `automaticallyAdjustKeyboardInsets`, `contentInsetAdjustmentBehavior="automatic"`. Defensa en 3 capas. `npm run tsc` pasa.                                                                                                                                                                                             |
+| 2026-06-26 | `BUGFIX-Keyboard-Global`               | ✅ Completado                                           | Extensión del fix de teclado a todas las pantallas con `TextInput` (`QuickExpenseScreen`, `CatalogScreen`, `EditExpenseSheet`, `TransferSheet`, `ResetConfirmSheet`, `RestoreConfirmSheet`, `PinConfirmModal` via `Sheet`). `Sheet.tsx` centraliza el KAV con `behavior="height"` beneficiando a 4 sheets. Patrón consistente en 5 archivos. `npm run tsc` pasa.                                                                                                                                                                                                                                                                |
+| 2026-08-04 | `AUDIT-001`                            | 📝 Auditoría & Sync                                     | Sincronización completa entre AGENTS.md, el árbol de fuentes en `src/` y las reglas de negocio reales (migraciones v1-v7, Zod v2 con firma HMAC-SHA256, PBKDF2-SHA256 para PIN, etc.).                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ---
 
