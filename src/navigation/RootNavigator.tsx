@@ -14,6 +14,7 @@ import {
   useNavigationContainerRef,
 } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { QuickExpenseScreen } from '../features/quickExpense';
 import { AccountsScreen } from '../features/accounts';
 import { PlannedExpensesScreen } from '../features/plannedExpenses';
@@ -21,10 +22,12 @@ import { HistoryScreen } from '../features/history';
 import { CatalogScreen } from '../features/catalog';
 import { SecuritySettingsScreen } from '../features/security/SecuritySettingsScreen';
 import { DailyComparisonScreen } from '../features/dailyComparison';
+import { AccountDetailScreen } from '../features/accounts/AccountDetailScreen';
 import { useTheme } from '../theme';
-import type { RootTabParamList } from './types';
+import type { RootTabParamList, RootStackParamList } from './types';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 /**
  * Orden de los tabs — coincide con el orden de registro en el Navigator.
@@ -204,43 +207,17 @@ export interface RootNavigatorProps {
   swipeEnabled?: boolean;
 }
 
-export function RootNavigator({
-  swipeEnabled = true,
-}: RootNavigatorProps): React.JSX.Element {
-  const { colors, isDark } = useTheme();
-  const navigationRef = useNavigationContainerRef<Record<string, object | undefined>>();
+interface TabNavigatorProps {
+  swipeEnabled: boolean;
+  navigationRef: NavigationContainerRefWithCurrent<Record<string, object | undefined>>;
+}
 
-  // PERF-005: `navTheme` ahora con `useMemo` deps `[colors, isDark]`.
-  // Antes se construía en cada render; `NavigationContainer` re-aplica
-  // el tema a toda su jerarquía y puede causar re-mounts de
-  // pantallas. Con useMemo, la referencia es estable entre renders
-  // del RootNavigator (cambia solo cuando cambia el tema).
-  const navTheme: Theme = useMemo(
-    () => ({
-      dark: isDark,
-      colors: {
-        primary: colors.accent,
-        background: colors.bg,
-        card: colors.tabBarBg,
-        text: colors.textPrimary,
-        border: colors.tabBarBorder,
-        notification: colors.accent,
-      },
-      fonts: {
-        regular: { fontFamily: 'System', fontWeight: '400' },
-        medium: { fontFamily: 'System', fontWeight: '500' },
-        bold: { fontFamily: 'System', fontWeight: '700' },
-        heavy: { fontFamily: 'System', fontWeight: '800' },
-      },
-    }),
-    [colors, isDark],
-  );
-
+function TabNavigator({ swipeEnabled, navigationRef }: TabNavigatorProps): React.JSX.Element {
+  const { colors } = useTheme();
   return (
-    <NavigationContainer ref={navigationRef} theme={navTheme}>
-      <SwipeContainer swipeEnabled={swipeEnabled} navigationRef={navigationRef}>
-        <Tab.Navigator
-          initialRouteName="Inicio"
+    <SwipeContainer swipeEnabled={swipeEnabled} navigationRef={navigationRef}>
+      <Tab.Navigator
+        initialRouteName="Inicio"
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: colors.accent,
@@ -336,7 +313,50 @@ export function RootNavigator({
           }}
         />
       </Tab.Navigator>
-      </SwipeContainer>
+    </SwipeContainer>
+  );
+}
+
+export function RootNavigator({
+  swipeEnabled = true,
+}: RootNavigatorProps): React.JSX.Element {
+  const { colors, isDark } = useTheme();
+  const navigationRef = useNavigationContainerRef<Record<string, object | undefined>>();
+
+  // PERF-005: `navTheme` ahora con `useMemo` deps `[colors, isDark]`.
+  // Antes se construía en cada render; `NavigationContainer` re-aplica
+  // el tema a toda su jerarquía y puede causar re-mounts de
+  // pantallas. Con useMemo, la referencia es estable entre renders
+  // del RootNavigator (cambia solo cuando cambia el tema).
+  const navTheme: Theme = useMemo(
+    () => ({
+      dark: isDark,
+      colors: {
+        primary: colors.accent,
+        background: colors.bg,
+        card: colors.tabBarBg,
+        text: colors.textPrimary,
+        border: colors.tabBarBorder,
+        notification: colors.accent,
+      },
+      fonts: {
+        regular: { fontFamily: 'System', fontWeight: '400' },
+        medium: { fontFamily: 'System', fontWeight: '500' },
+        bold: { fontFamily: 'System', fontWeight: '700' },
+        heavy: { fontFamily: 'System', fontWeight: '800' },
+      },
+    }),
+    [colors, isDark],
+  );
+
+  return (
+    <NavigationContainer ref={navigationRef} theme={navTheme}>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Tabs">
+          {() => <TabNavigator swipeEnabled={swipeEnabled} navigationRef={navigationRef} />}
+        </Stack.Screen>
+        <Stack.Screen name="AccountDetail" component={AccountDetailScreen} />
+      </Stack.Navigator>
     </NavigationContainer>
   );
 }

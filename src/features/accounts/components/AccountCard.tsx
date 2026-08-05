@@ -8,6 +8,9 @@ import { TransferSheet } from '../../../components/TransferSheet';
 import { getTransfersFrom } from '../../../domain/transferRules';
 import type { Account, AccountType } from '../../../types/models';
 import { AccountService } from '../../../services/AccountService';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../../../navigation/types';
 
 export interface AccountCardProps {
   account: Account;
@@ -22,6 +25,8 @@ export function AccountCard({ account, accounts, onSaved }: AccountCardProps): R
   const [isSaving, setIsSaving] = useState(false);
   const [sheetVisible, setSheetVisible] = useState(false);
   const [sheetDestino, setSheetDestino] = useState<AccountType | null>(null);
+
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const isCredit = account.tipo === 'TARJETA_CREDITO';
   const isDebt = account.saldo < 0;
@@ -91,15 +96,21 @@ export function AccountCard({ account, accounts, onSaved }: AccountCardProps): R
   return (
     <View>
       <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={s.headerRow}>
+        <Pressable 
+          onPress={() => navigation.push('AccountDetail', { cuentaTipo: account.tipo })}
+          style={({ pressed }) => [s.headerRow, pressed && s.buttonPressed]}
+        >
           <View>
             <Text style={[s.tipo, { color: colors.textPrimary }]}>{ACCOUNT_LABELS[account.tipo]}</Text>
             <Text style={[s.saldoCaption, { color: colors.textMuted }]}>{caption}</Text>
           </View>
-          <Text style={[s.saldoActual, { color: balanceColor }]}>
-            {formatCurrency(account.saldo)}
-          </Text>
-        </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={[s.saldoActual, { color: balanceColor }]}>
+              {formatCurrency(account.saldo)}
+            </Text>
+            <Text style={[s.drillDownText, { color: colors.accent }]}>Ver historial →</Text>
+          </View>
+        </Pressable>
         <Text style={[s.label, { color: colors.textSecondary }]}>{inputLabel}</Text>
         <TextInput
           value={concepto}
@@ -195,6 +206,7 @@ const s = StyleSheet.create({
   buttonText: { ...typography.button },
   buttonPressed: { opacity: 0.85 },
   buttonDisabled: { opacity: 0.4 },
+  drillDownText: { ...typography.caption, fontWeight: '600', marginTop: 2 },
   transferRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
   transferChip: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.pill },
   transferText: { ...typography.caption, fontWeight: '600' },

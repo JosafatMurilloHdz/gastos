@@ -7,3 +7,8 @@ export type RootTabParamList = {
   Historial: undefined;
   Ajustes: undefined;
 };
+
+export type RootStackParamList = {
+  Tabs: undefined;
+  AccountDetail: { cuentaTipo: string };
+};
