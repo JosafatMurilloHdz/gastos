@@ -65,17 +65,10 @@ export function LockScreen(): React.JSX.Element {
     return () => subscription.remove();
   }, []);
 
-  // Al volver a foreground, resetear el estado del intento de biometría.
-  // Un intento previo pudo cancelarse espuriamente al pasar a background
-  // (el prompt no puede mostrarse fuera de foreground), y no queremos que
-  // eso deje al usuario atascado en el fallback de PIN. Al regresar, la
-  // biometría se re-intenta automáticamente como en un abierto fresco.
-  useEffect(() => {
-    if (!isAppActive) return;
-    if (!canUseBiometric) return;
-    triedBiometricRef.current = false;
-    setShowPinFallback(false);
-  }, [isAppActive, canUseBiometric]);
+  // VUL-024: Se eliminó el reseteo automático de `triedBiometricRef` al 
+  // volver a foreground para evitar que el prompt biométrico intercepte 
+  // al usuario de forma agresiva en cada cambio de AppState.
+
 
   useEffect(() => {
     if (!isAppActive) return;
@@ -188,9 +181,12 @@ export function LockScreen(): React.JSX.Element {
 
   async function handleBiometric() {
     if (isVerifying) return;
+    // Reseteo explícito: el usuario solicitó la biometría manualmente.
+    triedBiometricRef.current = false;
     const ok = await unlockWithBiometric();
     if (!ok) {
       setShowPinFallback(true);
+      triedBiometricRef.current = true;
     }
   }
 

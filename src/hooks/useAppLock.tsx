@@ -17,7 +17,7 @@ import {
   type PinLockoutState,
 } from '../services/AuthService';
 
-export type LockStatus = 'loading' | 'noPin' | 'locked' | 'unlocked';
+export type LockStatus = 'loading' | 'noPin' | 'inconsistentPin' | 'locked' | 'unlocked';
 
 interface AppLockContextValue {
   status: LockStatus;
@@ -31,6 +31,7 @@ interface AppLockContextValue {
   setBiometricEnabled: (enabled: boolean) => Promise<void>;
   changePin: (currentPin: string, newPin: string) => Promise<void>;
   disableLock: (currentPin: string) => Promise<void>;
+  forceClearLock: () => Promise<void>;
 }
 
 const AppLockContext = createContext<AppLockContextValue | null>(null);
@@ -77,17 +78,19 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
   }, []);
 
   const initialize = useCallback(async () => {
-    const [capability, hasPin, biometricFlag, lockoutState] = await Promise.all([
+    const [capability, pinState, biometricFlag, lockoutState] = await Promise.all([
       AuthService.getBiometricCapability(),
-      AuthService.hasPin(),
+      AuthService.getPinState(),
       AuthService.isBiometricEnabled(),
       AuthService.getLockoutState(),
     ]);
     setBiometric(capability);
     setIsBiometricEnabled(biometricFlag);
     setLockout(lockoutState);
-    if (!hasPin) {
+    if (pinState === 'absent') {
       setStatus('noPin');
+    } else if (pinState === 'inconsistent') {
+      setStatus('inconsistentPin');
     } else {
       setStatus('locked');
     }
@@ -197,6 +200,13 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
     setStatus('unlocked');
   }, []);
 
+  const forceClearLockAction = useCallback(async () => {
+    await AuthService.clearPin();
+    setIsBiometricEnabled(false);
+    setLockout(INITIAL_LOCKOUT);
+    setStatus('noPin');
+  }, []);
+
   const value = useMemo<AppLockContextValue>(
     () => ({
       status,
@@ -210,6 +220,7 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       setBiometricEnabled: setBiometricEnabledAction,
       changePin: changePinAction,
       disableLock: disableLockAction,
+      forceClearLock: forceClearLockAction,
     }),
     [
       status,
@@ -223,6 +234,7 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       setBiometricEnabledAction,
       changePinAction,
       disableLockAction,
+      forceClearLockAction,
     ],
   );
 

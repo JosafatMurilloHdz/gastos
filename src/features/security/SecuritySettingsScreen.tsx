@@ -116,6 +116,7 @@ export function SecuritySettingsScreen(): React.JSX.Element {
     setBiometricEnabled,
     changePin,
     disableLock,
+    forceClearLock,
   } = useAppLock();
   const [subView, setSubView] = useState<SubView>('main');
   const [pin, setPin] = useState('');
@@ -293,8 +294,11 @@ export function SecuritySettingsScreen(): React.JSX.Element {
     }
   }
 
-  async function handleReset(): Promise<void> {
+  async function handleReset(clearAuth: boolean): Promise<void> {
     await ResetService.resetAllData();
+    if (clearAuth) {
+      await forceClearLock();
+    }
     Alert.alert(
       'Datos borrados',
       'La base de datos se restableció a su estado inicial.',

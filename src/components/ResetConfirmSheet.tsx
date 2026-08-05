@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useTheme, radii, spacing, typography } from '../theme';
 import { Sheet } from './Sheet';
 
 export interface ResetConfirmSheetProps {
   visible: boolean;
   onClose: () => void;
-  onConfirm: () => Promise<void>;
+  onConfirm: (clearAuth: boolean) => Promise<void>;
 }
 
 const REQUIRED_TEXT = 'BORRAR';
@@ -19,6 +19,7 @@ export function ResetConfirmSheet({
   const { colors } = useTheme();
   const [confirmText, setConfirmText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [clearAuth, setClearAuth] = useState(false);
 
   useEffect(() => {
     if (visible) setConfirmText('');
@@ -30,7 +31,7 @@ export function ResetConfirmSheet({
     if (!isConfirmed) return;
     setIsLoading(true);
     try {
-      await onConfirm();
+      await onConfirm(clearAuth);
       onClose();
     } catch (err) {
       Alert.alert(
@@ -53,6 +54,18 @@ export function ResetConfirmSheet({
         <Text style={[s.bullet, { color: colors.textSecondary }]}>• Todos los gastos, depósitos y transferencias</Text>
         <Text style={[s.bullet, { color: colors.textSecondary }]}>• El historial de conceptos</Text>
         <Text style={[s.bullet, { color: colors.textSecondary }]}>• La planificación de gastos</Text>
+      </View>
+      <View style={s.authToggleRow}>
+        <Text style={[s.authToggleLabel, { color: colors.textPrimary }]}>
+          También borrar mi configuración de seguridad (PIN y biometría)
+        </Text>
+        <Switch
+          value={clearAuth}
+          onValueChange={setClearAuth}
+          trackColor={{ false: colors.border, true: colors.danger }}
+          thumbColor={colors.surface}
+          disabled={isLoading}
+        />
       </View>
       <Text style={[s.prompt, { color: colors.textPrimary }]}>
         Para confirmar, escribe{' '}
@@ -133,6 +146,17 @@ const s = StyleSheet.create({
   },
   required: {
     fontWeight: '700',
+  },
+  authToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+  },
+  authToggleLabel: {
+    ...typography.body,
+    flex: 1,
   },
   input: {
     ...typography.body,

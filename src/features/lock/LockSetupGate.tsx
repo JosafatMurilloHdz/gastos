@@ -17,7 +17,11 @@ import { useTheme, radii, spacing, typography } from '../../theme';
 
 type Step = 'enter' | 'confirm' | 'biometric-offer';
 
-export function LockSetupGate(): React.JSX.Element {
+interface LockSetupGateProps {
+  isInconsistent?: boolean;
+}
+
+export function LockSetupGate({ isInconsistent = false }: LockSetupGateProps): React.JSX.Element {
   const { colors } = useTheme();
   const { biometric, completeSetup } = useAppLock();
   const [step, setStep] = useState<Step>('enter');
@@ -111,13 +115,15 @@ export function LockSetupGate(): React.JSX.Element {
   });
 
   const titleByStep: Record<Step, string> = {
-    'enter': 'Crea tu PIN',
+    'enter': isInconsistent ? 'Reconfigurar PIN' : 'Crea tu PIN',
     'confirm': 'Confirma tu PIN',
     'biometric-offer': 'Activa la biometría',
   };
 
   const hintByStep: Record<Step, string> = {
-    'enter': 'Lo usarás para abrir la app',
+    'enter': isInconsistent 
+      ? 'Tu configuración de seguridad está dañada. Crea un PIN nuevo.'
+      : 'Lo usarás para abrir la app',
     'confirm': 'Ingrésalo una vez más',
     'biometric-offer': `Podrás usar ${getBiometricLabel(biometric.kind)} para abrir la app más rápido`,
   };
@@ -165,7 +171,7 @@ export function LockSetupGate(): React.JSX.Element {
     <SafeAreaView style={[s.safe, { backgroundColor: colors.bg }]} edges={['top', 'bottom', 'left', 'right']}>
       <View style={s.header}>
         <Text style={[s.title, { color: colors.textPrimary }]}>{titleByStep[step]}</Text>
-        <Text style={[s.hint, { color: colors.textSecondary }]}>{hintByStep[step]}</Text>
+        <Text style={[s.hint, { color: isInconsistent && step === 'enter' ? colors.danger : colors.textSecondary }]}>{hintByStep[step]}</Text>
       </View>
       <Animated.View
         style={[s.dotsWrap, { transform: [{ translateX: shakeTranslate }] }]}

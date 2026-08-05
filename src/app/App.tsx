@@ -68,8 +68,8 @@ function AuthGate(): React.JSX.Element {
     );
   }
 
-  if (status === 'noPin') {
-    return <LockSetupGate />;
+  if (status === 'noPin' || status === 'inconsistentPin') {
+    return <LockSetupGate isInconsistent={status === 'inconsistentPin'} />;
   }
 
   return (

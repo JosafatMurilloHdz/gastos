@@ -142,6 +142,20 @@ export interface BiometricCapability {
   kind: BiometricKind;
 }
 
+export type PinState = 'absent' | 'inconsistent' | 'present';
+
+const WEAK_PINS = [
+  '123456', '654321', '111111', '000000', '123123',
+  '222222', '333333', '444444', '555555', '666666',
+  '777777', '888888', '999999', '112233', '987654',
+];
+
+export function isTrivialPin(pin: string): boolean {
+  if (WEAK_PINS.includes(pin)) return true;
+  if (/^(\d)\1{5}$/.test(pin)) return true; // Todos iguales
+  return false;
+}
+
 async function generateSaltHex(): Promise<string> {
   // VUL-008: 32 bytes (256 bits) para PBKDF2. Más entropía que los
   // 16 bytes legacy, que eran suficientes para SHA-256 pero
@@ -305,12 +319,22 @@ export function getBiometricLabel(kind: BiometricKind): string {
 }
 
 export const AuthService = {
-  async hasPin(): Promise<boolean> {
+  async getPinState(): Promise<PinState> {
     const [salt, hash] = await Promise.all([
       SecureStore.getItemAsync(KEY_PIN_SALT),
       SecureStore.getItemAsync(KEY_PIN_HASH),
     ]);
-    return salt !== null && hash !== null;
+
+    if (!hash && !salt) return 'absent';
+    
+    if (hash) {
+      const parsed = parseStoredHash(hash);
+      if (parsed) return 'present'; // Formato v2 (pbkdf2) o v1 (sha256 formatado)
+      if (salt) return 'present'; // Formato raw legacy
+      return 'inconsistent'; // Hash crudo pero sin salt
+    }
+
+    return 'inconsistent'; // Tiene salt pero no hash
   },
 
   async getBiometricCapability(): Promise<BiometricCapability> {
@@ -342,6 +366,9 @@ export const AuthService = {
   async setPin(pin: string): Promise<void> {
     if (pin.length !== PIN_LENGTH || !/^\d+$/.test(pin)) {
       throw new Error(`El PIN debe ser de ${PIN_LENGTH} dígitos numéricos`);
+    }
+    if (isTrivialPin(pin)) {
+      throw new Error('PIN demasiado débil. Usa una combinación menos predecible.');
     }
     // VUL-008: a partir de esta versión, todos los PINs nuevos se
     // hashean con PBKDF2-SHA256 (600k iter). El salt y el hash
