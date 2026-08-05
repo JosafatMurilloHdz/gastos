@@ -19,6 +19,8 @@ import { TopConcepts } from '../../components/TopConcepts';
 import { MonthCalendar } from '../../components/MonthCalendar';
 import { DatePickerSheet } from '../../components/DatePickerSheet';
 import { EditExpenseSheet } from '../../components/EditExpenseSheet';
+import { SearchBar } from './components/SearchBar';
+import { FilterChips, type FilterType } from './components/FilterChips';
 import { MovementItem } from './components/MovementItem';
 import { DaySummary } from './components/DaySummary';
 import { useMovementsByRange } from '../../hooks/useMovementsByRange';
@@ -61,6 +63,9 @@ export function HistoryScreen(): React.JSX.Element {
   const [calendarVisible, setCalendarVisible] = useState(false);
   // UX1-3: gasto actualmente abierto para edición (tap en `MovementItem`).
   const [editingExpense, setEditingExpense] = useState<RealExpense | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<FilterType>('ALL');
 
   const range = useMemo(
     () => getRangeForPeriod(period, refDate),
@@ -279,13 +284,31 @@ export function HistoryScreen(): React.JSX.Element {
     return null;
   }, [period, range, movements]);
 
+  const filteredMovements = useMemo(() => {
+    return movements.filter(m => {
+      if (filterType !== 'ALL') {
+         if (filterType === 'EXPENSE' && m.type !== 'EXPENSE') return false;
+         if (filterType === 'DEPOSIT' && m.type !== 'DEPOSIT') return false;
+         if (filterType === 'TRANSFER' && m.type !== 'TRANSFER') return false;
+      }
+      if (searchQuery.trim().length > 0) {
+         const q = searchQuery.trim().toLowerCase();
+         const matchC = m.concepto?.toLowerCase().includes(q);
+         const matchA = m.monto.toString().includes(q);
+         const matchN = 'notas' in m && m.notas ? m.notas.toLowerCase().includes(q) : false;
+         if (!matchC && !matchA && !matchN) return false;
+      }
+      return true;
+    });
+  }, [movements, searchQuery, filterType]);
+
   const grouped = useMemo(
-    () => HistoryService.groupByDay(movements),
-    [movements],
+    () => HistoryService.groupByDay(filteredMovements),
+    [filteredMovements],
   );
   const summaries = useMemo(
-    () => HistoryService.summarizeByDay(movements),
-    [movements],
+    () => HistoryService.summarizeByDay(filteredMovements),
+    [filteredMovements],
   );
   const days = useMemo(
     () => Array.from(grouped.keys()).sort((a, b) => b.localeCompare(a)),
@@ -371,6 +394,11 @@ export function HistoryScreen(): React.JSX.Element {
               </Text>
             </View>
 
+            <View style={s.filterSection}>
+              <SearchBar value={searchQuery} onChange={setSearchQuery} />
+              <FilterChips selected={filterType} onChange={setFilterType} />
+            </View>
+
             {isLoading ? (
               <Text style={[s.empty, { color: colors.textSecondary }]}>Cargando…</Text>
             ) : days.length === 0 ? (
@@ -437,6 +465,9 @@ const s = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1,
     fontWeight: '700',
+  },
+  filterSection: {
+    gap: spacing.md,
   },
   dayBlock: {
     gap: spacing.sm,
