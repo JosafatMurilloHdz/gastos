@@ -11,6 +11,7 @@ export interface TransferSheetProps {
   origenTipo: AccountType;
   destinoTipo: AccountType | null;
   origenSaldo: number;
+  destinoSaldo?: number;
   onClose: () => void;
   onConfirm: (monto: number) => Promise<void>;
 }
@@ -20,6 +21,7 @@ export function TransferSheet({
   origenTipo,
   destinoTipo,
   origenSaldo,
+  destinoSaldo,
   onClose,
   onConfirm,
 }: TransferSheetProps): React.JSX.Element {
@@ -70,6 +72,11 @@ export function TransferSheet({
       <Text style={[s.saldo, { color: colors.textMuted }]}>
         Saldo disponible: {formatCurrency(origenSaldo)}
       </Text>
+      {destinoSaldo !== undefined ? (
+        <Text style={[s.saldo, { color: colors.textMuted, marginTop: 4 }]}>
+          Saldo actual en destino: {formatCurrency(destinoSaldo)}
+        </Text>
+      ) : null}
       <TextInput
         value={amount}
         onChangeText={setAmount}

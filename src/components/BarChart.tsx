@@ -30,7 +30,12 @@ export function BarChart({
           const barHeight = max > 0 ? (d.value / max) * height : 0;
           return (
             <View key={d.label} style={s.column}>
-              <Text style={[s.value, { color: colors.textMuted }]}>
+              <Text 
+                style={[s.value, { color: colors.textMuted }]}
+                numberOfLines={1} 
+                adjustsFontSizeToFit 
+                minimumFontScale={0.8}
+              >
                 {d.value > 0 ? `$${Math.round(d.value)}` : ''}
               </Text>
               <View style={s.barSpacer}>
@@ -88,7 +93,7 @@ const s = StyleSheet.create({
   },
   value: {
     ...typography.caption,
-    fontSize: 9,
+    fontSize: 11,
   },
   barSpacer: {
     flex: 1,

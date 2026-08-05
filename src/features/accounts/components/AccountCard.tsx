@@ -11,10 +11,11 @@ import { AccountService } from '../../../services/AccountService';
 
 export interface AccountCardProps {
   account: Account;
+  accounts: Account[];
   onSaved: () => Promise<void>;
 }
 
-export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.Element {
+export function AccountCard({ account, accounts, onSaved }: AccountCardProps): React.JSX.Element {
   const { colors } = useTheme();
   const [amount, setAmount] = useState('');
   const [concepto, setConcepto] = useState('');
@@ -32,6 +33,10 @@ export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.E
   // `domain/transferRules.ts` (fuente única de verdad). El service
   // también las consulta via `isTransferAllowed`.
   const transfers = getTransfersFrom(account.tipo);
+
+  const destinoSaldo = sheetDestino 
+    ? accounts.find(a => a.tipo === sheetDestino)?.saldo 
+    : undefined;
 
   function openTransferSheet(destino: AccountType) {
     setSheetDestino(destino);
@@ -147,6 +152,7 @@ export function AccountCard({ account, onSaved }: AccountCardProps): React.JSX.E
         origenTipo={account.tipo}
         destinoTipo={sheetDestino}
         origenSaldo={account.saldo}
+        destinoSaldo={destinoSaldo}
         onClose={() => setSheetVisible(false)}
         onConfirm={handleTransfer}
       />

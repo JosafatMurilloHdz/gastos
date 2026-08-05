@@ -136,8 +136,8 @@ function MonthCalendarImpl({
                 {cell.date!.getDate()}
               </Text>
               {total > 0 ? (
-                <Text style={[s.amountText, { color: colors.chipActiveText }]} numberOfLines={1}>
-                  ${Math.round(total)}
+                <Text style={[s.amountText, { color: colors.chipActiveText }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {total >= 10000 ? `$${(total / 1000).toFixed(1)}k` : `$${Math.round(total)}`}
                 </Text>
               ) : null}
             </Pressable>
@@ -232,7 +232,7 @@ const s = StyleSheet.create({
     fontWeight: '600',
   },
   amountText: {
-    fontSize: 8,
+    fontSize: 10,
     fontWeight: '700',
   },
   legend: {

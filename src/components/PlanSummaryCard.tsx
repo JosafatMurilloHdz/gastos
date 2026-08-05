@@ -29,7 +29,7 @@ export function PlanSummaryCard({
       ? colors.accent
       : colors.textPrimary;
   const usage =
-    totalPlaneado > 0 ? Math.min((totalReal / totalPlaneado) * 100, 999) : 0;
+    totalPlaneado > 0 ? (totalReal / totalPlaneado) * 100 : 0;
 
   return (
     <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -61,7 +61,9 @@ export function PlanSummaryCard({
       </View>
       <Text style={[s.usage, { color: colors.textMuted }]}>
         {totalPlaneado > 0
-          ? `${usage.toFixed(0)}% del plan usado`
+          ? usage > 100
+            ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{usage.toFixed(0)}% — {(usage / 100).toFixed(1)}x el plan</Text>
+            : `${usage.toFixed(0)}% del plan usado`
           : 'Sin plan para estos días'}
       </Text>
 

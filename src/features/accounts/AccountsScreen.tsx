@@ -115,7 +115,7 @@ export function AccountsScreen(): React.JSX.Element {
             </View>
           ) : (
             accounts.map((acc) => (
-              <AccountCard key={acc.id} account={acc} onSaved={refresh} />
+              <AccountCard key={acc.id} account={acc} accounts={accounts} onSaved={refresh} />
             ))
           )}
         </ScrollView>
