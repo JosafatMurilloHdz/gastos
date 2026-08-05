@@ -4,6 +4,7 @@ import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '../navigation/RootNavigator';
 import { getDatabase } from '../database/connection';
+import { BackupService } from '../services/BackupService';
 import { AuthProvider, useAppLock } from '../hooks/useAppLock';
 import { LockScreen, LockSetupGate } from '../features/lock';
 import { ThemeProvider, useTheme } from '../theme';
@@ -18,6 +19,8 @@ export function App(): React.JSX.Element {
       try {
         await getDatabase();
         setIsReady(true);
+        // NEC-012: Auto-backup al iniciar la app
+        BackupService.autoBackup().catch(() => {});
       } catch (err) {
         if (__DEV__) {
           console.error('Error inicializando DB:', err);

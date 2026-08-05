@@ -19,6 +19,7 @@ import { Header } from '../../components/Header';
 import { ResetConfirmSheet } from '../../components/ResetConfirmSheet';
 import { PinConfirmModal } from '../../components/PinConfirmModal';
 import { BackupSection } from '../../components/BackupSection';
+import { BackupSettings } from '../../components/BackupSettings';
 import { SetInitialBalancesSheet } from '../../components/SetInitialBalancesSheet';
 import { PinDots } from '../lock/components/PinDots';
 import { PinPad } from '../lock/components/PinPad';
@@ -502,6 +503,13 @@ export function SecuritySettingsScreen(): React.JSX.Element {
         </Pressable>
 
         <BackupSection />
+
+        <View style={s.section}>
+          <Text style={[s.sectionTitle, { color: colors.textSecondary }]}>
+            Respaldo Automático
+          </Text>
+          <BackupSettings />
+        </View>
 
         <View style={s.section}>
           <Text style={[s.sectionTitle, { color: colors.danger }]}>Zona peligrosa</Text>

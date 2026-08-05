@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as LegacyFileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
@@ -274,25 +274,25 @@ export function buildSummary(payload: BackupPayload): BackupSummary {
   };
 }
 
+async function buildBackupPayload(): Promise<BackupPayload> {
+  const db = await getDatabase();
+  const tables = BackupRepository.exportAll(db);
+
+  const unsigned: BackupPayload = {
+    schemaVersion: CURRENT_BACKUP_VERSION,
+    appVersion: appVersion(),
+    appPlatform: appPlatform(),
+    exportedAt: new Date().toISOString(),
+    exportedAtDevice: toTimestampISO(),
+    tables,
+  };
+  const signature = await signPayload(unsigned);
+  return { ...unsigned, signature };
+}
+
 export const BackupService = {
   async exportBackup(): Promise<{ uri: string; fileName: string; summary: BackupSummary }> {
-    const db = await getDatabase();
-    const tables = BackupRepository.exportAll(db);
-
-    // Construimos el payload SIN signature, lo firmamos, y agregamos
-    // el signature al final. `signPayload` calcula el HMAC sobre el
-    // payload sin `signature` (ver `canonicalJsonOfPayload`), por lo
-    // que el resultado es estable y verificable.
-    const unsigned: BackupPayload = {
-      schemaVersion: CURRENT_BACKUP_VERSION,
-      appVersion: appVersion(),
-      appPlatform: appPlatform(),
-      exportedAt: new Date().toISOString(),
-      exportedAtDevice: toTimestampISO(),
-      tables,
-    };
-    const signature = await signPayload(unsigned);
-    const payload: BackupPayload = { ...unsigned, signature };
+    const payload = await buildBackupPayload();
 
     const summary = buildSummary(payload);
     const json = JSON.stringify(payload, null, 2);
@@ -339,6 +339,7 @@ export const BackupService = {
       // `expo-sharing@56.0.18` retorna `void` desde `shareAsync`,
       // no un objeto con `action`. Asumimos 'shared' (el sheet se
       // abrió) y dejamos el contrato para una versión futura.
+      await SecureStore.setItemAsync('backup.lastManual', Date.now().toString());
       return { fileName, summary, action: 'shared' };
     } finally {
       try {
@@ -423,5 +424,92 @@ export const BackupService = {
     BackupRepository.importAll(db, tables);
     notifyDataChanged();
     return buildSummary(payload);
+  },
+
+  // ============================================================================
+  // Auto-backup (NEC-011 / NEC-012)
+  // ============================================================================
+
+  async getFrequencyDays(): Promise<number> {
+    const val = await SecureStore.getItemAsync('backup.frequency');
+    return val ? parseInt(val, 10) : 0; // 0 = desactivado
+  },
+
+  async getLastManualBackupDate(): Promise<number> {
+    const val = await SecureStore.getItemAsync('backup.lastManual');
+    return val ? parseInt(val, 10) : 0;
+  },
+
+  async dismissReminder(): Promise<void> {
+    await SecureStore.setItemAsync('backup.reminderDismissed', Date.now().toString());
+  },
+
+  async shouldShowReminder(): Promise<boolean> {
+    const freq = await this.getFrequencyDays();
+    if (freq > 0) return false; // Tiene auto-backup
+
+    const lastManual = await this.getLastManualBackupDate();
+    const lastDismissStr = await SecureStore.getItemAsync('backup.reminderDismissed');
+    const lastDismiss = lastDismissStr ? parseInt(lastDismissStr, 10) : 0;
+    
+    const now = Date.now();
+    const daysSinceManual = (now - lastManual) / (1000 * 60 * 60 * 24);
+    const daysSinceDismiss = (now - lastDismiss) / (1000 * 60 * 60 * 24);
+
+    return daysSinceManual > 7 && daysSinceDismiss > 3;
+  },
+
+  async setFrequencyDays(days: number): Promise<void> {
+    await SecureStore.setItemAsync('backup.frequency', days.toString());
+  },
+
+  async getLastAutoBackupDate(): Promise<number> {
+    const val = await SecureStore.getItemAsync('backup.lastAuto');
+    return val ? parseInt(val, 10) : 0;
+  },
+
+  async autoBackup(): Promise<void> {
+    const freq = await this.getFrequencyDays();
+    if (freq <= 0) return;
+
+    const last = await this.getLastAutoBackupDate();
+    const now = Date.now();
+    const daysSince = (now - last) / (1000 * 60 * 60 * 24);
+
+    if (daysSince >= freq) {
+      const payload = await buildBackupPayload();
+      const json = JSON.stringify(payload, null, 2);
+      const dateSlug = payload.exportedAt.replace(/[:.]/g, '-');
+      const fileName = `gastos-autobackup-${dateSlug}.json`;
+      
+      const backupDir = new Directory(Paths.document, 'backups');
+      if (!backupDir.exists) backupDir.create();
+
+      const file = new File(backupDir, fileName);
+      file.create();
+      file.write(json);
+
+      await this.rotateAutoBackups(backupDir, 5);
+      await SecureStore.setItemAsync('backup.lastAuto', now.toString());
+    }
+  },
+
+  async rotateAutoBackups(dir: any, maxCount: number) {
+    const files = dir.getFiles();
+    if (files.length <= maxCount) return;
+
+    // Ordenar por fecha de creación ascendente (el más viejo primero)
+    // expo-file-system Directory.getFiles() retorna arreglo de Files
+    files.sort((a: any, b: any) => {
+      // Intentamos usar metadata de fecha si estuviera expuesto, o bien por nombre (gastos-autobackup-YYYY-MM-DD...)
+      return a.name.localeCompare(b.name);
+    });
+
+    const toDelete = files.length - maxCount;
+    for (let i = 0; i < toDelete; i++) {
+      try {
+        files[i].delete();
+      } catch {}
+    }
   },
 };

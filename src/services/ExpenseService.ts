@@ -2,7 +2,7 @@ import { getDatabase } from '../database/connection';
 import { AccountsRepository } from '../repositories/AccountsRepository';
 import { ConceptsRepository } from '../repositories/ConceptsRepository';
 import { RealExpensesRepository } from '../repositories/RealExpensesRepository';
-import { notifyDataChanged } from './DataSync';
+import { notifyLargeDataChange } from './DataSync';
 import { generateId } from '../utils/id';
 import { getTodayISO } from '../utils/date';
 import type { AccountType, AddExpenseInput, RealExpense } from '../types/models';
@@ -85,7 +85,7 @@ export const ExpenseService = {
     if (!created) {
       throw new Error('No se pudo registrar el gasto');
     }
-    notifyDataChanged();
+    notifyLargeDataChange();
     return created;
   },
 
@@ -131,7 +131,7 @@ export const ExpenseService = {
     });
 
     if (deleted) {
-      notifyDataChanged();
+      notifyLargeDataChange();
     }
     return deleted;
   },
@@ -270,7 +270,7 @@ export const ExpenseService = {
     });
 
     if (updated) {
-      notifyDataChanged();
+      notifyLargeDataChange();
     }
     return updated;
   },

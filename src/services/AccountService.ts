@@ -3,7 +3,7 @@ import { AccountsRepository } from '../repositories/AccountsRepository';
 import { DepositsRepository } from '../repositories/DepositsRepository';
 import { TransfersRepository } from '../repositories/TransfersRepository';
 import { isTransferAllowed } from '../domain/transferRules';
-import { notifyDataChanged } from './DataSync';
+import { notifyLargeDataChange } from './DataSync';
 import { generateId } from '../utils/id';
 import { getTodayISO } from '../utils/date';
 import { InsufficientFundsError } from './ExpenseService';
@@ -41,7 +41,7 @@ export const AccountService = {
         concepto: conceptoNorm,
       });
     });
-    notifyDataChanged();
+    notifyLargeDataChange();
   },
 
   async transfer(input: TransferInput): Promise<void> {
@@ -103,7 +103,7 @@ export const AccountService = {
         concepto: conceptoNorm,
       });
     });
-    notifyDataChanged();
+    notifyLargeDataChange();
   },
 
   async getTotalSaldo(): Promise<number> {
@@ -148,7 +148,7 @@ export const AccountService = {
       }
       AccountsRepository.updateSaldo(db, tipo, nuevoSaldo);
     });
-    notifyDataChanged();
+    notifyLargeDataChange();
   },
 
   /**
@@ -179,6 +179,6 @@ export const AccountService = {
         AccountsRepository.updateSaldo(db, tipo, nuevoSaldo);
       }
     });
-    notifyDataChanged();
+    notifyLargeDataChange();
   },
 };

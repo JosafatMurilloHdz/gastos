@@ -37,6 +37,7 @@ import { AmountKeypad } from './components/AmountKeypad';
 import { ConceptAutocomplete } from './components/ConceptAutocomplete';
 import { PaymentMethodToggle } from './components/PaymentMethodToggle';
 import { DatePickerSheet } from '../../components/DatePickerSheet';
+import { BackupReminderBanner } from '../../components/BackupReminderBanner';
 
 type Stage = 'concept' | 'amount';
 
@@ -111,6 +112,7 @@ export function QuickExpenseScreen(): React.JSX.Element {
           automaticallyAdjustKeyboardInsets
           contentInsetAdjustmentBehavior="automatic"
         >
+          <BackupReminderBanner />
           <View style={s.amountWrap}>
             <Text style={[s.amountLabel, { color: colors.textSecondary }]}>Monto</Text>
             <Text style={[s.amountDisplay, { color: colors.textPrimary }]}>

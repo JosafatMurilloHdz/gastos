@@ -34,6 +34,8 @@
  * a los demás suscriptores.
  */
 
+import { BackupService } from './BackupService';
+
 const listeners = new Set<() => void>();
 
 let scheduled = false;
@@ -77,6 +79,17 @@ export function notifyDataChanged(): void {
  */
 export function notifyDataChangedNow(): void {
   flush();
+}
+
+/**
+ * Variación para mutaciones importantes (ej. nuevo gasto, editar cuenta, 
+ * restaurar, etc). Dispara la notificación normal, pero también ejecuta
+ * un intento de autobackup asíncrono.
+ */
+export function notifyLargeDataChange(): void {
+  notifyDataChanged();
+  // No bloquea el hilo principal ni los renders
+  BackupService.autoBackup().catch(() => {});
 }
 
 /**
