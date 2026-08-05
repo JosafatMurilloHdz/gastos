@@ -76,4 +76,33 @@ export const TransfersRepository = {
     );
     return rows.map(toTransfer);
   },
+
+  getById(db: SQLiteDatabase, id: string): Transfer | null {
+    const row = db.getFirstSync<TransferRow>(
+      'SELECT id, origen_tipo, destino_tipo, monto, fecha, created_at, concepto FROM Transferencias WHERE id = ?',
+      [id],
+    );
+    return row ? toTransfer(row) : null;
+  },
+
+  updateById(
+    db: SQLiteDatabase,
+    id: string,
+    data: {
+      origenTipo: AccountType;
+      destinoTipo: AccountType;
+      monto: number;
+      fecha: string;
+      concepto: string | null;
+    },
+  ): void {
+    db.runSync(
+      'UPDATE Transferencias SET origen_tipo = ?, destino_tipo = ?, monto = ?, fecha = ?, concepto = ? WHERE id = ?',
+      [data.origenTipo, data.destinoTipo, data.monto, data.fecha, data.concepto, id],
+    );
+  },
+
+  deleteById(db: SQLiteDatabase, id: string): void {
+    db.runSync('DELETE FROM Transferencias WHERE id = ?', [id]);
+  },
 };

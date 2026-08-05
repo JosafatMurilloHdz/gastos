@@ -66,4 +66,32 @@ export const DepositsRepository = {
     );
     return rows.map(toDeposit);
   },
+
+  getById(db: SQLiteDatabase, id: string): Deposit | null {
+    const row = db.getFirstSync<DepositRow>(
+      'SELECT id, cuenta_tipo, monto, fecha, created_at, concepto FROM Depositos WHERE id = ?',
+      [id],
+    );
+    return row ? toDeposit(row) : null;
+  },
+
+  updateById(
+    db: SQLiteDatabase,
+    id: string,
+    data: {
+      cuentaTipo: AccountType;
+      monto: number;
+      fecha: string;
+      concepto: string | null;
+    },
+  ): void {
+    db.runSync(
+      'UPDATE Depositos SET cuenta_tipo = ?, monto = ?, fecha = ?, concepto = ? WHERE id = ?',
+      [data.cuentaTipo, data.monto, data.fecha, data.concepto, id],
+    );
+  },
+
+  deleteById(db: SQLiteDatabase, id: string): void {
+    db.runSync('DELETE FROM Depositos WHERE id = ?', [id]);
+  },
 };

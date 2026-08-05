@@ -44,6 +44,64 @@ export const AccountService = {
     notifyLargeDataChange();
   },
 
+  async updateDeposit(
+    id: string,
+    updates: {
+      cuentaTipo: AccountType;
+      monto: number;
+      fecha: string;
+      concepto: string | null;
+    },
+  ): Promise<void> {
+    if (!Number.isFinite(updates.monto) || updates.monto <= 0) {
+      throw new Error('El monto debe ser mayor a 0');
+    }
+    const conceptoTrim = updates.concepto?.trim();
+    const conceptoNorm: string | null =
+      conceptoTrim && conceptoTrim.length > 0 ? conceptoTrim : null;
+
+    const db = await getDatabase();
+    db.withTransactionSync(() => {
+      const oldDep = DepositsRepository.getById(db, id);
+      if (!oldDep) throw new Error('Depósito no encontrado');
+
+      // Revertir el depósito original
+      const accOriginal = AccountsRepository.getByType(db, oldDep.cuentaTipo);
+      if (accOriginal) {
+        AccountsRepository.updateSaldo(db, oldDep.cuentaTipo, accOriginal.saldo - oldDep.monto);
+      }
+
+      // Aplicar el nuevo depósito
+      const accNuevo = AccountsRepository.getByType(db, updates.cuentaTipo);
+      if (!accNuevo) throw new Error(`No existe la cuenta ${updates.cuentaTipo}`);
+      
+      AccountsRepository.updateSaldo(db, updates.cuentaTipo, accNuevo.saldo + updates.monto);
+
+      DepositsRepository.updateById(db, id, {
+        cuentaTipo: updates.cuentaTipo,
+        monto: updates.monto,
+        fecha: updates.fecha,
+        concepto: conceptoNorm,
+      });
+    });
+    notifyLargeDataChange();
+  },
+
+  async deleteDeposit(id: string): Promise<void> {
+    const db = await getDatabase();
+    db.withTransactionSync(() => {
+      const oldDep = DepositsRepository.getById(db, id);
+      if (!oldDep) throw new Error('Depósito no encontrado');
+
+      const account = AccountsRepository.getByType(db, oldDep.cuentaTipo);
+      if (account) {
+        AccountsRepository.updateSaldo(db, oldDep.cuentaTipo, account.saldo - oldDep.monto);
+      }
+      DepositsRepository.deleteById(db, id);
+    });
+    notifyLargeDataChange();
+  },
+
   async transfer(input: TransferInput): Promise<void> {
     // MEJ-019: validación contra las reglas de dominio
     // (alineadas con la UI). Antes solo bloqueaba
@@ -102,6 +160,90 @@ export const AccountService = {
         fecha: input.fecha ?? getTodayISO(),
         concepto: conceptoNorm,
       });
+    });
+    notifyLargeDataChange();
+  },
+
+  async updateTransfer(
+    id: string,
+    updates: {
+      origenTipo: AccountType;
+      destinoTipo: AccountType;
+      monto: number;
+      fecha: string;
+      concepto: string | null;
+    },
+  ): Promise<void> {
+    if (!isTransferAllowed(updates.origenTipo, updates.destinoTipo)) {
+      throw new Error(
+        `No se permite transferir de ${updates.origenTipo} a ${updates.destinoTipo}`,
+      );
+    }
+    if (!Number.isFinite(updates.monto) || updates.monto <= 0) {
+      throw new Error('El monto debe ser mayor a 0');
+    }
+    const conceptoTrim = updates.concepto?.trim();
+    const conceptoNorm: string | null =
+      conceptoTrim && conceptoTrim.length > 0 ? conceptoTrim : null;
+
+    const db = await getDatabase();
+    db.withTransactionSync(() => {
+      const oldTransfer = TransfersRepository.getById(db, id);
+      if (!oldTransfer) throw new Error('Transferencia no encontrada');
+
+      // Revertir transferencia original
+      const oldOrigen = AccountsRepository.getByType(db, oldTransfer.origenTipo);
+      if (oldOrigen) {
+        AccountsRepository.updateSaldo(db, oldTransfer.origenTipo, oldOrigen.saldo + oldTransfer.monto);
+      }
+      const oldDestino = AccountsRepository.getByType(db, oldTransfer.destinoTipo);
+      if (oldDestino) {
+        AccountsRepository.updateSaldo(db, oldTransfer.destinoTipo, oldDestino.saldo - oldTransfer.monto);
+      }
+
+      // Aplicar nueva transferencia
+      const nuevoOrigen = AccountsRepository.getByType(db, updates.origenTipo);
+      const nuevoDestino = AccountsRepository.getByType(db, updates.destinoTipo);
+      if (!nuevoOrigen) throw new Error(`No existe la cuenta origen ${updates.origenTipo}`);
+      if (!nuevoDestino) throw new Error(`No existe la cuenta destino ${updates.destinoTipo}`);
+      
+      if (nuevoOrigen.saldo < updates.monto) {
+        throw new InsufficientFundsError(
+          updates.origenTipo,
+          nuevoOrigen.saldo,
+          updates.monto,
+        );
+      }
+
+      AccountsRepository.updateSaldo(db, updates.origenTipo, nuevoOrigen.saldo - updates.monto);
+      AccountsRepository.updateSaldo(db, updates.destinoTipo, nuevoDestino.saldo + updates.monto);
+
+      TransfersRepository.updateById(db, id, {
+        origenTipo: updates.origenTipo,
+        destinoTipo: updates.destinoTipo,
+        monto: updates.monto,
+        fecha: updates.fecha,
+        concepto: conceptoNorm,
+      });
+    });
+    notifyLargeDataChange();
+  },
+
+  async deleteTransfer(id: string): Promise<void> {
+    const db = await getDatabase();
+    db.withTransactionSync(() => {
+      const oldTransfer = TransfersRepository.getById(db, id);
+      if (!oldTransfer) throw new Error('Transferencia no encontrada');
+
+      const origen = AccountsRepository.getByType(db, oldTransfer.origenTipo);
+      if (origen) {
+        AccountsRepository.updateSaldo(db, oldTransfer.origenTipo, origen.saldo + oldTransfer.monto);
+      }
+      const destino = AccountsRepository.getByType(db, oldTransfer.destinoTipo);
+      if (destino) {
+        AccountsRepository.updateSaldo(db, oldTransfer.destinoTipo, destino.saldo - oldTransfer.monto);
+      }
+      TransfersRepository.deleteById(db, id);
     });
     notifyLargeDataChange();
   },

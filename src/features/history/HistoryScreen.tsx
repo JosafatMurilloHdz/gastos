@@ -19,6 +19,8 @@ import { TopConcepts } from '../../components/TopConcepts';
 import { MonthCalendar } from '../../components/MonthCalendar';
 import { DatePickerSheet } from '../../components/DatePickerSheet';
 import { EditExpenseSheet } from '../../components/EditExpenseSheet';
+import { EditDepositSheet } from '../../components/EditDepositSheet';
+import { EditTransferSheet } from '../../components/EditTransferSheet';
 import { SearchBar } from './components/SearchBar';
 import { FilterChips, type FilterType } from './components/FilterChips';
 import { MovementItem } from './components/MovementItem';
@@ -43,7 +45,7 @@ import {
   parseISO,
   toDateISO,
 } from '../../utils/date';
-import type { RealExpense } from '../../types/models';
+import type { RealExpense, Deposit, Transfer, Movement } from '../../types/models';
 import type { RootTabParamList } from '../../navigation/types';
 
 type Nav = BottomTabNavigationProp<RootTabParamList, 'Historial'>;
@@ -63,6 +65,8 @@ export function HistoryScreen(): React.JSX.Element {
   const [calendarVisible, setCalendarVisible] = useState(false);
   // UX1-3: gasto actualmente abierto para edición (tap en `MovementItem`).
   const [editingExpense, setEditingExpense] = useState<RealExpense | null>(null);
+  const [editingDeposit, setEditingDeposit] = useState<Deposit | null>(null);
+  const [editingTransfer, setEditingTransfer] = useState<Transfer | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<FilterType>('ALL');
@@ -134,6 +138,12 @@ export function HistoryScreen(): React.JSX.Element {
 
   function handleEditExpense(expense: RealExpense) {
     setEditingExpense(expense);
+  }
+
+  function handleEditMovement(m: Movement) {
+    if (m.type === 'EXPENSE') setEditingExpense(m);
+    else if (m.type === 'DEPOSIT') setEditingDeposit(m);
+    else if (m.type === 'TRANSFER') setEditingTransfer(m);
   }
 
   const calendarToggle = (
@@ -418,7 +428,7 @@ export function HistoryScreen(): React.JSX.Element {
                 <MovementItem
                   key={`${m.type}-${m.id}`}
                   movement={m}
-                  onPress={m.type === 'EXPENSE' ? () => handleEditExpense(m) : undefined}
+                  onPress={() => handleEditMovement(m)}
                 />
               ))}
             </View>
@@ -443,6 +453,22 @@ export function HistoryScreen(): React.JSX.Element {
         onClose={() => setEditingExpense(null)}
         onSaved={() => setEditingExpense(null)}
         onDeleted={() => setEditingExpense(null)}
+      />
+
+      <EditDepositSheet
+        visible={editingDeposit !== null}
+        deposit={editingDeposit}
+        onClose={() => setEditingDeposit(null)}
+        onSaved={() => setEditingDeposit(null)}
+        onDeleted={() => setEditingDeposit(null)}
+      />
+
+      <EditTransferSheet
+        visible={editingTransfer !== null}
+        transfer={editingTransfer}
+        onClose={() => setEditingTransfer(null)}
+        onSaved={() => setEditingTransfer(null)}
+        onDeleted={() => setEditingTransfer(null)}
       />
     </SafeAreaView>
   );
