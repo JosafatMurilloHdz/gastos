@@ -114,30 +114,6 @@ export function HistoryScreen(): React.JSX.Element {
   );
 
   const calendarRefDate = refDate;
-  // MEJ-021: el state interno del date picker (year/month/grid/
-  // handlers de prev/next) ahora vive dentro de `DatePickerSheet`.
-  // Para el heatmap del mes del `refDate` actual, calculamos
-  // `dailyTotals` + `maxTotal` desde `movements` (ya cargados).
-  // Esto preserva la optimización de NEC-9 (no query extra) sin
-  // necesitar el hook `useMonthCalendar` con su state duplicado.
-  const calendarHeatmap = useMemo(() => {
-    const d = parseISO(calendarRefDate);
-    const year = d.getFullYear();
-    const month = d.getMonth();
-    const monthStart = toDateISO(new Date(year, month, 1));
-    const monthEnd = toDateISO(new Date(year, month + 1, 0));
-    const dailyTotals = new Map<string, number>();
-    let maxTotal = 0;
-    for (const m of movements) {
-      if (m.type !== 'EXPENSE') continue;
-      if (m.fecha < monthStart || m.fecha > monthEnd) continue;
-      dailyTotals.set(m.fecha, (dailyTotals.get(m.fecha) ?? 0) + m.monto);
-      if ((dailyTotals.get(m.fecha) ?? 0) > maxTotal) {
-        maxTotal = dailyTotals.get(m.fecha)!;
-      }
-    }
-    return { dailyTotals, maxTotal };
-  }, [calendarRefDate, movements]);
 
   function handleCalendarSelectDay(dateISO: string) {
     setRefDate(dateISO);
@@ -456,8 +432,6 @@ export function HistoryScreen(): React.JSX.Element {
         onClose={() => setCalendarVisible(false)}
         onSelectDate={handleCalendarSelectDay}
         showHeatmap
-        dailyTotals={calendarHeatmap.dailyTotals}
-        maxTotal={calendarHeatmap.maxTotal}
       />
 
       <EditExpenseSheet

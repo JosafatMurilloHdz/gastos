@@ -14,6 +14,7 @@ import {
   getTodayISO,
   parseISO,
 } from '../utils/date';
+import { useMonthCalendar } from '../hooks/useMonthCalendar';
 
 interface DatePickerState {
   year: number;
@@ -43,8 +44,6 @@ export interface DatePickerSheetProps {
    * de fecha, donde el heatmap ayuda a la navegación.
    */
   showHeatmap?: boolean;
-  dailyTotals?: Map<string, number>;
-  maxTotal?: number;
 }
 
 /**
@@ -70,11 +69,15 @@ export function DatePickerSheet({
   onClose,
   onSelectDate,
   showHeatmap = false,
-  dailyTotals,
-  maxTotal = 0,
 }: DatePickerSheetProps): React.JSX.Element {
   const { colors } = useTheme();
   const [state, setState] = useState<DatePickerState>(() => stateFromDate(initialDate));
+  
+  const { dailyTotals, maxTotal } = useMonthCalendar(
+    state.year,
+    state.month,
+    showHeatmap ? undefined : []
+  );
 
   // Re-sincronizar el state cuando cambia la fecha inicial (ej.
   // el padre la cambia via prop o se reabre el sheet con otro día).
@@ -122,8 +125,8 @@ export function DatePickerSheet({
             year={state.year}
             month={state.month}
             grid={state.grid}
-            dailyTotals={showHeatmap ? dailyTotals ?? new Map() : new Map()}
-            maxTotal={showHeatmap ? maxTotal : 0}
+            dailyTotals={dailyTotals}
+            maxTotal={maxTotal}
             selectedDateISO={selectedDate}
             onPrevMonth={handlePrev}
             onNextMonth={handleNext}
