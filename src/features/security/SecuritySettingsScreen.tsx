@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
+  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -147,6 +148,22 @@ export function SecuritySettingsScreen(): React.JSX.Element {
       setError(null);
     }
   }, [subView]);
+
+  // VUL-011: Clear PIN state if app goes to background
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextAppState) => {
+      if (nextAppState !== 'active') {
+        setSubView('main');
+        storedCurrentPinRef.current = null;
+        storedNewPinRef.current = null;
+        setPin('');
+        setError(null);
+      }
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (subView === 'main') return;

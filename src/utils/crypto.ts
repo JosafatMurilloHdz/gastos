@@ -21,6 +21,9 @@
  *   - Vacías distintas longitudes: `constantTimeEqual('', 'a')` → `false`
  */
 export function constantTimeEqual(a: string, b: string): boolean {
+  if (__DEV__ && (a.length !== 64 || b.length !== 64)) {
+    throw new Error('constantTimeEqual: se esperaba hash SHA-256 de 64 chars');
+  }
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) {

@@ -166,8 +166,6 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
     const ok = await AuthService.authenticateWithBiometric('Desbloquear Gastos');
     if (ok) {
       setStatus('unlocked');
-      // PIN correcto implícito: limpiar contadores.
-      await AuthService.resetLockoutState();
       await refreshLockout();
     }
     return ok;

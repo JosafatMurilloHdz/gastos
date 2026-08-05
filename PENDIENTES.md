@@ -91,16 +91,16 @@
 
 ### Conteo por categoría
 
-| Categoría          |  Total | 🔴 Alta | 🟠 Media | 🟢 Baja | ⏸ Pausado |
-| ------------------ | -----: | ------: | -------: | ------: | --------: |
-| Vulnerabilidades   |      7 |       2 |        3 |       2 |         0 |
-| Bugs               |     12 |       2 |        5 |       5 |         0 |
-| Mejoras necesarias |     14 |       4 |        8 |       2 |         0 |
-| Mejoras posibles   |     17 |       0 |        9 |       8 |         0 |
-| UX/UI Tier 1       |     10 |       5 |        4 |       1 |         0 |
-| UX/UI Tier 2       |     10 |       1 |        8 |       1 |         0 |
-| UX/UI Tier 3       |      9 |       0 |        5 |       4 |         1 |
-| **TOTAL**          | **79** |  **14** |   **42** |  **22** |     **1** |
+| Categoría          | ⏳ Pendiente | 🔴 Alta | 🟠 Media | 🟢 Baja |
+|--------------------|-------------:|--------:|---------:|--------:|
+| Vulnerabilidades   |           16 |       2 |       11 |       3 |
+| Bugs               |            4 |       0 |        1 |       3 |
+| Mejoras necesarias |            6 |       0 |        5 |       1 |
+| Mejoras posibles   |           15 |       0 |        7 |       8 |
+| UX/UI Tier 1       |            4 |       0 |        3 |       1 |
+| UX/UI Tier 2       |            7 |       1 |        4 |       2 |
+| UX/UI Tier 3       |            7 |       0 |        6 |       1 |
+| **TOTAL**          |       **59** |   **3** |   **37** |  **19** |
 
 ---
 
@@ -108,30 +108,24 @@
 
 ### 🔥 Hacer primero (alta prioridad, alto impacto)
 
-1. **BUG-1** — Corregir límite de 2000 en `getMovementsByRange` (vista anual rota).
-2. **VUL-1** — Implementar rate-limiting de intentos de PIN.
-3. **VUL-3** — Exigir PIN para restaurar/borrar datos.
-4. **BUG-2** — Race condition de medianoche en `ExpenseService.addExpense`.
-5. **NEC-8** — Quitar o implementar el tab "Comparativa diaria" (placeholder).
-6. **UX1-3** — Permitir editar gastos (no solo eliminar).
-7. **UX1-1 / UX1-2** — Botones "00" y "C" en AmountKeypad.
-8. **UX1-4** — Reactivar items inactivos del catálogo.
+1. **VUL-011** — PIN ref persiste tras background (session fixation).
+2. **VUL-014** — PINs trivialmente débiles permitidos.
+3. **UX2-2** — Histórico por cuenta (drill-down).
 
 ### ⭐ Hacer pronto (alta/media prioridad)
 
-- **VUL-2** — Comparación constant-time de hash de PIN.
-- **VUL-4, VUL-5, VUL-6, VUL-7** — resto de vulnerabilidades.
-- **BUG-3 a BUG-12** — resto de bugs (mayormente baja/media severidad).
-- **NEC-1 a NEC-10** — mejoras necesarias restantes.
-- **NEC-11, NEC-12, NEC-13, NEC-14** — Plan de auto-backup (Alternativa A + C, ver chat de auditoría 24-jun-2026). Logra el mismo objetivo que Google Drive nativo sin romper la garantía offline-first.
-- **UX1-5 a UX1-10** — quick wins restantes.
-- **UX2-1 a UX2-10** — mejoras UX/UI significativas.
+- **Sprint A** — Correcciones inmediatas (VUL-011, VUL-016, VUL-026, VUL-027, VUL-022, VUL-023, VUL-032).
+- **Sprint B** — Seguridad media (VUL-014, VUL-005, VUL-024, VUL-033).
+- **Sprint C** — UX Quick Wins (UX1-8, UX1-9, UX2-5, UX2-10, BUG-027).
+- **Sprint D** — Plan de auto-backup (NEC-011, NEC-012, NEC-013, NEC-014).
+- **Sprint E** — Búsqueda en Historial + Drill-down cuentas.
+- **Sprint F** — Categorías reales + DonutChart.
 
 ### 🌱 Cuando haya tiempo
 
-- **MEJ-1 a MEJ-17** — nice to have.
-- **UX3-1 a UX3-8** — diferenciadores.
-- **D-1** — [Referencia] Plan D: Integración completa con Google Drive (descartado en favor de A + C; ver `docs/PLAN_D_GOOGLE_DRIVE.md` si se revierte la decisión).
+- **Tests unitarios** con Vitest (MEJ-027).
+- **Tests E2E** con Maestro (MEJ-4).
+- Resto de UX Tier 3 y Mejoras Posibles.
 
 ---
 
@@ -770,7 +764,7 @@ Mostrar la lista de gastos del día debajo del formulario, en un `FlatList` cola
 
 ### BUG-12 — `useImmersiveMode` puede dejar barra invisible si cleanup falla
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado (cubierto por VUL-7)
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 30 min (parte de VUL-7)
 - **Impacto:** ⬆
@@ -853,7 +847,7 @@ Cambiar `"expo-sqlite": "~56.0.5"` a `"expo-sqlite": "56.0.4"` (versión exacta,
 
 ### NEC-3 — Implementar rate-limiting de PIN (VUL-1)
 
-- **Estado:** ⏳ Pendiente (cubierto por VUL-1)
+- **Estado:** ✅ Completado (cubierto por VUL-1)
 - **Prioridad:** 🔴 Alta
 - **Esfuerzo:** (idéntico a VUL-1)
 - **Impacto:** ⬆⬆⬆
@@ -2416,7 +2410,7 @@ No hay visualización de proporciones.
 
 ### UX3-3 — Rate-limiting de PIN (lockout temporal)
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado (cubierto por VUL-1)
 - **Prioridad:** 🟠 Media
 - **Esfuerzo:** (cubierto por VUL-1)
 - **Impacto:** ⬆⬆⬆
@@ -3629,7 +3623,7 @@ En `updateExpense`, cuando cambia `concepto`, ahora hace `updateFields.conceptoI
 
 #### BUG-028 — `useBackup` muta un ref durante render
 
-- **Estado:** ⏳ Pendiente
+- **Estado:** ✅ Completado
 - **Prioridad:** 🟢 Baja
 - **Esfuerzo:** 5 min
 - **Impacto:** ⬆
@@ -5068,6 +5062,7 @@ Escala de intensidad con raíz cuadrada: `Math.max(0.18, Math.sqrt(total / maxTo
 | 2026-06-26 | `BUGFIX-Keyboard-Accounts`             | ✅ Completado                                           | `AccountsScreen`: el teclado tapaba los inputs de concepto y monto de la última `AccountCard` ("Tarjeta de débito", al fondo de la lista). Refactor: `KeyboardAvoidingView` con `behavior="height"` (Android) + `ScrollView` con `keyboardShouldPersistTaps="handled"`, `keyboardDismissMode="on-drag"`, `automaticallyAdjustKeyboardInsets`, `contentInsetAdjustmentBehavior="automatic"`. Defensa en 3 capas. `npm run tsc` pasa.                                                                                                                                                                                             |
 | 2026-06-26 | `BUGFIX-Keyboard-Global`               | ✅ Completado                                           | Extensión del fix de teclado a todas las pantallas con `TextInput` (`QuickExpenseScreen`, `CatalogScreen`, `EditExpenseSheet`, `TransferSheet`, `ResetConfirmSheet`, `RestoreConfirmSheet`, `PinConfirmModal` via `Sheet`). `Sheet.tsx` centraliza el KAV con `behavior="height"` beneficiando a 4 sheets. Patrón consistente en 5 archivos. `npm run tsc` pasa.                                                                                                                                                                                                                                                                |
 | 2026-08-04 | `AUDIT-001`                            | 📝 Auditoría & Sync                                     | Sincronización completa entre AGENTS.md, el árbol de fuentes en `src/` y las reglas de negocio reales (migraciones v1-v7, Zod v2 con firma HMAC-SHA256, PBKDF2-SHA256 para PIN, etc.).                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 2026-08-05 | Sprint A                               | ✅ Completado                                           | Correcciones inmediatas: VUL-011 (AppState cleanup de PIN), VUL-016 (eliminado resetLockoutState de flujo biométrico), VUL-026 (secure_delete=ON en SQLite), VUL-027 (aserción length == 64 en constantTimeEqual), VUL-022 (try/finally cleanup shareAsync), VUL-023 (límite 50MB en backups), VUL-032 (modales no cerrables durante carga). Estados sincronizados en AGENTS.md y PENDIENTES.md.                               |
 
 ---
 

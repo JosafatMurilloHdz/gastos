@@ -53,7 +53,7 @@ export function RestoreConfirmSheet({
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose}>
+    <Sheet visible={visible} onClose={isLoading ? () => {} : onClose} dismissOnBackdrop={!isLoading}>
       <Text style={[s.title, { color: colors.danger }]}>Restaurar respaldo</Text>
             <Text style={[s.warning, { color: colors.textPrimary }]}>
               Esta acción reemplazará TODOS los datos actuales por los del archivo.
@@ -121,10 +121,12 @@ export function RestoreConfirmSheet({
             <View style={s.actions}>
               <Pressable
                 onPress={onClose}
+                disabled={isLoading}
                 style={({ pressed }) => [
                   s.cancelButton,
                   { backgroundColor: colors.surfaceAlt },
                   pressed && s.pressed,
+                  isLoading && s.disabled,
                 ]}
               >
                 <Text style={[s.cancelText, { color: colors.textPrimary }]}>Cancelar</Text>

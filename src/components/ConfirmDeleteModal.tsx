@@ -52,7 +52,7 @@ export function ConfirmDeleteModal({
   }, [isLoading, onConfirm, onClose]);
 
   return (
-    <Sheet visible={visible} onClose={onClose}>
+    <Sheet visible={visible} onClose={isLoading ? () => {} : onClose} dismissOnBackdrop={!isLoading}>
       <Text style={[s.title, { color: colors.danger }]}>{title}</Text>
       <Text style={[s.message, { color: colors.textPrimary }]}>
         {message}

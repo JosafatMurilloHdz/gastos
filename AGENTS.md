@@ -348,7 +348,7 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
   1. `nombre` debe ser único (case-insensitive tras `trim().toLowerCase()`).
   2. `monto_sugerido > 0`.
   3. **No** se referencia desde `Gastos_Reales`: cambiar el catálogo nunca altera el historial.
-  4. Iniciar **transacción**: restar al origen + sumar al destino + insertar transferencia.
+  4. Iniciar **transacción**: insertar o actualizar en `Catalogo_Conceptos`.
   5. Si falla, `ROLLBACK` y propagar el error.
 - Al establecer o ajustar un **Saldo Inicial**:
   1. Validar `nuevoSaldo` en el rango `[-1,000,000,000, 1,000,000,000]`. Para cuentas no crediticias (`EFECTIVO`, `TARJETA_DEBITO`, `AHORRO`), `nuevoSaldo >= 0`.
@@ -369,6 +369,7 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 > **No** es parte del esquema relacional: las credenciales viven en `expo-secure-store` (Keychain iOS / Keystore Android con respaldo hardware), **nunca** en SQLite.
 
 - **PIN** de longitud fija `PIN_LENGTH = 6` dígitos numéricos. Se almacena como PBKDF2-SHA256 (600,000 iteraciones, OWASP 2023) con el formato `pbkdf2-600000$<saltB64>$<hashB64>`. También soporta formatos legacy `sha256$<saltHex>$<hashHex>` y hash raw de versiones previas (migración automática al cambiar o actualizar el PIN).
+- **Clave de respaldo**: `auth.backup.signer` es un secreto aleatorio de 32 bytes guardado en SecureStore para firmar los respaldos JSON (HMAC-SHA256).
 - **Rate-limiting y Lockout del PIN (VUL-1, VUL-018)**: `MAX_PIN_ATTEMPTS = 5` fallos consecutivos. Al superarlo, se aplica un bloqueo progresivo (`LOCKOUT_DURATIONS_MS`: 30s, 1m, 5m, 30m).
   - VUL-018: el lockout está anclado al timestamp del primer bloqueo (`auth.pin.firstLockout` en SecureStore) y se calcula con `cumulativeLockoutMs(attempts)`. Es resistente a manipulación del reloj del dispositivo (clock-skew/rewind).
   - `PinLockedError` expone `remainingMs`. `LockScreen` y `PinConfirmModal` muestran un temporizador regresivo y deshabilitan la entrada hasta que expire.
@@ -467,6 +468,8 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
    - `expo-file-system` — I/O de archivos. Se usa la **nueva API** (`File`, `Paths`, `Directory`) para escribir el respaldo en el cache de la app. Para **leer** un archivo seleccionado por el usuario (vía `expo-document-picker`) se usa la **API legacy** (`expo-file-system/legacy`'s `readAsStringAsync`): la nueva `File.text()` falla con `Missing 'READ' permission` sobre los content URIs / SAF URIs que devuelve el picker en Android, porque no usa el `ContentResolver` nativo. Ver `BackupService.pickBackupFile`.
    - `expo-sharing` — abre la hoja de compartir del sistema para distribuir el archivo de respaldo. No envía datos a ningún servidor.
    - `expo-document-picker` — selector de archivos del sistema para importar un respaldo. No envía datos a ningún servidor.
+   - `react-native-quick-crypto` — implementación rápida de crypto (HMAC-SHA256, PBKDF2).
+   - `expo-constants` — acceso a metadatos de la app (versión).
    - `react`, `react-native`
    - `@react-navigation/native`, `@react-navigation/native-stack` (o `bottom-tabs`)
    - `uuid` (con `react-native-get-random-values` como polyfill) o generador propio
@@ -474,8 +477,7 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 6. **Dependencias de desarrollo permitidas** (no se incluyen en el bundle):
    - `patch-package` — aplicación de parches sobre `node_modules` versionados en `patches/`. Se ejecuta automáticamente vía `postinstall` después de `npm install`. Ver §8.7.
 7. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
-8. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
-9. **Migraciones** versionadas en `database/migrations.ts` con `PRAGMA user_version`; nunca `DROP TABLE` en producción.
+8. **Migraciones** versionadas en `database/migrations.ts` con `PRAGMA user_version`; nunca `DROP TABLE` en producción.
 10. **Tipado estricto.** `tsconfig.json` con `"strict": true`. Prohibido `any` salvo en bordes justificados y comentados.
 11. **Errores.** Capturar y propagar a la UI; nunca silenciar. Mostrar mensajes en español.
 12. **Pruebas mínimas** (Vitest o Jest) para `services/` y `repositories/`; no se requiere E2E online.

@@ -15,6 +15,7 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
     const db = SQLite.openDatabaseSync(DB_NAME);
     db.execSync('PRAGMA journal_mode = WAL;');
     db.execSync('PRAGMA foreign_keys = ON;');
+    db.execSync('PRAGMA secure_delete = ON;');
     await runMigrations(db);
     await seedInitialData(db);
     dbInstance = db;

@@ -331,14 +331,20 @@ export const BackupService = {
       return { fileName, summary, action: 'unavailable' };
     }
 
-    await Sharing.shareAsync(uri, {
-      mimeType: 'application/json',
-      dialogTitle: 'Guardar respaldo de Gastos',
-    });
-    // `expo-sharing@56.0.18` retorna `void` desde `shareAsync`,
-    // no un objeto con `action`. Asumimos 'shared' (el sheet se
-    // abrió) y dejamos el contrato para una versión futura.
-    return { fileName, summary, action: 'shared' };
+    try {
+      await Sharing.shareAsync(uri, {
+        mimeType: 'application/json',
+        dialogTitle: 'Guardar respaldo de Gastos',
+      });
+      // `expo-sharing@56.0.18` retorna `void` desde `shareAsync`,
+      // no un objeto con `action`. Asumimos 'shared' (el sheet se
+      // abrió) y dejamos el contrato para una versión futura.
+      return { fileName, summary, action: 'shared' };
+    } finally {
+      try {
+        new File(uri).delete();
+      } catch {}
+    }
   },
 
   async pickBackupFile(): Promise<BackupPayload | null> {
@@ -351,6 +357,11 @@ export const BackupService = {
     const asset = result.assets?.[0];
     if (!asset?.uri) {
       throw new Error('No se pudo acceder al archivo seleccionado');
+    }
+
+    // VUL-023: Cap de tamaño (50 MB) para prevenir DoS (OOM) en el parseo
+    if (asset.size && asset.size > 50 * 1024 * 1024) {
+      throw new Error('El archivo es demasiado grande (máximo 50MB)');
     }
 
     // La nueva API `new File(uri).text()` falla con "Missing 'READ' permission"
