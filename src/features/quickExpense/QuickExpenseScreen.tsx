@@ -38,6 +38,7 @@ import { ConceptAutocomplete } from './components/ConceptAutocomplete';
 import { PaymentMethodToggle } from './components/PaymentMethodToggle';
 import { DatePickerSheet } from '../../components/DatePickerSheet';
 import { BackupReminderBanner } from '../../components/BackupReminderBanner';
+import { CategorySelector } from '../../components/CategorySelector';
 
 type Stage = 'concept' | 'amount';
 
@@ -50,6 +51,7 @@ export function QuickExpenseScreen(): React.JSX.Element {
   const [amountText, setAmountText] = useState('');
   const [concepto, setConcepto] = useState('');
   const [cuentaTipo, setCuentaTipo] = useState<AccountType>('EFECTIVO');
+  const [categoria, setCategoria] = useState<string | null>(null);
   const [fecha, setFecha] = useState<string>(getTodayISO());
   const [isSubmitting, setIsSubmitting] = useState(false);
   // MEJ-021: el state del date picker (year/month/grid) ahora vive
@@ -74,10 +76,12 @@ export function QuickExpenseScreen(): React.JSX.Element {
         concepto: concepto.trim(),
         cuentaTipo,
         fecha,
+        categoria,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setAmountText('');
       setConcepto('');
+      setCategoria(null);
       setStage('concept');
       setFecha(getTodayISO());
       await refreshAccounts();
@@ -159,7 +163,14 @@ export function QuickExpenseScreen(): React.JSX.Element {
               />
             </View>
           ) : (
-            <AmountKeypad value={amountText} onChange={setAmountText} />
+            <>
+              <AmountKeypad value={amountText} onChange={setAmountText} />
+              <CategorySelector
+                value={categoria}
+                onChange={setCategoria}
+                disabled={isSubmitting}
+              />
+            </>
           )}
 
           {stage === 'concept' ? (

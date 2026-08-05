@@ -181,6 +181,17 @@ const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 8,
+    up: (db) => {
+      const cols = db.getAllSync<{ name: string }>(
+        'PRAGMA table_info(Gastos_Reales)',
+      );
+      if (!cols.some((c) => c.name === 'categoria')) {
+        db.execSync('ALTER TABLE Gastos_Reales ADD COLUMN categoria TEXT');
+      }
+    },
+  },
 ];
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {

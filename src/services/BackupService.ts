@@ -76,6 +76,7 @@ const realExpenseSchema = z.object({
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   createdAt: z.string().min(1).max(MAX_TIMESTAMP),
   notas: z.string().max(MAX_NOTAS).nullable(),
+  categoria: z.string().max(MAX_CATEGORIA).nullable().optional(),
 });
 
 const plannedSchema = z.object({

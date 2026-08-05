@@ -16,6 +16,7 @@ import { DateNavigator } from '../../components/DateNavigator';
 import { SummaryCard } from '../../components/SummaryCard';
 import { BarChart } from '../../components/BarChart';
 import { TopConcepts } from '../../components/TopConcepts';
+import { CategoryBreakdown } from '../../components/CategoryBreakdown';
 import { MonthCalendar } from '../../components/MonthCalendar';
 import { DatePickerSheet } from '../../components/DatePickerSheet';
 import { EditExpenseSheet } from '../../components/EditExpenseSheet';
@@ -26,6 +27,7 @@ import { FilterChips, type FilterType } from './components/FilterChips';
 import { MovementItem } from './components/MovementItem';
 import { DaySummary } from './components/DaySummary';
 import { useMovementsByRange } from '../../hooks/useMovementsByRange';
+import { useExpensesByCategory } from '../../hooks/useExpensesByCategory';
 import { HistoryService, type RangeSummary } from '../../services/HistoryService';
 import { useTheme, radii, spacing, typography } from '../../theme';
 import {
@@ -95,10 +97,17 @@ export function HistoryScreen(): React.JSX.Element {
   // `prevSummary` se actualiza automáticamente cuando el usuario
   // registra un gasto en otra tab. Ventaja extra: el código de
   // derivación (gastado/depositado) se unifica con `summary`.
-  const { movements, isLoading } = useMovementsByRange(
+  const { movements, isLoading: movementsLoading } = useMovementsByRange(
     range.inicio,
     range.fin,
   );
+  
+  const { data: categoryData, isLoading: categoryLoading } = useExpensesByCategory(
+    range.inicio,
+    range.fin,
+  );
+
+  const isLoading = movementsLoading || categoryLoading;
   const { movements: prevMovements } = useMovementsByRange(
     prevRange.inicio,
     prevRange.fin,
@@ -390,6 +399,10 @@ export function HistoryScreen(): React.JSX.Element {
                       : 'Gasto por mes'
                 }
               />
+            ) : null}
+
+            {categoryData && categoryData.length > 0 ? (
+              <CategoryBreakdown data={categoryData} />
             ) : null}
 
             <TopConcepts items={topConcepts} title="Top conceptos" />

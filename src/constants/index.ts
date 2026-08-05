@@ -13,3 +13,15 @@ export const ACCOUNT_SHORT_LABELS: Record<AccountType, string> = {
   TARJETA_CREDITO: 'crédito',
   AHORRO: 'ahorro',
 };
+
+export const DEFAULT_CATEGORIES = [
+  'Alimentos',
+  'Transporte',
+  'Vivienda',
+  'Ocio',
+  'Salud',
+  'Educación',
+  'Servicios',
+  'Ropa',
+  'Otros',
+];

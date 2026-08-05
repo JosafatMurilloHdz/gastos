@@ -73,6 +73,7 @@ export const ExpenseService = {
         cuentaTipo: input.cuentaTipo,
         fecha,
         notas: input.notas ?? null,
+        categoria: input.categoria ?? null,
       });
 
       AccountsRepository.updateSaldo(
@@ -161,6 +162,7 @@ export const ExpenseService = {
       cuentaTipo?: AccountType;
       fecha?: string;
       notas?: string | null;
+      categoria?: string | null;
     },
   ): Promise<RealExpense | null> {
     if (
@@ -264,6 +266,7 @@ export const ExpenseService = {
       if (fields.cuentaTipo !== undefined) updateFields.cuentaTipo = fields.cuentaTipo;
       if (fields.fecha !== undefined) updateFields.fecha = fields.fecha;
       if (fields.notas !== undefined) updateFields.notas = fields.notas;
+      if (fields.categoria !== undefined) updateFields.categoria = fields.categoria;
 
       RealExpensesRepository.updateById(db, id, updateFields);
       updated = RealExpensesRepository.getById(db, id);

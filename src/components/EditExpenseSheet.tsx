@@ -22,6 +22,7 @@ import { ACCOUNT_SHORT_LABELS } from '../constants';
 import type { AccountType, RealExpense } from '../types/models';
 import { PaymentMethodToggle } from '../features/quickExpense/components/PaymentMethodToggle';
 import { AmountKeypad } from '../features/quickExpense/components/AmountKeypad';
+import { CategorySelector } from './CategorySelector';
 import { MonthCalendar } from './MonthCalendar';
 import {
   getMonthGrid,
@@ -66,6 +67,7 @@ function buildPickerStateForDate(fechaISO: string): DatePickerState {
   const [cuentaTipo, setCuentaTipo] = useState<AccountType>('EFECTIVO');
   const [fecha, setFecha] = useState<string>(getTodayISO());
   const [notas, setNotas] = useState<string>('');
+  const [categoria, setCategoria] = useState<string | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [datePickerState, setDatePickerState] = useState<DatePickerState | null>(null);
   const [showNotas, setShowNotas] = useState(false);
@@ -94,6 +96,7 @@ function buildPickerStateForDate(fechaISO: string): DatePickerState {
       setCuentaTipo(expense.cuentaTipo);
       setFecha(expense.fecha);
       setNotas(expense.notas ?? '');
+      setCategoria(expense.categoria ?? null);
       setShowNotas(Boolean(expense.notas && expense.notas.length > 0));
       setShowDatePicker(false);
     }
@@ -166,6 +169,7 @@ function buildPickerStateForDate(fechaISO: string): DatePickerState {
         cuentaTipo,
         fecha,
         notas: notas.trim().length > 0 ? notas.trim() : null,
+        categoria,
       });
       if (!updated) {
         setError('No se encontró el gasto');
@@ -324,6 +328,12 @@ function buildPickerStateForDate(fechaISO: string): DatePickerState {
                   </Text>
                   <AmountKeypad value={amountText} onChange={setAmountText} />
                 </View>
+
+                <CategorySelector
+                  value={categoria}
+                  onChange={setCategoria}
+                  disabled={isSubmitting}
+                />
 
                 <Pressable
                   onPress={() => setShowNotas((v) => !v)}

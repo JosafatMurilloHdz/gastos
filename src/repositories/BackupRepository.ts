@@ -36,6 +36,7 @@ type RealExpenseRow = {
   fecha: string;
   created_at: string;
   notas: string | null;
+  categoria: string | null;
 };
 
 type PlannedRow = {
@@ -104,6 +105,7 @@ function toRealExpense(r: RealExpenseRow): RealExpense {
     fecha: r.fecha,
     createdAt: r.created_at,
     notas: r.notas,
+    categoria: r.categoria,
   };
 }
 function toPlanned(r: PlannedRow): PlannedExpense {
@@ -182,7 +184,7 @@ export const BackupRepository = {
 
     const gastosReales = db
       .getAllSync<RealExpenseRow>(
-        'SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas FROM Gastos_Reales',
+        'SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas, categoria FROM Gastos_Reales',
       )
       .map(toRealExpense);
 
@@ -309,8 +311,8 @@ export const BackupRepository = {
 
       for (const e of tables.gastosReales) {
         db.runSync(
-          'INSERT INTO Gastos_Reales (id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          [e.id, e.monto, e.concepto, e.conceptoId, e.cuentaTipo, e.fecha, e.createdAt, e.notas],
+          'INSERT INTO Gastos_Reales (id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas, categoria) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [e.id, e.monto, e.concepto, e.conceptoId, e.cuentaTipo, e.fecha, e.createdAt, e.notas, e.categoria ?? null],
         );
       }
 

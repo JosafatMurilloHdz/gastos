@@ -28,6 +28,7 @@ export interface RealExpense {
   fecha: string;
   createdAt: string;
   notas: string | null;
+  categoria: string | null;
 }
 
 export interface PlannedExpense {
@@ -121,6 +122,7 @@ export interface AddExpenseInput {
   cuentaTipo: AccountType;
   fecha?: string;
   notas?: string | null;
+  categoria?: string | null;
 }
 
 export interface TransferInput {

@@ -11,6 +11,7 @@ type RealExpenseRow = {
   fecha: string;
   created_at: string;
   notas: string | null;
+  categoria: string | null;
 };
 
 function toRealExpense(row: RealExpenseRow): RealExpense {
@@ -23,6 +24,7 @@ function toRealExpense(row: RealExpenseRow): RealExpense {
     fecha: row.fecha,
     createdAt: row.created_at,
     notas: row.notas,
+    categoria: row.categoria,
   };
 }
 
@@ -34,8 +36,8 @@ export const RealExpensesRepository = {
     const now = toTimestampISO();
     db.runSync(
       `INSERT INTO Gastos_Reales
-         (id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas, categoria)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         data.id,
         data.monto,
@@ -45,6 +47,7 @@ export const RealExpensesRepository = {
         data.fecha,
         now,
         data.notas,
+        data.categoria,
       ],
     );
     return { ...data, createdAt: now };
@@ -52,7 +55,7 @@ export const RealExpensesRepository = {
 
   getByDate(db: SQLiteDatabase, fecha: string): RealExpense[] {
     const rows = db.getAllSync<RealExpenseRow>(
-      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas
+      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas, categoria
        FROM Gastos_Reales
        WHERE fecha = ?
        ORDER BY created_at DESC`,
@@ -72,7 +75,7 @@ export const RealExpensesRepository = {
     fechaFin: string,
   ): RealExpense[] {
     const rows = db.getAllSync<RealExpenseRow>(
-      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas
+      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas, categoria
        FROM Gastos_Reales
        WHERE fecha >= ? AND fecha <= ?
        ORDER BY fecha ASC, created_at ASC`,
@@ -84,7 +87,7 @@ export const RealExpensesRepository = {
   getAll(db: SQLiteDatabase, limit?: number): RealExpense[] {
     if (limit) {
       const rows = db.getAllSync<RealExpenseRow>(
-        `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas
+        `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas, categoria
          FROM Gastos_Reales
          ORDER BY created_at DESC
          LIMIT ?`,
@@ -93,7 +96,7 @@ export const RealExpensesRepository = {
       return rows.map(toRealExpense);
     }
     const rows = db.getAllSync<RealExpenseRow>(
-      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas
+      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas, categoria
        FROM Gastos_Reales
        ORDER BY created_at DESC`,
     );
@@ -102,7 +105,7 @@ export const RealExpensesRepository = {
 
     getById(db: SQLiteDatabase, id: string): RealExpense | null {
     const row = db.getFirstSync<RealExpenseRow>(
-      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas
+      `SELECT id, monto, concepto, concepto_id, cuenta_tipo, fecha, created_at, notas, categoria
        FROM Gastos_Reales
        WHERE id = ?`,
       [id],
@@ -130,6 +133,7 @@ export const RealExpensesRepository = {
       cuentaTipo?: AccountType;
       fecha?: string;
       notas?: string | null;
+      categoria?: string | null;
     },
   ): void {
     const setClauses: string[] = [];
@@ -157,6 +161,10 @@ export const RealExpensesRepository = {
     if (fields.notas !== undefined) {
       setClauses.push('notas = ?');
       params.push(fields.notas);
+    }
+    if (fields.categoria !== undefined) {
+      setClauses.push('categoria = ?');
+      params.push(fields.categoria);
     }
     if (setClauses.length === 0) return;
     params.push(id);
