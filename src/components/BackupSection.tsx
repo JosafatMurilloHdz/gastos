@@ -50,18 +50,37 @@ export function BackupSection(): React.JSX.Element {
   async function handlePickRestore() {
     if (isBusy) return;
     try {
-      const payload = await BackupService.pickBackupFile();
-      if (!payload) return;
-      setPendingSummary(buildSummary(payload));
-      setPendingPayload(payload);
-      // Flujo simplificado: tras pickear el archivo, abrimos directamente
-      // el sheet de vista previa. Sin PIN, sin palabra mágica. El sheet
-      // muestra el resumen y dos botones (Aceptar / Cancelar).
-      setRestoreVisible(true);
+      const result = await BackupService.pickBackupFile();
+      if (!result) return;
+
+      const { payload, signatureWarning } = result;
+
+      const proceedWithRestore = () => {
+        setPendingSummary(buildSummary(payload));
+        setPendingPayload(payload);
+        setRestoreVisible(true);
+      };
+
+      if (signatureWarning) {
+        Alert.alert(
+          'Advertencia de Seguridad',
+          'La firma del respaldo no es válida. Esto ocurre si el archivo proviene de otro dispositivo o si modificaste tus datos manualmente.\n\n¿Estás seguro de que deseas importar este archivo bajo tu propio riesgo?',
+          [
+            { text: 'Cancelar', style: 'cancel' },
+            {
+              text: 'Importar',
+              style: 'destructive',
+              onPress: proceedWithRestore,
+            },
+          ]
+        );
+      } else {
+        proceedWithRestore();
+      }
     } catch (err) {
       Alert.alert(
         'Archivo no válido',
-        err instanceof Error ? err.message : 'No se pudo leer el archivo',
+        err instanceof Error ? err.message : 'No se pudo leer el archivo'
       );
     }
   }

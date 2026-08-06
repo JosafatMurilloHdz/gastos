@@ -412,7 +412,7 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
     signature: string,         // HMAC-SHA256 del contenido firmada con clave aleatoria (auth.backup.signer)
   }
   ```
-- **Versionado y Firma**: `CURRENT_BACKUP_VERSION = 2` y `MIN_SUPPORTED_BACKUP_VERSION = 1`. Los respaldos v2 incluyen firma HMAC-SHA256 (`signature`). Al importar, si la firma no coincide o falta en v2 se rechaza. Los respaldos v1 (legacy) sin firma se aceptan por backward compatibility.
+- **Versionado y Firma**: `CURRENT_BACKUP_VERSION = 2` y `MIN_SUPPORTED_BACKUP_VERSION = 1`. Los respaldos v2 incluyen firma HMAC-SHA256 (`signature`). Al importar, si la firma no coincide (ej. el archivo proviene de otro dispositivo o fue modificado), `BackupService.pickBackupFile` retorna un indicador `signatureWarning: true` y la UI muestra una advertencia de seguridad permitiendo importar bajo el propio riesgo del usuario. Si la firma directamente falta en v2 o está corrupta, se rechaza. Los respaldos v1 (legacy) sin firma se aceptan por backward compatibility.
 - **Validación estricta (VUL-017, VUL-015)**: los esquemas Zod en `src/types/backup.ts` limitan la longitud máxima de todos los strings (IDs ≤ 36, conceptos ≤ 200, notas ≤ 500) y restringen los saldos al rango ±$1,000,000,000 (coincidiendo con la migración v7 de SQLite).
 - **Lo que NO se respalda**: PIN, flag de biometría, ni el tema de colores. Esos viven en `SecureStore` (Keychain/Keystore) y son estrictamente _del dispositivo actual_. Restaurar un respaldo en un teléfono nuevo no transfiere el PIN; el usuario deberá crear uno nuevo.
 - **Lo que SÍ se respalda**: **todo** el contenido de las 8 tablas operativas (Cuentas, Conceptos, Gastos_Reales, Gastos_Previstos, Depositos, Transferencias, Catalogo_Conceptos, Planes_Recurrentes).
@@ -478,9 +478,9 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
    - `patch-package` — aplicación de parches sobre `node_modules` versionados en `patches/`. Se ejecuta automáticamente vía `postinstall` después de `npm install`. Ver §8.7.
 7. **Dependencias prohibidas**: `firebase`, `supabase`, `@aws-amplify/*`, `axios`, `socket.io`, cualquier SDK de pagos en la nube.
 8. **Migraciones** versionadas en `database/migrations.ts` con `PRAGMA user_version`; nunca `DROP TABLE` en producción.
-10. **Tipado estricto.** `tsconfig.json` con `"strict": true`. Prohibido `any` salvo en bordes justificados y comentados.
-11. **Errores.** Capturar y propagar a la UI; nunca silenciar. Mostrar mensajes en español.
-12. **Pruebas mínimas** (Vitest o Jest) para `services/` y `repositories/`; no se requiere E2E online.
+9. **Tipado estricto.** `tsconfig.json` con `"strict": true`. Prohibido `any` salvo en bordes justificados y comentados.
+10. **Errores.** Capturar y propagar a la UI; nunca silenciar. Mostrar mensajes en español.
+11. **Pruebas mínimas** (Vitest o Jest) para `services/` y `repositories/`; no se requiere E2E online.
 
 ---
 

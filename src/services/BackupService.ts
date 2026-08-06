@@ -349,7 +349,7 @@ export const BackupService = {
     }
   },
 
-  async pickBackupFile(): Promise<BackupPayload | null> {
+  async pickBackupFile(): Promise<{ payload: BackupPayload; signatureWarning?: boolean } | null> {
     const result = await DocumentPicker.getDocumentAsync({
       type: ['application/json', 'public.json', '*/*'],
       copyToCacheDirectory: true,
@@ -394,14 +394,14 @@ export const BackupService = {
     //
     // 3 casos:
     // 1. schemaVersion === 2 con signature → verificar HMAC. Si no
-    //    matchea, rechazar con error claro. Si la clave de firma
-    //    no existe en SecureStore (caso "Borrar todo incluyendo
-    //    PIN"), también rechazar.
+    //    matchea, activar advertencia (permite migración entre dispositivos).
     // 2. schemaVersion === 2 sin signature → archivo corrupto o
     //    manipulado. Rechazar.
     // 3. schemaVersion === 1 (legacy) sin signature → aceptar con
     //    warning silencioso. Los legacy no tenían signature; la
     //    validación zod ya pasó.
+    let signatureWarning = false;
+
     if (payload.schemaVersion === 2) {
       if (!payload.signature) {
         throw new Error(
@@ -410,13 +410,12 @@ export const BackupService = {
       }
       const ok = await verifyPayloadSignatureAsync(payload);
       if (!ok) {
-        throw new Error(
-          'La firma del respaldo no es válida. El archivo fue modificado o proviene de otro dispositivo. Si hiciste "Borrar todo (incluye PIN)" en este dispositivo, los respaldos previos quedan sin clave de verificación.',
-        );
+        // En lugar de abortar con un error, activamos la advertencia pero conservamos el payload
+        signatureWarning = true;
       }
     }
 
-    return payload;
+    return { payload, signatureWarning };
   },
 
   async restoreBackup(payload: BackupPayload): Promise<BackupSummary> {
