@@ -72,7 +72,8 @@ export function MovementItem({ movement, onPress }: MovementItemProps): React.JS
       (isToday(movement.fecha) && isCreditPayment
         ? `Pago a ${ACCOUNT_LABELS[movement.cuentaTipo]}`
         : `Depósito a ${ACCOUNT_LABELS[movement.cuentaTipo]}`);
-    return (
+    
+    const row = (
       <View style={[s.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={[s.iconWrap, { backgroundColor: colors.accentMuted }]}>
           <Text style={[s.iconText, { color: colors.accent }]}>+</Text>
@@ -88,10 +89,21 @@ export function MovementItem({ movement, onPress }: MovementItemProps): React.JS
         </Text>
       </View>
     );
+    if (!onPress) return row;
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Editar depósito ${concept} de ${formatCurrency(movement.monto)}`}
+        style={({ pressed }) => [pressed && s.pressed]}
+      >
+        {row}
+      </Pressable>
+    );
   }
 
   const concept = getTransferConcept(movement);
-  return (
+  const row = (
     <View style={[s.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={[s.iconWrap, { backgroundColor: colors.warningMuted }]}>
         <Text style={[s.iconText, { color: colors.warning }]}>→</Text>
@@ -106,6 +118,17 @@ export function MovementItem({ movement, onPress }: MovementItemProps): React.JS
         −{formatCurrency(movement.monto)}
       </Text>
     </View>
+  );
+  if (!onPress) return row;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Editar traspaso ${concept} de ${formatCurrency(movement.monto)}`}
+      style={({ pressed }) => [pressed && s.pressed]}
+    >
+      {row}
+    </Pressable>
   );
 }
 
