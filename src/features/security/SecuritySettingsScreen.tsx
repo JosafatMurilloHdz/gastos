@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Animated,
   AppState,
@@ -24,6 +25,7 @@ import { SetInitialBalancesSheet } from '../../components/SetInitialBalancesShee
 import { PinDots } from '../lock/components/PinDots';
 import { PinPad } from '../lock/components/PinPad';
 import { useAppLock } from '../../hooks/useAppLock';
+import { useAppUpdater } from '../../hooks/useAppUpdater';
 import { getBiometricLabel, PIN_LENGTH } from '../../services/AuthService';
 import { ResetService } from '../../services/ResetService';
 import { useTheme, radii, spacing, typography } from '../../theme';
@@ -119,6 +121,12 @@ export function SecuritySettingsScreen(): React.JSX.Element {
     disableLock,
     forceClearLock,
   } = useAppLock();
+  const {
+    isSupported: isUpdaterSupported,
+    installedVersion,
+    isChecking: isCheckingUpdates,
+    checkManually,
+  } = useAppUpdater();
   const [subView, setSubView] = useState<SubView>('main');
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -510,6 +518,61 @@ export function SecuritySettingsScreen(): React.JSX.Element {
           </Text>
           <BackupSettings />
         </View>
+
+        {isUpdaterSupported ? (
+          <>
+            <View style={s.section}>
+              <Text style={[s.sectionTitle, { color: colors.textSecondary }]}>
+                Actualizaciones
+              </Text>
+              <Text style={[s.sectionHint, { color: colors.textMuted }]}>
+                {installedVersion
+                  ? `Versión instalada: v${installedVersion.versionName} (build ${installedVersion.versionCode})`
+                  : 'Comprueba si existe una nueva release en GitHub.'}
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={() => {
+                if (isCheckingUpdates) return;
+                void checkManually().then(({ release, error: checkError }) => {
+                  if (checkError) {
+                    Alert.alert('Actualizaciones', checkError);
+                  } else if (!release) {
+                    Alert.alert(
+                      'Sin novedades',
+                      'Tienes la última versión disponible de Gastos.',
+                    );
+                  }
+                });
+              }}
+              disabled={isCheckingUpdates}
+              style={({ pressed }) => [
+                s.actionRow,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                pressed && s.pressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Buscar actualizaciones de Gastos"
+            >
+              <View style={s.rowText}>
+                <Text style={[s.rowTitle, { color: colors.textPrimary }]}>
+                  Buscar actualizaciones de Gastos
+                </Text>
+                <Text style={[s.rowSubtitle, { color: colors.textMuted }]}>
+                  {isCheckingUpdates
+                    ? 'Buscando actualizaciones…'
+                    : 'Comprueba si hay una versión nueva en GitHub Releases'}
+                </Text>
+              </View>
+              {isCheckingUpdates ? (
+                <ActivityIndicator size="small" color={colors.accent} />
+              ) : (
+                <Text style={[s.chevron, { color: colors.textMuted }]}>›</Text>
+              )}
+            </Pressable>
+          </>
+        ) : null}
 
         <View style={s.section}>
           <Text style={[s.sectionTitle, { color: colors.danger }]}>Zona peligrosa</Text>

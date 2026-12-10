@@ -8,6 +8,14 @@ const FINGERPRINT_FILE = path.join(PROJECT_ROOT, '.prebuild-fingerprint');
 const PKG_PATH = path.join(PROJECT_ROOT, 'package.json');
 const APP_JSON_PATH = path.join(PROJECT_ROOT, 'app.json');
 
+const PLUGINS_DIR = path.join(PROJECT_ROOT, 'plugins');
+const LOCAL_MODULE_CONFIG = path.join(
+  PROJECT_ROOT,
+  'modules',
+  'apk-installer',
+  'expo-module.config.json',
+);
+
 function hashDeps() {
   const pkg = JSON.parse(fs.readFileSync(PKG_PATH, 'utf8'));
   const relevant = {
@@ -25,8 +33,26 @@ function hashAppJson() {
   return crypto.createHash('sha256').update(content).digest('hex');
 }
 
+function hashNativeConfig() {
+  const hash = crypto.createHash('sha256');
+  if (fs.existsSync(PLUGINS_DIR)) {
+    const files = fs.readdirSync(PLUGINS_DIR).sort();
+    for (const file of files) {
+      const fullPath = path.join(PLUGINS_DIR, file);
+      if (fs.statSync(fullPath).isFile()) {
+        hash.update(file);
+        hash.update(fs.readFileSync(fullPath, 'utf8'));
+      }
+    }
+  }
+  if (fs.existsSync(LOCAL_MODULE_CONFIG)) {
+    hash.update(fs.readFileSync(LOCAL_MODULE_CONFIG, 'utf8'));
+  }
+  return hash.digest('hex');
+}
+
 function computeFingerprint() {
-  return `pkg:${hashDeps()}\napp:${hashAppJson()}`;
+  return `pkg:${hashDeps()}\napp:${hashAppJson()}\nnative:${hashNativeConfig()}`;
 }
 
 function loadStoredFingerprint() {

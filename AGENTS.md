@@ -8,7 +8,7 @@
 
 ## 1. Filosofía del Proyecto
 
-- **100% Offline-first.** Ningún módulo debe hacer `fetch`, `axios`, `WebSocket` ni depender de servicios externos.
+- **100% Offline-first (con excepción acotada para actualizaciones OTA).** Ningún módulo de negocio, persistencia ni UI debe hacer `fetch`, `axios`, `WebSocket` ni enviar datos del usuario a servidores externos. La **única** excepción permitida es `src/services/UpdateService.ts`, que realiza peticiones `GET` de solo lectura vía HTTPS contra dominios oficiales de GitHub (`github.com` / `githubusercontent.com`) para detectar y descargar nuevas releases firmadas en Android (ver §5).
 - **Rapidez de registro** como métrica principal: el "Registro Rápido" debe completarse en ≤ 3 toques visibles.
 - **Datos como fuente de verdad.** El estado en memoria es un espejo de SQLite; nunca al revés.
 - **Modularidad estricta.** Cada feature vive en su propia carpeta y se comunica con el resto sólo vía _hooks_ o _servicios_ exportados.
@@ -55,15 +55,25 @@ gastos/
 │   ├── icon.png
 │   ├── splash.png
 │   └── adaptive-icon.png
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                      # Verificación de tipos en push/PR
+│       └── release-apk.yml             # Build ARM64 firmado, SHA-256, version.json y GitHub Release
 ├── docs/
+│   ├── RELEASES_Y_ACTUALIZACIONES.md   # Guía de keystore, GitHub Secrets y flujo OTA
 │   └── SYNC_SESIONES.md
+├── modules/
+│   └── apk-installer/                  # Expo Module local (Kotlin): versión nativa, SHA-256 e instalador APK
 ├── patches/
 │   └── @react-native+gradle-plugin+0.85.3.patch
 ├── plugins/
-│   └── withAndroidDisableBackup.js   # Plugin Expo config custom (allowBackup="false")
+│   ├── withAndroidDisableBackup.js     # Plugin Expo config custom (allowBackup="false")
+│   ├── withAndroidReleaseSigning.js    # Plugin Expo config custom (firma release vía key.properties + guarda CI)
+│   └── withApkUpdater.js               # Plugin Expo config custom (permisos OTA, HTTPS-only, FileProvider)
 ├── scripts/
 │   ├── build-android.js             # Compilación local Gradle (assembleRelease)
 │   ├── prebuild-if-needed.js        # Prebuild idempotente con fingerprint SHA-256
+│   ├── release.js                   # Bump sincronizado + tsc + commit + tag anotado vX.Y.Z
 │   ├── sync-opencode-storage.ps1
 │   └── unsync-opencode-storage.ps1
 └── src/
@@ -97,10 +107,12 @@ gastos/
     │   ├── ExpenseService.ts
     │   ├── HistoryService.ts
     │   ├── PlanningService.ts
-    │   └── ResetService.ts
+    │   ├── ResetService.ts
+    │   └── UpdateService.ts         # Actualizaciones OTA solo-lectura vía GitHub Releases + SHA-256
     ├── hooks/                       # Hooks reutilizables de UI
     │   ├── useAccounts.ts
     │   ├── useAppLock.tsx            # AuthProvider + estado de bloqueo (capa UI)
+    │   ├── useAppUpdater.tsx         # AppUpdaterProvider + check silencioso (12h) + descarga/instalación
     │   ├── useBackup.ts              # Estado de export/import + loading/error
     │   ├── useCatalog.ts
     │   ├── useConceptSuggestions.ts  # Autocompletado debounced (150ms)
@@ -134,7 +146,9 @@ gastos/
     │   ├── SmallButton.tsx            # Botón compacto con variantes (default, ghost, danger)
     │   ├── SummaryCard.tsx
     │   ├── TopConcepts.tsx
-    │   └── TransferSheet.tsx
+    │   ├── TransferSheet.tsx
+    │   ├── UpdateBanner.tsx           # Banner discreto cuando hay nueva release disponible
+    │   └── UpdateSheet.tsx            # Bottom sheet de changelog, descarga con progreso e instalación
     ├── features/                    # Pantallas/funcionalidades de negocio
     │   ├── quickExpense/
     │   │   ├── QuickExpenseScreen.tsx
@@ -451,8 +465,9 @@ Gastos_Previstos y Gastos_Reales NO se enlazan por FK:
 
 ## 5. Reglas Estrictas para Código 100% Offline
 
-1. **Sin red.** Está prohibido el uso de:
-   - `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`.
+1. **Sin red (con única excepción acotada para OTA).** Está prohibido el uso de:
+   - `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` en cualquier módulo de negocio, persistencia o UI.
+   - **Única excepción permitida:** `src/services/UpdateService.ts` puede ejecutar `GET` HTTPS de solo lectura contra `github.com` / `githubusercontent.com` (sin tokens ni envío de datos del usuario, con verificación SHA-256 obligatoria) para comprobar y descargar nuevas releases firmadas en Android (`android:usesCleartextTraffic="false"`).
    - `axios`, `swr` con revalidación remota, `react-query` con `fetcher` externo.
    - SDKs de analytics, crashlytics, push notifications remotas, OAuth, mapas online.
 2. **Persistencia exclusiva local.** Toda fuente de datos pasa por los _repositories_; nada se guarda sólo en `AsyncStorage` para datos de negocio (sólo se permite para preferencias de UI no críticas).
@@ -725,10 +740,9 @@ npm run build:android
 
 ### 8.4 Firmado del APK
 
-- **EAS Build** (perfil `preview`): EAS genera un keystore automáticamente y firma el APK con él. Apto para sideload. Apto para Play Store si después migras a un keystore propio.
-- **Build local** (`.\gradlew assembleRelease`): Expo prebuild configura el `signingConfig.release` para usar el keystore de debug (`android/app/debug.keystore`), que se genera automáticamente. Esto **es válido para sideload** en tus dispositivos personales. **No es válido para subir a Play Store** (para eso necesitas generar un keystore propio con `keytool` y configurar `gradle.properties`).
-
-> Si el usuario quiere subir a Play Store, debe seguir la guía oficial de Expo sobre [firmar para Play Store](https://docs.expo.dev/distribution/app-signing/) — fuera del alcance de este README.
+- **GitHub Actions Release (`.github/workflows/release-apk.yml`)**: firma automáticamente el APK ARM64 (`gastos-<version>.apk`) con el keystore definitivo inyectado desde GitHub Secrets (`GASTOS_KEYSTORE_BASE64`, `GASTOS_KEYSTORE_PASSWORD`, `GASTOS_KEY_ALIAS`, `GASTOS_KEY_PASSWORD`) vía el plugin `plugins/withAndroidReleaseSigning.js`. Una guarda de Gradle bloquea cualquier build de release en CI sin `android/key.properties` para impedir romper actualizaciones OTA. Ver `docs/RELEASES_Y_ACTUALIZACIONES.md`.
+- **Build local** (`npm run build:android`): si existe `android/key.properties` + el `.jks`, firma con el keystore de producción; si no existe, hace fallback a `debug.keystore` solo para pruebas locales.
+- **EAS Build** (perfil `preview`): EAS genera un keystore administrado por Expo. No mezclar firmas de EAS con las de GitHub Releases en el mismo teléfono sin respaldo/reinstalación previa.
 
 ### 8.5 Scripts de npm del build
 
@@ -741,6 +755,7 @@ npm run build:android
 | `npm run prebuild:android`       | Genera/regenera la carpeta `android/` para build local (**idempotente**: ver §8.6) |
 | `npm run prebuild:android:force` | Fuerza el prebuild con `--clean` ignorando el fingerprint                          |
 | `npm run build:android`          | Pipeline completo: prebuild idempotente + `assembleRelease` (ver §8.6)             |
+| `npm run release`                | Prepara una release Git (`version` + `versionCode` + `tsc` + commit + tag `vX.Y.Z`) |
 
 > Toda adición, eliminación o cambio de nombre de un script debe reflejarse en el README "Scripts" (ver §7.4).
 

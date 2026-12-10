@@ -12,3 +12,9 @@ ios/
 
 # Fingerprint del último prebuild (generado por scripts/prebuild-if-needed.js)
 .prebuild-fingerprint
+
+# Llaves y credenciales de firma Android release (NUNCA commitear)
+*.jks
+*.keystore
+key.properties
+

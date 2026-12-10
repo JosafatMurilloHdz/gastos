@@ -32,6 +32,12 @@ interface AppLockContextValue {
   changePin: (currentPin: string, newPin: string) => Promise<void>;
   disableLock: (currentPin: string) => Promise<void>;
   forceClearLock: () => Promise<void>;
+  /**
+   * Suprime una única vez el bloqueo por paso a `background` cuando la app
+   * lanza un intent del SO (ej. Ajustes de fuentes desconocidas o instalador APK).
+   * Expira automáticamente tras `ttlMs` (default 120s) para no debilitar el bloqueo.
+   */
+  suppressNextBackgroundLockOnce: (ttlMs?: number) => void;
 }
 
 const AppLockContext = createContext<AppLockContextValue | null>(null);
@@ -56,6 +62,11 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
   const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
   const [lockout, setLockout] = useState<PinLockoutState>(INITIAL_LOCKOUT);
   const appState = useRef<AppStateStatus>(AppState.currentState);
+  const suppressBackgroundLockUntil = useRef<number>(0);
+
+  const suppressNextBackgroundLockOnce = useCallback((ttlMs = 120_000) => {
+    suppressBackgroundLockUntil.current = Date.now() + Math.max(1_000, ttlMs);
+  }, []);
 
   const refreshLockout = useCallback(async () => {
     const next = await AuthService.getLockoutState();
@@ -102,9 +113,10 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
-      const wasActive = appState.current === 'active';
+      const prev = appState.current;
+      const wasActive = prev === 'active';
       appState.current = next;
-      if (!wasActive) return;
+
       // IMPORTANTE: solo bloquear en 'background' (la app fue enviada al
       // fondo por el SO: el usuario cambió de app, bloqueó el celular, etc.).
       // NO bloquear en 'inactive': ese estado es transitorio y se dispara
@@ -114,14 +126,20 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       // o import de respaldo obliga al usuario a re-autenticarse con
       // Face ID + PIN, generando un ciclo confuso y rompiendo flujos
       // críticos (ver §4.10 del spec).
-      if (next === 'background') {
-        setStatus((current) => (current === 'unlocked' ? 'locked' : current));
+      if (wasActive && next === 'background') {
+        const now = Date.now();
+        if (suppressBackgroundLockUntil.current > now) {
+          suppressBackgroundLockUntil.current = 0;
+        } else {
+          setStatus((current) => (current === 'unlocked' ? 'locked' : current));
+        }
       }
       // Al volver a foreground, refrescar el lockout: el tiempo restante
       // puede haber cambiado mientras la app estaba en background.
       // También refrescar biometría (BUG-6): el SO puede haber cambiado
       // el estado de enrollment de huellas/Face ID.
-      if (next === 'active') {
+      if (prev !== 'active' && next === 'active') {
+        suppressBackgroundLockUntil.current = 0;
         void refreshLockout();
         void refreshBiometric();
       }
@@ -221,6 +239,7 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       changePin: changePinAction,
       disableLock: disableLockAction,
       forceClearLock: forceClearLockAction,
+      suppressNextBackgroundLockOnce,
     }),
     [
       status,
@@ -235,6 +254,7 @@ export function AuthProvider({ children }: AuthProviderProps): React.JSX.Element
       changePinAction,
       disableLockAction,
       forceClearLockAction,
+      suppressNextBackgroundLockOnce,
     ],
   );
 

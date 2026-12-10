@@ -12,6 +12,7 @@
     "prebuild:android": "node scripts/prebuild-if-needed.js",
     "prebuild:android:force": "node scripts/prebuild-if-needed.js --force",
     "build:android": "node scripts/build-android.js",
+    "release": "node scripts/release.js",
     "postinstall": "patch-package"
   },
   "dependencies": {
