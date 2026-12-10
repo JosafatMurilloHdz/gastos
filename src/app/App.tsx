@@ -5,7 +5,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '../navigation/RootNavigator';
 import { getDatabase } from '../database/connection';
 import { BackupService } from '../services/BackupService';
+import { UpdateService } from '../services/UpdateService';
 import { AuthProvider, useAppLock } from '../hooks/useAppLock';
+import { AppUpdaterProvider } from '../hooks/useAppUpdater';
+import { UpdateBanner } from '../components/UpdateBanner';
+import { UpdateSheet } from '../components/UpdateSheet';
 import { LockScreen, LockSetupGate } from '../features/lock';
 import { ThemeProvider, useTheme } from '../theme';
 import { useImmersiveMode } from '../hooks/useImmersiveMode';
@@ -21,6 +25,8 @@ export function App(): React.JSX.Element {
         setIsReady(true);
         // NEC-012: Auto-backup al iniciar la app
         BackupService.autoBackup().catch(() => {});
+        // OTA: Limpiar archivos .apk residuales de sesiones anteriores
+        UpdateService.cleanupResidualApks().catch(() => {});
       } catch (err) {
         if (__DEV__) {
           console.error('Error inicializando DB:', err);
@@ -53,7 +59,9 @@ function AppInner({ isReady, hasError }: { isReady: boolean; hasError: boolean }
     <SafeAreaProvider>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.bg} />
       <AuthProvider>
-        <AuthGate />
+        <AppUpdaterProvider>
+          <AuthGate />
+        </AppUpdaterProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );
@@ -78,6 +86,8 @@ function AuthGate(): React.JSX.Element {
   return (
     <View style={[sheet.appContainer, { backgroundColor: colors.bg }]}>
       <RootNavigator swipeEnabled={status !== 'locked'} />
+      {status !== 'locked' ? <UpdateBanner /> : null}
+      {status !== 'locked' ? <UpdateSheet /> : null}
       {status === 'locked' ? <LockScreen /> : null}
     </View>
   );

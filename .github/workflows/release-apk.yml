@@ -1,0 +1,194 @@
+name: Release APK Firmado (ARM64 + OTA)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Notas breves de la versión en español'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build_and_release:
+    name: Compilar, firmar y publicar APK arm64-v8a
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.18.0'
+          cache: 'npm'
+
+      - name: Configurar caché de Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Instalar dependencias y aplicar parches
+        run: npm ci
+
+      - name: Verificar tipos TypeScript
+        run: npm run tsc
+
+      - name: Validar coherencia de versión y etiqueta
+        id: version
+        shell: bash
+        run: |
+          node - <<'NODE' >> "$GITHUB_OUTPUT"
+          const fs = require('fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const rawApp = fs.readFileSync('app.json', 'utf8')
+            .replace(/^\s*\/\/.*$/gm, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '');
+          const app = JSON.parse(rawApp);
+
+          const pkgVersion = pkg.version;
+          const appVersion = app?.expo?.version;
+          const versionCode = app?.expo?.android?.versionCode;
+
+          if (!pkgVersion || !appVersion || pkgVersion !== appVersion) {
+            console.error(`ERROR: package.json (${pkgVersion}) y app.json (${appVersion}) no coinciden.`);
+            process.exit(1);
+          }
+          if (!Number.isInteger(versionCode) || versionCode < 1) {
+            console.error(`ERROR: expo.android.versionCode inválido en app.json: ${versionCode}`);
+            process.exit(1);
+          }
+
+          const refType = process.env.GITHUB_REF_TYPE;
+          const refName = process.env.GITHUB_REF_NAME;
+          if (refType === 'tag' && refName !== `v${appVersion}`) {
+            console.error(`ERROR: La etiqueta '${refName}' no coincide con app.json ('v${appVersion}').`);
+            process.exit(1);
+          }
+
+          const tagName = refType === 'tag' ? refName : `v${appVersion}`;
+          console.log(`version_name=${appVersion}`);
+          console.log(`version_code=${versionCode}`);
+          console.log(`tag_name=${tagName}`);
+          NODE
+
+      - name: Generar proyecto nativo Android (Expo prebuild)
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: npm run prebuild:android:force
+
+      - name: Configurar Keystore de firma desde GitHub Secrets
+        env:
+          GASTOS_KEYSTORE_BASE64: ${{ secrets.GASTOS_KEYSTORE_BASE64 }}
+          GASTOS_KEYSTORE_PASSWORD: ${{ secrets.GASTOS_KEYSTORE_PASSWORD }}
+          GASTOS_KEY_ALIAS: ${{ secrets.GASTOS_KEY_ALIAS }}
+          GASTOS_KEY_PASSWORD: ${{ secrets.GASTOS_KEY_PASSWORD }}
+        run: |
+          if [ -z "$GASTOS_KEYSTORE_BASE64" ] || [ -z "$GASTOS_KEYSTORE_PASSWORD" ] || [ -z "$GASTOS_KEY_ALIAS" ] || [ -z "$GASTOS_KEY_PASSWORD" ]; then
+            echo "ERROR: Faltan secretos de firma (GASTOS_KEYSTORE_BASE64/PASSWORD/ALIAS/KEY_PASSWORD) en GitHub Actions Secrets."
+            exit 1
+          fi
+          printf '%s' "$GASTOS_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/app/gastos-release-key.jks
+          python3 - <<'PY' > android/key.properties
+          import os
+          def esc(val: str) -> str:
+              return val.replace('\\', '\\\\').replace('\n', '\\n').replace('\r', '\\r')
+          print(f"storePassword={esc(os.environ['GASTOS_KEYSTORE_PASSWORD'])}")
+          print(f"keyPassword={esc(os.environ['GASTOS_KEY_PASSWORD'])}")
+          print(f"keyAlias={esc(os.environ['GASTOS_KEY_ALIAS'])}")
+          print("storeFile=gastos-release-key.jks")
+          PY
+
+      - name: Compilar APK de producción (arm64-v8a)
+        env:
+          EXPO_NO_TELEMETRY: '1'
+          CI: 'true'
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -PreactNativeArchitectures=arm64-v8a \
+            -PrequireReleaseSigning=true \
+            --no-daemon
+
+      - name: Preparar artefactos, SHA-256 y version.json
+        id: metadata
+        shell: bash
+        env:
+          RELEASE_NOTES: ${{ github.event.inputs.release_notes }}
+          REPO_FULL_NAME: ${{ github.repository }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          TAG_NAME: ${{ steps.version.outputs.tag_name }}
+        run: |
+          mkdir -p dist
+          APK_FILENAME="gastos-${VERSION_NAME}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/${APK_FILENAME}"
+
+          SHA256=$(sha256sum "dist/${APK_FILENAME}" | awk '{print $1}')
+          SIZE_BYTES=$(stat -c%s "dist/${APK_FILENAME}")
+          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $SIZE_BYTES/1048576}")
+          APK_URL="https://github.com/${REPO_FULL_NAME}/releases/download/${TAG_NAME}/${APK_FILENAME}"
+          PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+          NOTES="${RELEASE_NOTES}"
+          if [ -z "$NOTES" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            NOTES=$(git tag -l --format='%(contents)' "${TAG_NAME}" | sed '/^[[:space:]]*$/d')
+          fi
+          if [ -z "$NOTES" ]; then
+            NOTES="Nueva versión ${VERSION_NAME} de Gastos lista para instalar directamente desde la app."
+          fi
+
+          jq -n \
+            --arg version "$VERSION_NAME" \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg apkUrl "$APK_URL" \
+            --argjson sizeMb "$SIZE_MB" \
+            --arg sha256 "$SHA256" \
+            --arg publishedAt "$PUBLISHED_AT" \
+            --arg changelog "$NOTES" \
+            '{
+              version: $version,
+              versionCode: $versionCode,
+              apkUrl: $apkUrl,
+              sizeMb: $sizeMb,
+              sha256: $sha256,
+              publishedAt: $publishedAt,
+              changelog: $changelog
+            }' > dist/version.json
+
+          cat dist/version.json
+          echo "apk_filename=${APK_FILENAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar GitHub Release con APK y version.json
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag_name }}
+          name: "Gastos ${{ steps.version.outputs.version_name }}"
+          body: |
+            ### Gastos ${{ steps.version.outputs.version_name }} (Android ARM64)
+
+            Instalación directa (`${{ steps.metadata.outputs.apk_filename }}`) y actualización automática in-app vía **GitHub Releases**.
+            Conserva intacta tu base de datos SQLite y tu configuración de seguridad al actualizar sobre una versión previa firmada con la misma llave.
+
+            Consulta `version.json` para el código de integridad `SHA-256`.
+          files: |
+            dist/${{ steps.metadata.outputs.apk_filename }}
+            dist/version.json
+
+      - name: Limpiar llaves temporales del runner
+        if: always()
+        run: |
+          rm -f android/app/gastos-release-key.jks android/key.properties

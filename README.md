@@ -72,21 +72,22 @@ Cero dependencias de red. Cero SDKs de analytics, push, OAuth o pagos en la nube
 - **Reset con doble verificación**: opción "Borrar datos" en Ajustes que exige escribir literalmente `BORRAR` en un modal antes de ejecutarse. Trunca todas las tablas operativas y re-siembra las 4 cuentas con saldo $0.00 dentro de una sola transacción (`withTransactionSync`).
 - **Bloqueo de la app con PIN y biometría** (tab "Ajustes"): la app exige autenticación al abrir y cada vez que pasa a `background`. Al primer uso se crea un PIN de 6 dígitos (hasheado con `SHA-256` + `salt` en `expo-secure-store`, nunca en SQLite). Si el dispositivo lo permite, se ofrece activar biometría (huella / Face ID) como método principal, con el PIN como fallback. El bloqueo se renderiza como **overlay absoluto** sobre el navigator para preservar el estado de navegación (scroll, tab, formulario a medio llenar). Cambiar o desactivar el PIN requiere re-ingresar el PIN actual.
 - **Respaldo y restauración** (tab "Ajustes" → sección "Respaldo"): exporta toda la base a un archivo JSON (8 tablas operativas) mediante la hoja de compartir del sistema — el usuario decide dónde guardarlo (Drive, correo, USB). Para restaurar, selecciona un archivo JSON del dispositivo, revisas la vista previa con los conteos por tabla y pulsas **Aceptar** para reemplazar los datos actuales dentro de una transacción atómica (todo-o-nada). El JSON se valida con `zod` y un sistema de versiones impide importar respaldos de esquemas futuros o demasiado antiguos. Cero red: la app nunca sube ni descarga nada.
+- **Actualizaciones automáticas vía GitHub Releases** (Android): al desbloquear la app (cada 12h) o de forma manual en **Ajustes → Actualizaciones**, comprueba si existe una nueva release publicada (`v1.0.0`, `v1.0.1`, …). Muestra un aviso discreto, descarga el APK firmado con barra de progreso, verifica obligatoriamente su huella `SHA-256` en código nativo y abre el instalador de Android conservando tus datos y tu PIN intactos. Ver [docs/RELEASES_Y_ACTUALIZACIONES.md](./docs/RELEASES_Y_ACTUALIZACIONES.md).
 
 ---
 
 ## Compatibilidad con Android
 
-| Aspecto                       | Valor                                                                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| **Android mínimo**            | **Android 7.0 Nougat (API 24)** o superior                                                       |
-| **Android recomendado**       | Android 10 (API 29) o superior                                                                   |
-| **Android máximo probado**    | Android 15 (API 35) — incluye Samsung Galaxy S25 Ultra                                           |
-| **Arquitecturas soportadas**  | arm64-v8a, armeabi-v7a, x86, x86_64                                                              |
-| **Tamaño aproximado del APK** | ~30-50 MB                                                                                        |
-| **Permisos solicitados**      | Ninguno fuera de los requeridos por las librerías nativas (huella, biometría). No pide internet. |
+| Aspecto                       | Valor                                                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Android mínimo**            | **Android 7.0 Nougat (API 24)** o superior                                                                                                        |
+| **Android recomendado**       | Android 10 (API 29) o superior                                                                                                                    |
+| **Android máximo probado**    | Android 15 (API 35) — incluye Samsung Galaxy S25 Ultra                                                                                            |
+| **Arquitecturas soportadas**  | `arm64-v8a` (releases oficiales de GitHub Actions); build local soporta `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`                               |
+| **Tamaño aproximado del APK** | ~25-35 MB (ARM64)                                                                                                                                 |
+| **Permisos solicitados**      | Biometría/huella; `INTERNET` y `ACCESS_NETWORK_STATE` únicamente para consultar/descargar GitHub Releases HTTPS; `REQUEST_INSTALL_PACKAGES` para instalar actualizaciones in-app. |
 
-La app **no necesita internet** para funcionar. Todo se ejecuta en el dispositivo. El permiso de internet solo se solicita si activas explícitamente alguna función en línea (en este proyecto no existe ninguna).
+La app **funciona 100% offline** para todas tus finanzas personales: ningún dato financiero sale jamás de tu dispositivo. El acceso a red se limita exclusivamente a lectura HTTPS de `github.com` / `githubusercontent.com` para comprobar y descargar nuevas versiones firmadas (`usesCleartextTraffic="false"`).
 
 > **Nota sobre Expo Go (versión de prueba)**: Expo Go corre SDKs específicos. Si tu Expo Go en Play Store dice "incompatible con SDK 56", descarga el APK específico desde [https://expo.dev/go](https://expo.dev/go) eligiendo SDK 56. Es un sideload oficial de Expo, no afecta tus datos.
 
@@ -553,29 +554,24 @@ Cuando instalas un nuevo APK con **el mismo `package`** encima de la versión an
 
 Esto aplica a cualquier **cambio de código**, incluyendo nuevas features, arreglos de bugs, nuevas dependencias nativas, etc. No hay límite: puedes actualizar 1 vez o 100 veces y los datos siguen ahí.
 
-### Procedimiento paso a paso
+### Procedimiento paso a paso (Actualización automática vía GitHub Releases — recomendado)
 
-1. **Edita el código** en tu PC. Por ejemplo, modificas una pantalla, agregas una función, etc.
-
-2. **Verifica que todo compile** (opcional pero recomendado):
-
+1. Publica una nueva release desde `main` con:
    ```bash
-   npm run tsc
+   npm run release -- patch --notes "Descripción breve de mejoras" --push
    ```
+2. GitHub Actions (`.github/workflows/release-apk.yml`) compila automáticamente el APK ARM64 firmado, calcula su `SHA-256`, genera `version.json` y publica la release en GitHub.
+3. En tu teléfono, abre **Gastos** (aviso discreto automático cada 12h) o ve a **Ajustes → Actualizaciones → Buscar actualizaciones de Gastos**.
+4. Pulsa **Actualizar ahora**. La app descarga el APK, verifica el `SHA-256` y abre el instalador nativo de Android.
+5. Pulsa **Actualizar**. Todos tus datos (SQLite, PIN, biometría y tema) permanecen intactos.
 
-3. **Regenera el APK**:
+> Consulta la guía completa de firma con keystore, GitHub Secrets y transición única a `v1.0.0` en [docs/RELEASES_Y_ACTUALIZACIONES.md](./docs/RELEASES_Y_ACTUALIZACIONES.md).
 
-   ```bash
-   npm run apk
-   ```
+### Procedimiento alternativo (APK manual con EAS o build local)
 
-   Espera 10-15 minutos. EAS te entrega la nueva URL.
-
-4. **Descarga el nuevo APK** en el teléfono (mismo flujo de la sección anterior: enlace → Chrome → Instalar).
-
-5. **Android detecta la actualización** y muestra la pantalla **"Actualizar"** (no "Instalar como nueva"). Pulsa **Actualizar**.
-
-6. **Listo**. Abre la app y verás los cambios. Todos tus datos (gastos, depósitos, transferencias, saldos, PIN, tema) están exactamente donde los dejaste.
+1. Verifica tipos: `npm run tsc`.
+2. Regenera el APK con `npm run apk` (EAS) o `npm run build:android` (local).
+3. Instala el APK encima (debe estar firmado con la misma llave que la versión instalada) y pulsa **Actualizar**.
 
 ### ¿Cuándo se pierden los datos?
 
@@ -769,9 +765,10 @@ Las dependencias entre capas son estrictas: `features → hooks → services →
 | `npm run web` | Arranca en navegador (no funcional, `expo-sqlite` no soporta web) |
 | `npm run tsc` | Verifica tipos sin emitir (TypeScript strict) |
 | `npm run apk` | Genera un APK sideload con EAS Build (perfil `preview`, en la nube) |
-| `npm run prebuild:android` | Genera/regenera `android/` (idempotente: solo corre si cambió `package.json` o `app.json`) |
+| `npm run prebuild:android` | Genera/regenera `android/` (idempotente: solo corre si cambió `package.json`, `app.json`, `plugins/` o módulos locales) |
 | `npm run prebuild:android:force` | Igual al anterior pero ignora el fingerprint y siempre corre con `--clean` |
 | `npm run build:android` | Pipeline completo: prebuild idempotente + `assembleRelease`. Es el comando del 99% del tiempo |
+| `npm run release` | Sincroniza `version` y `android.versionCode`, corre `tsc`, hace commit y crea tag `vX.Y.Z` para GitHub Releases |
 | `postinstall` (auto) | Reaplica los parches de `patches/` con `patch-package` después de cada `npm install` (no se invoca manualmente) |
 
 ---
